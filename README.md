@@ -17,7 +17,8 @@ docker compose up --build              # OpenAlex -> corpus -> BM25 + SPECTER2 i
 docker compose run --rm evaluate       # baseline experiment
 ```
 Local development without Docker (uv, GPU), versioning, schemas and results:
-**[docs/retrieval_core.md](docs/retrieval_core.md)**.
+**[docs/retrieval_core.md](docs/retrieval_core.md)**. Step-by-step Docker test procedure:
+**[docs/docker_testing.md](docs/docker_testing.md)**.
 
 ## Layout
 ```

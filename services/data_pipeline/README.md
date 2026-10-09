@@ -6,7 +6,7 @@ OpenAlex → NLP corpus. Full documentation: [docs/retrieval_core.md](../../docs
 # from the repo root
 uv run --project services/data_pipeline python -m paperlens_data all            # ingest + preprocess
 uv run --project services/data_pipeline python -m paperlens_data ingest --max-papers 2000 --version openalex_nlp_dev
-uv run --project services/data_pipeline pytest
+uv run --project services/data_pipeline pytest services/data_pipeline
 ```
 
 | Module | Purpose |

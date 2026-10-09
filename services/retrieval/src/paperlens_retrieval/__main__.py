@@ -18,7 +18,8 @@ import time
 from .bm25 import build_bm25
 from .config import Paths
 from .corpus import Corpus
-from .evaluate import evaluate_quality, measure_latency, sample_queries, sample_queries_markdown, write_report
+from .evaluate import (evaluate_quality, latency_label, measure_latency, sample_queries, sample_queries_markdown,
+                       write_report)
 from .retriever import PaperLensRetriever
 from .specter2 import build_specter2
 from .versioning import git_commit, utc_now
@@ -73,7 +74,7 @@ def cmd_evaluate(paths: Paths, device: str) -> None:
     results = {"experiment": EXPERIMENT, "run_at": utc_now(), "code_git_commit": git_commit(),
                "versions": r.versions(), "quality": evaluate_quality(r, out_dir),
                "latency": measure_latency(r)}
-    (out_dir / f"latency_{results['latency']['device']}.json").write_text(json.dumps(results["latency"], indent=2))
+    (out_dir / f"latency_{latency_label(results['latency'])}.json").write_text(json.dumps(results["latency"], indent=2))
     (out_dir / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     write_report(out_dir, results)
     for m, s in results["quality"]["summary"].items():
@@ -86,7 +87,7 @@ def cmd_latency(paths: Paths, device: str) -> None:
     out_dir = paths.experiments_dir / EXPERIMENT
     out_dir.mkdir(parents=True, exist_ok=True)
     lat = measure_latency(PaperLensRetriever(paths, device=device))
-    (out_dir / f"latency_{lat['device']}.json").write_text(json.dumps(lat, indent=2))
+    (out_dir / f"latency_{latency_label(lat)}.json").write_text(json.dumps(lat, indent=2))
 
 
 def cmd_search(paths: Paths, query: str, method: str, k: int, device: str) -> None:

@@ -1,12 +1,13 @@
 # PaperLens retrieval core: builds BM25 + SPECTER2/FAISS indexes, runs evaluation,
 # and provides the `paperlens_retrieval` package (search_bm25 / search_specter2).
-# CPU-only torch keeps the image small (~2 GB instead of ~8 GB with CUDA).
+# CPU-only torch keeps the image small (3.7 GB on disk / 794 MB content; CUDA torch would add several GB).
 FROM python:3.12-slim
 
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.12.24 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1

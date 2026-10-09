@@ -12,7 +12,7 @@ from dataclasses import replace
 from .config import DatasetConfig, Paths
 from .ingest import ingest, iter_raw_works
 from .preprocess import preprocess
-from .versioning import file_record, git_commit, utc_now
+from .versioning import file_record, git_commit, sha256_file, utc_now
 
 log = logging.getLogger("paperlens_data")
 
@@ -28,7 +28,26 @@ def setup_logging(paths: Paths, name: str) -> None:
                         format="%(asctime)s %(levelname)s %(name)s | %(message)s")
 
 
-def run_preprocess(cfg: DatasetConfig, paths: Paths) -> dict:
+def processed_is_current(cfg: DatasetConfig, paths: Paths) -> bool:
+    """True if the processed files on disk are exactly the ones recorded in the manifest."""
+    mpath = paths.manifest_path(cfg.version)
+    if not mpath.exists():
+        return False
+    manifest = json.loads(mpath.read_text())
+    if manifest.get("config") != cfg.to_dict():
+        return False
+    out = paths.processed_dir(cfg.version)
+    for name in ("papers", "citations"):
+        f = out / f"{name}.parquet"
+        if not f.exists() or sha256_file(f) != manifest["files"][name]["sha256"]:
+            return False
+    return True
+
+
+def run_preprocess(cfg: DatasetConfig, paths: Paths, force: bool = False) -> dict | None:
+    if not force and processed_is_current(cfg, paths):
+        log.info("processed %s matches its manifest (sha256 verified) -- skipping preprocess", cfg.version)
+        return None
     raw_dir = paths.raw_dir(cfg.version)
     ingest_manifest = json.loads((raw_dir / "ingest_manifest.json").read_text())
 
@@ -73,7 +92,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("command", choices=["ingest", "preprocess", "all"])
     p.add_argument("--version", default=DatasetConfig.version, help="dataset version id")
     p.add_argument("--max-papers", type=int, default=DatasetConfig.max_papers)
-    p.add_argument("--force", action="store_true", help="re-download even if a complete pull exists")
+    p.add_argument("--force", action="store_true",
+                   help="re-download / re-process even if complete, verified outputs exist")
     args = p.parse_args(argv)
 
     cfg = replace(DatasetConfig(), version=args.version, max_papers=args.max_papers)
@@ -84,7 +104,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.command in ("ingest", "all"):
         ingest(cfg, paths, force=args.force)
     if args.command in ("preprocess", "all"):
-        run_preprocess(cfg, paths)
+        run_preprocess(cfg, paths, force=args.force)
 
 
 if __name__ == "__main__":

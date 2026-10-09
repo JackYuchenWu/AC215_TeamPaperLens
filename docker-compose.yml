@@ -37,6 +37,7 @@ services:
         condition: service_completed_successfully
 
   evaluate:
+    build: ./services/retrieval          # same image as indexer (cached); avoids a registry pull
     image: paperlens/retrieval:0.1.0
     command: ["evaluate"]
     profiles: ["eval"]

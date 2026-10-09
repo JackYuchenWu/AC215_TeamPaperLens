@@ -1,7 +1,7 @@
 {
   "experiment": "baseline_v1",
-  "run_at": "2026-10-09T18:05:29+00:00",
-  "code_git_commit": "38c3804561f9db129791a65b536759027d342323",
+  "run_at": "2026-10-09T19:47:56+00:00",
+  "code_git_commit": "918da126d69dce7a34ff74b34860c3d1c83b41e8",
   "versions": {
     "dataset_version": "openalex_nlp_v1",
     "num_papers": 19082,
@@ -24,6 +24,10 @@
       "min_in_corpus_refs": 5,
       "n_eligible": 10621,
       "created_at": "2026-10-09T17:59:16+00:00",
+      "alignment": {
+        "queries_dropped": 0,
+        "relevant_ids_dropped": 0
+      },
       "n_queries": 500
     },
     "summary": {
@@ -464,34 +468,36 @@
         }
       ]
     },
-    "eval_seconds": 2.9
+    "eval_seconds": 3.1
   },
   "latency": {
     "device": "cuda",
+    "runtime": "windows",
+    "torch_threads": 24,
     "k": 10,
     "bm25/short_query": {
       "n": 24,
-      "mean_ms": 0.59,
-      "p50_ms": 0.53,
-      "p95_ms": 0.89
+      "mean_ms": 0.62,
+      "p50_ms": 0.56,
+      "p95_ms": 1.0
     },
     "specter2/short_query": {
       "n": 24,
-      "mean_ms": 13.92,
-      "p50_ms": 14.3,
-      "p95_ms": 18.28
+      "mean_ms": 13.65,
+      "p50_ms": 13.06,
+      "p95_ms": 17.23
     },
     "bm25/title_abstract_query": {
       "n": 100,
-      "mean_ms": 0.98,
-      "p50_ms": 1.01,
-      "p95_ms": 1.34
+      "mean_ms": 1.0,
+      "p50_ms": 1.04,
+      "p95_ms": 1.32
     },
     "specter2/title_abstract_query": {
       "n": 100,
-      "mean_ms": 15.2,
-      "p50_ms": 15.08,
-      "p95_ms": 18.38
+      "mean_ms": 15.11,
+      "p50_ms": 14.59,
+      "p95_ms": 19.14
     }
   }
 }

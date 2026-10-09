@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
 import statistics
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import torch
 
 from .config import Paths
 from .metrics import all_metrics, bootstrap_ci, ndcg_at_k, recall_at_k
@@ -48,13 +50,39 @@ SAMPLE_QUERIES = [
 
 
 # ---------------------------------------------------------------- eval set
+def _align_to_corpus(es: dict, papers: pd.DataFrame) -> dict:
+    """A committed eval set may meet a re-pulled snapshot of the same dataset version (OpenAlex is
+    live, so a few papers can differ). Drop query/relevant ids that are not in this corpus instead
+    of crashing, and say so in the log and in the results."""
+    ids = set(papers.paper_id)
+    queries, n_dropped_rel = [], 0
+    for q in es["queries"]:
+        rel = [r for r in q["relevant"] if r in ids]
+        n_dropped_rel += len(q["relevant"]) - len(rel)
+        if q["paper_id"] in ids and rel:
+            queries.append({**q, "relevant": rel})
+    n_dropped_q = len(es["queries"]) - len(queries)
+    if n_dropped_q or n_dropped_rel:
+        log.warning("eval set %s does not fully match this corpus snapshot: dropped %d queries and %d "
+                    "relevant ids not in the corpus", es["eval_set_version"], n_dropped_q, n_dropped_rel)
+    return {**es, "queries": queries,
+            "alignment": {"queries_dropped": n_dropped_q, "relevant_ids_dropped": n_dropped_rel}}
+
+
 def build_eval_set(paths: Paths, papers: pd.DataFrame) -> dict:
-    out = paths.experiments_dir / "eval_sets" / f"{EVAL_SET_VERSION}.json"
+    """Load the committed eval set for this dataset version, or sample a new one.
+
+    The saved file -- not the seed -- is what makes runs comparable: re-sampling on a slightly
+    different snapshot picks mostly different queries (Docker Test B: 10,622 vs 10,621 eligible
+    papers -> only 71 of 500 queries in common), so always keep and reuse the committed file.
+    """
+    # one file per (eval set version, dataset version), so a dev dataset never overwrites the real one
+    out = paths.experiments_dir / "eval_sets" / f"{EVAL_SET_VERSION}__{paths.dataset_version}.json"
     if out.exists():
         es = json.loads(out.read_text())
         if es["dataset_version"] == paths.dataset_version:
             log.info("reusing eval set %s (%d queries)", out, len(es["queries"]))
-            return es
+            return _align_to_corpus(es, papers)
 
     cites = pd.read_parquet(paths.processed_dir / "citations.parquet")
     cites = cites[cites.cited_in_corpus]
@@ -155,6 +183,15 @@ def _example(r: PaperLensRetriever, pid: str, rel: set[str], ranked: dict) -> di
 
 
 # ---------------------------------------------------------------- latency
+def runtime() -> str:
+    """'docker' inside a container, else the host OS -- latency differs between the two."""
+    return "docker" if Path("/.dockerenv").exists() else platform.system().lower()
+
+
+def latency_label(lat: dict) -> str:
+    return f"{lat['device']}_{lat.get('runtime', 'unknown')}"
+
+
 def _pct(xs: list[float]) -> dict:
     xs = sorted(xs)
     return {"n": len(xs), "mean_ms": round(statistics.mean(xs), 2),
@@ -173,7 +210,8 @@ def measure_latency(r: PaperLensRetriever, n_paper_queries: int = 100) -> dict:
         r.search_bm25(q, 10)
         r.search_specter2(q, 10)
 
-    out = {"device": r.specter2.encoder.device, "k": 10}
+    out = {"device": r.specter2.encoder.device, "runtime": runtime(),
+           "torch_threads": torch.get_num_threads(), "k": 10}
     for name, queries in (("short_query", short_queries), ("title_abstract_query", paper_queries)):
         for m, fn in (("bm25", r.search_bm25), ("specter2", r.search_specter2)):
             times = []
@@ -182,7 +220,7 @@ def measure_latency(r: PaperLensRetriever, n_paper_queries: int = 100) -> dict:
                 fn(q, 10)
                 times.append(1000 * (time.perf_counter() - t))
             out[f"{m}/{name}"] = _pct(times)
-    log.info("latency (%s): %s", out["device"], json.dumps({k: v for k, v in out.items() if "/" in k}))
+    log.info("latency (%s): %s", latency_label(out), json.dumps({k: v for k, v in out.items() if "/" in k}))
     return out
 
 
@@ -228,12 +266,12 @@ def write_report(out_dir: Path, results: dict) -> None:
               "| Years | Method | recall@10 | ndcg@10 |", "|---|---|---|---|"]
     lines += [f"| {d['year_bucket']} | {d['method']} | {d['recall@10']:.3f} | {d['ndcg@10']:.3f} |"
               for d in results["quality"]["by_query_year"]]
-    latencies = {results["latency"]["device"]: results["latency"]}
-    for f in sorted(out_dir.glob("latency_*.json")):  # e.g. CPU numbers from `latency --device cpu`
+    latencies = {latency_label(results["latency"]): results["latency"]}
+    for f in sorted(out_dir.glob("latency_*.json")):  # other devices/runtimes, e.g. `latency --device cpu`
         lat = json.loads(f.read_text())
-        latencies.setdefault(lat["device"], lat)
+        latencies.setdefault(latency_label(lat), lat)
     lines += ["", "## Latency per query (k=10, in-process, excludes HTTP)", "",
-              "| Device | Method / query type | mean ms | p50 ms | p95 ms |", "|---|---|---|---|---|"]
+              "| Device_runtime | Method / query type | mean ms | p50 ms | p95 ms |", "|---|---|---|---|---|"]
     for dev, L in latencies.items():
         lines += [f"| {dev} | {k} | {v['mean_ms']} | {v['p50_ms']} | {v['p95_ms']} |" for k, v in L.items() if "/" in k]
     lines += ["", "## Largest per-query wins (NDCG@10 gap); ✓ = cited by the query paper", ""]

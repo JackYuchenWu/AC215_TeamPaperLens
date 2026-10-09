@@ -7,6 +7,7 @@ A dataset version is fully determined by `DatasetConfig`. Changing any field
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -58,11 +59,12 @@ class DatasetConfig:
         )
 
     def to_dict(self) -> dict:
+        """JSON-normalized (tuples -> lists) so it compares equal to a config read back from a manifest."""
         d = asdict(self)
         d["api_filter"] = self.api_filter
         d["select"] = SELECT_FIELDS
         d["topic_names"] = {t: NLP_TOPICS.get(t, "") for t in self.topics}
-        return d
+        return json.loads(json.dumps(d))
 
 
 @dataclass(frozen=True)

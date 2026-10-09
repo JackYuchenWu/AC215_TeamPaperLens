@@ -39,13 +39,16 @@ same task as MDCR (citation recommendation), so the numbers will be directly com
    - The sample free-text queries (`sample_queries.md`) return clearly on-topic papers from both methods.
 
 5. **Latency is far below the interactive budget.** Times are per query, k=10, inside the process (no HTTP).
-   | | BM25 | SPECTER2 on GPU | SPECTER2 on CPU |
-   |---|---|---|---|
-   | Typical (p50) | ~1 ms | ~14 ms | 20–46 ms |
-   | Worst 5% (p95) | | | 64 ms |
+   Numbers below are for title + abstract queries; short queries are faster.
+   | | BM25 | SPECTER2, GPU | SPECTER2, CPU native | SPECTER2, CPU in Docker |
+   |---|---|---|---|---|
+   | Typical (p50) | ~1 ms | 15 ms | 62 ms | 79 ms |
+   | Worst 5% (p95) | ~2 ms | 19 ms | 86 ms | 224 ms |
 
-   Encoding the query dominates SPECTER2's time; the exact FAISS search over 19k vectors is negligible.
-   The CPU numbers are what the Docker deployment will see.
+   - Encoding the query dominates SPECTER2's time; the exact FAISS search over 19k vectors is negligible.
+   - The Docker CPU column is what the containerized API will see. Its higher p95 is most likely CPU
+     scheduling in the WSL2 VM; re-measure on the deployment VM.
+   - The first query after loading used to take about 1.1 s. A warm-up pass at load time now absorbs that.
 
 ## Caveats (to state when asked)
 - **Label leakage favoring SPECTER2.** SPECTER/SPECTER2 were trained with citation-based objectives, and we
@@ -64,5 +67,20 @@ same task as MDCR (citation recommendation), so the numbers will be directly com
 2. Citation-aware reranker: shared references and co-citation computed from `citations.parquet`, plus the
    BM25 and SPECTER2 scores, trained on citation pairs that are not in the eval set.
 3. Evaluation: add MDCR, the time-respecting variant, and about 30 hand-judged queries.
-4. Data v2 (`openalex_nlp_v2`): add OpenAlex topics T12262, T12031, T11550 and T13629, and consider sampling
-   by year instead of only "most cited" to reduce popularity bias.
+4. Data v2 (`openalex_nlp_v2`):
+   - add OpenAlex topics T12262, T12031, T11550 and T13629;
+   - consider sampling by year instead of only "most cited" to reduce popularity bias;
+   - make the cutoff deterministic: pull the whole tie group at the boundary, then sort locally by
+     (citations, OpenAlex id). Docker Test B showed two same-day pulls differed by 3 papers tied at the cutoff.
+   - choose eval queries by a hash of the paper id instead of `DataFrame.sample`. Adding or removing one paper
+     then changes at most one query, instead of reshuffling the set: in Test B only 71 of 500 queries
+     survived a 1-paper change in the eligible pool.
+
+## Reproducibility check (Docker Test B)
+Test B re-pulled the data, built the indexes on CPU inside Docker, and was then scored on this experiment's
+committed query file. It reproduced every metric above to 3 decimals.
+
+With **re-sampled** queries, the same system scored NDCG@10 of 0.119 (BM25) and 0.133 (SPECTER2), against
+0.138 and 0.142 here. That spread comes purely from *which* 500 queries are drawn, and it is a useful reminder
+of how much sampling variance there is. For MS3 comparisons, always use the committed query file and compare
+methods per query.

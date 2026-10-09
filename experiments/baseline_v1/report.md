@@ -3,7 +3,7 @@
 - Dataset: `openalex_nlp_v1` (19082 papers)
 - Indexes: `bm25_v1`, `specter2_index_v1`
 - Eval set: `citation_pred_v1` -- 500 queries, seed 42. citation prediction: query = title+abstract of a corpus paper; relevant = its in-corpus references; query paper excluded from results
-- Code commit: `38c3804561f9db129791a65b536759027d342323`  |  run at 2026-10-09T18:05:29+00:00
+- Code commit: `918da126d69dce7a34ff74b34860c3d1c83b41e8`  |  run at 2026-10-09T19:47:56+00:00
 
 ## Retrieval quality (mean, 95% bootstrap CI)
 
@@ -37,16 +37,20 @@
 
 ## Latency per query (k=10, in-process, excludes HTTP)
 
-| Device | Method / query type | mean ms | p50 ms | p95 ms |
+| Device_runtime | Method / query type | mean ms | p50 ms | p95 ms |
 |---|---|---|---|---|
-| cuda | bm25/short_query | 0.59 | 0.53 | 0.89 |
-| cuda | specter2/short_query | 13.92 | 14.3 | 18.28 |
-| cuda | bm25/title_abstract_query | 0.98 | 1.01 | 1.34 |
-| cuda | specter2/title_abstract_query | 15.2 | 15.08 | 18.38 |
-| cpu | bm25/short_query | 0.59 | 0.46 | 0.98 |
-| cpu | specter2/short_query | 16.27 | 16.08 | 17.77 |
-| cpu | bm25/title_abstract_query | 1.12 | 1.12 | 1.66 |
-| cpu | specter2/title_abstract_query | 45.5 | 43.78 | 70.98 |
+| cuda_windows | bm25/short_query | 0.62 | 0.56 | 1.0 |
+| cuda_windows | specter2/short_query | 13.65 | 13.06 | 17.23 |
+| cuda_windows | bm25/title_abstract_query | 1.0 | 1.04 | 1.32 |
+| cuda_windows | specter2/title_abstract_query | 15.11 | 14.59 | 19.14 |
+| cpu_docker | bm25/short_query | 0.64 | 0.48 | 0.95 |
+| cpu_docker | specter2/short_query | 44.04 | 30.69 | 175.55 |
+| cpu_docker | bm25/title_abstract_query | 0.94 | 0.9 | 1.39 |
+| cpu_docker | specter2/title_abstract_query | 95.39 | 79.49 | 223.66 |
+| cpu_windows | bm25/short_query | 0.85 | 0.74 | 1.39 |
+| cpu_windows | specter2/short_query | 22.91 | 22.25 | 28.79 |
+| cpu_windows | bm25/title_abstract_query | 1.61 | 1.54 | 2.21 |
+| cpu_windows | specter2/title_abstract_query | 61.71 | 61.66 | 85.7 |
 
 ## Largest per-query wins (NDCG@10 gap); ✓ = cited by the query paper
 

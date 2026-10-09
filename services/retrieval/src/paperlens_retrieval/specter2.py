@@ -85,6 +85,16 @@ class Specter2Encoder:
         self.model = AutoAdapterModel.from_pretrained(self.snapshots[SPECTER2_BASE])
         for name, repo in SPECTER2_ADAPTERS.items():
             self.model.load_adapter(str(self.snapshots[repo]), load_as=name, set_active=False)
+        # The first activation runs an internal dummy pass with no adapter active yet, which makes
+        # `adapters` log a misleading "none are activated" warning. Our real forward passes always
+        # have an adapter active (see tests/test_specter2.py), so silence that one call.
+        mixin_log = logging.getLogger("adapters.model_mixin")
+        level = mixin_log.level
+        mixin_log.setLevel(logging.ERROR)
+        try:
+            self.model.set_active_adapters("proximity")
+        finally:
+            mixin_log.setLevel(level)
         self.model.to(self.device).eval()
         self._lock = threading.Lock()  # active adapter is model-global state
         log.info("SPECTER2 loaded on %s (revisions %s)", self.device,
@@ -189,6 +199,11 @@ class Specter2Index:
         self._index_dir = index_dir
         # same weights as the indexed documents
         self.encoder = Specter2Encoder(device=device, revisions=self.manifest["hf_revisions"])
+        # The first forward pass is ~1 s slower (kernel/allocator init); pay it at startup, not on a user query.
+        t = time.perf_counter()
+        self.encoder.encode_query("warm-up query", "adhoc")
+        self.encoder.encode_query("warm-up " * 200, "paper")
+        log.info("SPECTER2 warm-up done in %.0f ms", 1000 * (time.perf_counter() - t))
 
     def embedding(self, paper_id: str) -> np.ndarray:
         if self._embeddings is None:

@@ -35,8 +35,13 @@ docker compose run --rm evaluate       # BM25 vs SPECTER2 experiment -> experime
 ```
 - Both steps are **idempotent**. A finished OpenAlex pull is not downloaded again, and an index already built from
   the same dataset file (same sha256) is not rebuilt.
-- The Docker image uses CPU-only torch. On CPU the one-time SPECTER2 encoding of 19k papers is *estimated* at
-  10–20 min (not yet measured). On the RTX 5070 it takes 112 s.
+- The Docker image uses CPU-only torch. A full cold run in Docker (Test B, 2026-10-09) took **about 16 minutes**:
+  - download: 94 s
+  - preprocessing: 4 s
+  - BM25: 1 s
+  - SPECTER2 encoding on CPU: **857 s (22 papers/s)**
+
+  The same encoding takes 112 s on the RTX 5070. Building once on a GPU and sharing `artifacts/` saves this time.
 
 ### Local with uv (fast iteration, GPU)
 Run these from the repo root:
@@ -48,7 +53,7 @@ uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval 
 ```
 - Use `--extra cpu` instead of `--extra cu130` on machines without an NVIDIA GPU. Always pass one of the two;
   without it uv installs the default PyPI torch.
-- Tests: `uv run --project services/data_pipeline pytest` and `uv run --project services/retrieval --extra cu130 pytest`.
+- Tests: `uv run --project services/data_pipeline pytest services/data_pipeline` and `uv run --project services/retrieval --extra cu130 pytest services/retrieval`.
 
 ### Cost, time and disk (measured 2026-10-09, 20k papers)
 | Item | Value |
@@ -58,6 +63,7 @@ uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval 
 | Preprocessing | 4 s |
 | BM25 build | 1.2 s |
 | SPECTER2 encode (RTX 5070, fp32) | 112 s (170 papers/s) |
+| SPECTER2 encode (CPU, in Docker on the same laptop) | 857 s (22 papers/s) |
 | Evaluation (500 queries x 2 methods) | ~3 s |
 | `data/` (raw gzip 29 MB + parquet 26 MB) | 55 MB |
 | `artifacts/` (BM25 14 MB + embeddings 59 MB + FAISS 59 MB) | 131 MB |
@@ -143,7 +149,7 @@ corpus), `cited_id` (str), `cited_in_corpus` (bool).
 | BM25 index | `bm25_v1` | `artifacts/bm25_v1/manifest.json`: bm25s version, k1/b, tokenizer, vocab size, dataset version + sha256 |
 | SPECTER2 model | `allenai/specter2_base@3447645e`, adapters `allenai/specter2@20815596` and `allenai/specter2_adhoc_query@3f444881` | `artifacts/specter2_index_v1/manifest.json` (full commit hashes) |
 | Vector index | `specter2_index_v1` | same manifest: FAISS type/version, dim 768, pooling, normalization, max length, device, encode time, dataset version + sha256 |
-| Eval set | `citation_pred_v1` | `experiments/eval_sets/citation_pred_v1.json`: the 500 query ids and their relevant ids |
+| Eval set | `citation_pred_v1` | `experiments/eval_sets/citation_pred_v1__openalex_nlp_v1.json`: the 500 query ids and their relevant ids. **This committed file, not the seed, defines the benchmark**; re-sampling on a re-pulled snapshot picks mostly different queries. |
 | Experiment | `baseline_v1` | `experiments/baseline_v1/results.json`: all of the above versions plus the code commit |
 
 Rules enforced in code:
@@ -155,10 +161,17 @@ Rules enforced in code:
 
 Large files (`data/raw`, `data/processed`, index binaries, `models/`) are git-ignored. Only manifests are committed.
 
-> **Reproducibility caveat.** OpenAlex is a live database. Re-pulling on a different day can return a slightly
-> different top-20k, because citation counts change. The sha256 in the manifest tells you whether you have the
-> identical dataset. To share the exact v1 data, copy `data/raw/openalex_nlp_v1/` (29 MB) or
-> `data/processed/openalex_nlp_v1/` (26 MB); a DVC remote is a natural next step for Person 4.
+> **Reproducibility caveat.** Re-pulling from OpenAlex does not give a byte-identical dataset, even on the same day.
+> In Test B (pulled about 1.5 h after the original), the two corpora shared all but **3 of 19,082 papers**:
+> - **Cause:** 907 papers are tied at the 20,000th-paper cutoff (14 citations each), and OpenAlex does not order
+>   ties consistently.
+> - **Everything else matched:** titles, abstracts, citation counts and reference counts were identical for every
+>   shared paper; only 15 papers' in-corpus reference counts changed.
+> - **Over longer gaps** citation counts also change.
+>
+> The sha256 in the manifest tells you whether you have the identical dataset. To share the exact v1 data, copy
+> `data/raw/openalex_nlp_v1/` (29 MB) or `data/processed/openalex_nlp_v1/` (26 MB); a DVC remote is the natural
+> next step for Person 4.
 
 ---
 
@@ -205,11 +218,15 @@ well under 1 ms. An approximate index (HNSW/IVF) only becomes worthwhile at arou
 | BM25 | 0.054 | 0.082 | 0.238 | 0.138 | 0.061 | 0.313 |
 | SPECTER2 | 0.060 | 0.086 | 0.285 | 0.142 | 0.070 | 0.332 |
 
-| Latency per query, k=10 | p50 | p95 |
+| Latency per query, k=10, title + abstract query | p50 | p95 |
 |---|---|---|
-| BM25 | ~1 ms | 1.5 ms |
-| SPECTER2 (RTX 5070) | 13 ms | 16 ms |
-| SPECTER2 (CPU, title + abstract query) | 46 ms | 64 ms |
+| BM25 (any runtime) | ~1 ms | 1.5–2.2 ms |
+| SPECTER2, RTX 5070 (native Windows) | 15 ms | 19 ms |
+| SPECTER2, CPU (native Windows) | 62 ms | 86 ms |
+| SPECTER2, CPU (**Docker** on the same laptop, WSL2) | 79 ms | 224 ms |
+
+The Docker CPU row is what the containerized API will see. Its p95 is about 2.6x the native one, most likely
+because of CPU scheduling in the WSL2 VM. That is still interactive, but worth re-measuring on the deployment VM.
 
 `notes.md` covers interpretation, caveats (citation-label leakage, time leakage, popularity bias) and the
 MS3 plan. Example queries with both methods' top 5 are in `sample_queries.md`.

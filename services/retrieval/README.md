@@ -16,7 +16,7 @@ uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval 
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval evaluate   # -> experiments/baseline_v1/
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval latency --device cpu
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval search "your query" -k 5
-uv run --project services/retrieval --extra cu130 pytest
+uv run --project services/retrieval --extra cu130 pytest services/retrieval
 ```
 
 | Module | Purpose |

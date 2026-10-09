@@ -1,0 +1,30 @@
+{
+  "device": "cuda",
+  "runtime": "windows",
+  "torch_threads": 24,
+  "k": 10,
+  "bm25/short_query": {
+    "n": 24,
+    "mean_ms": 0.62,
+    "p50_ms": 0.56,
+    "p95_ms": 1.0
+  },
+  "specter2/short_query": {
+    "n": 24,
+    "mean_ms": 13.65,
+    "p50_ms": 13.06,
+    "p95_ms": 17.23
+  },
+  "bm25/title_abstract_query": {
+    "n": 100,
+    "mean_ms": 1.0,
+    "p50_ms": 1.04,
+    "p95_ms": 1.32
+  },
+  "specter2/title_abstract_query": {
+    "n": 100,
+    "mean_ms": 15.11,
+    "p50_ms": 14.59,
+    "p95_ms": 19.14
+  }
+}
