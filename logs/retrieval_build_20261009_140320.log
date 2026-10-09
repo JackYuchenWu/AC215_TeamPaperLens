@@ -1,0 +1,10 @@
+2026-10-09 14:03:20,901 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-09 14:03:22,135 INFO paperlens_retrieval.bm25 | built bm25_v1: 19082 docs, vocab 33750, 1.2s
+2026-10-09 14:03:26,727 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cuda (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-09 14:03:26,758 WARNING adapters.model_mixin | There are adapters available but none are activated for the forward pass.
+2026-10-09 14:04:01,233 INFO paperlens_retrieval.specter2 | encoded 3200/19082
+2026-10-09 14:04:26,558 INFO paperlens_retrieval.specter2 | encoded 6400/19082
+2026-10-09 14:04:47,263 INFO paperlens_retrieval.specter2 | encoded 9600/19082
+2026-10-09 14:05:04,179 INFO paperlens_retrieval.specter2 | encoded 12800/19082
+2026-10-09 14:05:15,479 INFO paperlens_retrieval.specter2 | encoded 16000/19082
+2026-10-09 14:05:19,246 INFO paperlens_retrieval.specter2 | built specter2_index_v1: 19082 x 768 on cuda in 111.9s (170 docs/s)

@@ -1,0 +1,27 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Large data + artifacts are NOT committed. Their version manifests ARE committed,
+# so every run is traceable to a dataset/index version (see docs/retrieval_core.md).
+data/raw/
+data/processed/
+artifacts/*/*
+!artifacts/*/manifest.json
+
+# Downloaded model weights (exact commit recorded in artifacts/specter2_index_v1/manifest.json)
+models/
+
+# Local caches
+.cache/
+.env
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

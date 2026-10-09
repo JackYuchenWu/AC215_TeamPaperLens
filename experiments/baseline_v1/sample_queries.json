@@ -1,0 +1,1553 @@
+[
+ {
+  "query": "retrieval augmented generation for scientific literature",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4389761608",
+    "title": "PaperQA: Retrieval-Augmented Generative Agent for Scientific Research",
+    "year": 2023,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Jakub Lála",
+     "Odhran O’Donoghue",
+     "Aleksandar Shtedritski",
+     "Sam Cox",
+     "Samuel G. Rodriques",
+     "Andrew Dickson White"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2312.07559",
+    "oa_url": "https://arxiv.org/pdf/2312.07559",
+    "abstract_snippet": "Large Language Models (LLMs) generalize well across language tasks, but suffer from hallucinations and uninterpretability, making it difficult to assess their accuracy without ground-truth. Retrieval-Augmented Generation (RAG) models have been proposed to reduce hallucinations and provide...",
+    "score": 9.661334,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W7127589252",
+    "title": "Synthesizing scientific literature with retrieval-augmented language models",
+    "year": 2026,
+    "venue": "Nature",
+    "authors": [
+     "Akari Asai",
+     "Jacqueline He",
+     "Rulin Shao",
+     "Weijia Shi",
+     "Amanpreet Singh",
+     "Joseph Chee Chang",
+     "Kyle Lo",
+     "Luca Soldaini",
+     "Sergey Feldman",
+     "Mike D'Arcy"
+    ],
+    "url": "https://doi.org/10.1038/s41586-025-10072-4",
+    "oa_url": "https://www.nature.com/articles/s41586-025-10072-4.pdf",
+    "abstract_snippet": "Scientific progress depends on the ability of researchers to synthesize the growing body of literature. Can large language models (LLMs) assist scientists in this task? Here we introduce OpenScholar, a specialized retrieval-augmented language model (LM)1 that answers scientific queries by...",
+    "score": 7.748816,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4402667050",
+    "title": "SciMON: Scientific Inspiration Machines Optimized for Novelty",
+    "year": 2024,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Qingyun Wang",
+     "Doug Downey",
+     "Heng Ji",
+     "Tom Hope"
+    ],
+    "url": "https://doi.org/10.18653/v1/2024.acl-long.18",
+    "oa_url": "https://aclanthology.org/2024.acl-long.18.pdf",
+    "abstract_snippet": "We explore and enhance the ability of neural language models to generate novel scientific directions grounded in literature.Work on literature-based hypothesis generation has traditionally focused on binary link predictionseverely limiting the expressivity of hypotheses.This line of work also does...",
+    "score": 7.186487,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4403795293",
+    "title": "Language agents achieve superhuman synthesis of scientific knowledge",
+    "year": 2024,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Michael Skarlinski",
+     "Sam Cox",
+     "Jon M. Laurent",
+     "James D. Braza",
+     "Michaela M. Hinks",
+     "Michael J. Hammerling",
+     "Manvitha Ponnapati",
+     "Samuel G. Rodriques",
+     "Andrew Dickson White"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2409.13740",
+    "oa_url": "https://arxiv.org/pdf/2409.13740",
+    "abstract_snippet": "Language models are known to hallucinate incorrect information, and it is unclear if they are sufficiently accurate and reliable for use in scientific research. We developed a rigorous human-AI comparison methodology to evaluate language model agents on real-world literature search tasks covering...",
+    "score": 6.464852,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W4385573338",
+    "title": "BioReader: a Retrieval-Enhanced Text-to-Text Transformer for Biomedical Literature",
+    "year": 2022,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Giacomo Frisoni",
+     "Miki Mizutani",
+     "Gianluca Moro",
+     "Lorenzo Valgimigli"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.emnlp-main.390",
+    "oa_url": "https://aclanthology.org/2022.emnlp-main.390.pdf",
+    "abstract_snippet": "The latest batch of research has equipped language models with the ability to attend over relevant and factual information from nonparametric external sources, drawing a complementary path to architectural scaling.Besides mastering language, exploiting and contextualizing the latent world knowledge...",
+    "score": 6.264044,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W4411630045",
+    "title": "RAGAs: Automated Evaluation of Retrieval Augmented Generation",
+    "year": 2024,
+    "venue": null,
+    "authors": [
+     "Shahul Es",
+     "Jithin James",
+     "Luis Espinosa-Anke",
+     "Steven Schockaert"
+    ],
+    "url": "https://doi.org/10.18653/v1/2024.eacl-demo.16",
+    "oa_url": "https://aclanthology.org/2024.eacl-demo.16.pdf",
+    "abstract_snippet": "Shahul Es, Jithin James, Luis Espinosa Anke, Steven Schockaert. Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics: System Demonstrations. 2024.",
+    "score": 0.834844,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4392669760",
+    "title": "Retrieval Augmented Generation with Rich Answer Encoding",
+    "year": 2023,
+    "venue": "International Joint Conference on Natural Language Processing and Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (IJCNLP-AACL)",
+    "authors": [
+     "Wenyu Huang",
+     "Mirella Lapata",
+     "Pavlos Vougiouklis",
+     "Nikos Papasarantopoulos",
+     "Jeff Z. Pan"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.ijcnlp-main.65",
+    "oa_url": "https://aclanthology.org/2023.ijcnlp-main.65.pdf",
+    "abstract_snippet": "Wenyu Huang, Mirella Lapata, Pavlos Vougiouklis, Nikos Papasarantopoulos, Jeff Pan. Proceedings of the 13th International Joint Conference on Natural Language Processing and the 3rd Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers). 2023.",
+    "score": 0.833705,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4411120331",
+    "title": "Rationale-Guided Retrieval Augmented Generation for Medical Question Answering",
+    "year": 2025,
+    "venue": "Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL)",
+    "authors": [
+     "Jiwoong Sohn",
+     "Yein Park",
+     "Chanwoong Yoon",
+     "Sihyeon Park",
+     "Hyeon Hwang",
+     "Mujeen Sung",
+     "Hyunjae Kim",
+     "Jaewoo Kang"
+    ],
+    "url": "https://doi.org/10.18653/v1/2025.naacl-long.635",
+    "oa_url": "https://aclanthology.org/2025.naacl-long.635.pdf",
+    "abstract_snippet": "Jiwoong Sohn, Yein Park, Chanwoong Yoon, Sihyeon Park, Hyeon Hwang, Mujeen Sung, Hyunjae Kim, Jaewoo Kang. Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers). 2025.",
+    "score": 0.833646,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3176182290",
+    "title": "Generation-Augmented Retrieval for Open-Domain Question Answering",
+    "year": 2021,
+    "venue": null,
+    "authors": [
+     "Yuning Mao",
+     "Pengcheng He",
+     "Xiaodong Liu",
+     "Yelong Shen",
+     "Jianfeng Gao",
+     "Jiawei Han",
+     "Weizhu Chen"
+    ],
+    "url": "https://doi.org/10.18653/v1/2021.acl-long.316",
+    "oa_url": "https://aclanthology.org/2021.acl-long.316.pdf",
+    "abstract_snippet": "Yuning Mao, Pengcheng He, Xiaodong Liu, Yelong Shen, Jianfeng Gao, Jiawei Han, Weizhu Chen. Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers). 2021.",
+    "score": 0.83188,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W7127589252",
+    "title": "Synthesizing scientific literature with retrieval-augmented language models",
+    "year": 2026,
+    "venue": "Nature",
+    "authors": [
+     "Akari Asai",
+     "Jacqueline He",
+     "Rulin Shao",
+     "Weijia Shi",
+     "Amanpreet Singh",
+     "Joseph Chee Chang",
+     "Kyle Lo",
+     "Luca Soldaini",
+     "Sergey Feldman",
+     "Mike D'Arcy"
+    ],
+    "url": "https://doi.org/10.1038/s41586-025-10072-4",
+    "oa_url": "https://www.nature.com/articles/s41586-025-10072-4.pdf",
+    "abstract_snippet": "Scientific progress depends on the ability of researchers to synthesize the growing body of literature. Can large language models (LLMs) assist scientists in this task? Here we introduce OpenScholar, a specialized retrieval-augmented language model (LM)1 that answers scientific queries by...",
+    "score": 0.827036,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "citation recommendation",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W2896308983",
+    "title": "Neural Relational Topic Models for Scientific Article Analysis",
+    "year": 2018,
+    "venue": "ACM International Conference on Information and Knowledge Management (CIKM)",
+    "authors": [
+     "Haoli Bai",
+     "Zhuangbin Chen",
+     "Michael Rung-Tsong Lyu",
+     "Irwin King",
+     "Zenglin Xu"
+    ],
+    "url": "https://doi.org/10.1145/3269206.3271696",
+    "oa_url": null,
+    "abstract_snippet": "Topic modelling and citation recommendation of scientific articles are important yet challenging research problems in scientific article analysis. In particular, the inference on coherent topics can be easily affected by irrelevant contents in articles. Meanwhile, the extreme sparsity of citation...",
+    "score": 7.343394,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W2799016738",
+    "title": "Citation Worthiness of Sentences in Scientific Reports",
+    "year": 2018,
+    "venue": null,
+    "authors": [
+     "Hamed Bonab",
+     "Hamed Zamani",
+     "Erik Learned-Miller",
+     "James Allan"
+    ],
+    "url": "https://doi.org/10.1145/3209978.3210162",
+    "oa_url": null,
+    "abstract_snippet": "Does this sentence need citation? In this paper, we introduce the task of citation worthiness for scientific texts at a sentence-level granularity. The task is to detect whether a sentence in a scientific article needs to be cited or not. It can be incorporated into citation recommendation systems...",
+    "score": 6.562461,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W3016913119",
+    "title": "SPECTER: Document-level Representation Learning using Citation-informed Transformers",
+    "year": 2020,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Arman Cohan",
+     "Sergey Feldman",
+     "Iz Beltagy",
+     "Doug Downey",
+     "Daniel S. Weld"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.acl-main.207",
+    "oa_url": "https://www.aclweb.org/anthology/2020.acl-main.207.pdf",
+    "abstract_snippet": "Representation learning is a critical ingredient for natural language processing systems.Recent Transformer language models like BERT learn powerful textual representations, but these models are targeted towards token-and sentence-level training objectives and do not leverage information on...",
+    "score": 5.78202,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3034209683",
+    "title": "Automatic Generation of Citation Texts in Scholarly Papers: A Pilot Study",
+    "year": 2020,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Xinyu Xing",
+     "Xiaosheng Fan",
+     "Xiaojun Wan"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.acl-main.550",
+    "oa_url": "https://www.aclweb.org/anthology/2020.acl-main.550.pdf",
+    "abstract_snippet": "In this paper, we study the challenging problem of automatic generation of citation texts in scholarly papers.Given the context of a citing paper A and a cited paper B, the task aims to generate a short text to describe B in the given context of A. One big challenge for addressing this task is the...",
+    "score": 4.714357,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W3136733228",
+    "title": "A novel focal-loss and class-weight-aware convolutional neural network for the classification of in-text citations",
+    "year": 2021,
+    "venue": "Journal of Information Science",
+    "authors": [
+     "Naif Radi Aljohani",
+     "Ayman G. Fayoumi",
+     "Saeed‐Ul Hassan"
+    ],
+    "url": "https://doi.org/10.1177/0165551521991022",
+    "oa_url": null,
+    "abstract_snippet": "We argue that citations, as they have different reasons and functions, should not all be treated in the same way. Using the large, annotated dataset of about 10K citation contexts annotated by human experts, extracted from the Association for Computational Linguistics repository, we present a deep...",
+    "score": 4.638137,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W3003567058",
+    "title": "Citation Text Generation.",
+    "year": 2020,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Kelvin Luu",
+     "Rik Koncel-Kedziorski",
+     "Kyle Lo",
+     "Isabel Alyssa Cachola",
+     "Noah A. Smith"
+    ],
+    "url": "https://arxiv.org/abs/2002.00317v1",
+    "oa_url": "https://arxiv.org/abs/2002.00317v1",
+    "abstract_snippet": "We introduce the task of citation text generation: given a pair of scientific documents, explain their relationship in natural language text in the manner of a citation from one text to the other. This task encourages systems to learn rich relationships between scientific texts and to express them...",
+    "score": 0.840961,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W2896308983",
+    "title": "Neural Relational Topic Models for Scientific Article Analysis",
+    "year": 2018,
+    "venue": "ACM International Conference on Information and Knowledge Management (CIKM)",
+    "authors": [
+     "Haoli Bai",
+     "Zhuangbin Chen",
+     "Michael Rung-Tsong Lyu",
+     "Irwin King",
+     "Zenglin Xu"
+    ],
+    "url": "https://doi.org/10.1145/3269206.3271696",
+    "oa_url": null,
+    "abstract_snippet": "Topic modelling and citation recommendation of scientific articles are important yet challenging research problems in scientific article analysis. In particular, the inference on coherent topics can be easily affected by irrelevant contents in articles. Meanwhile, the extreme sparsity of citation...",
+    "score": 0.835572,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4387846655",
+    "title": "Prompting Strategies for Citation Classification",
+    "year": 2023,
+    "venue": "ACM International Conference on Information and Knowledge Management (CIKM)",
+    "authors": [
+     "Suchetha Nambanoor Kunnath",
+     "David Pride",
+     "Petr Knoth"
+    ],
+    "url": "https://doi.org/10.1145/3583780.3615018",
+    "oa_url": "https://dl.acm.org/doi/pdf/10.1145/3583780.3615018",
+    "abstract_snippet": "Citation classification aims to identify the purpose of the cited article in the citing article. Previous citation classification methods rely largely on supervised approaches. The models are trained on datasets with citing sentences or citation contexts annotated for a citation's purpose or...",
+    "score": 0.834554,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3034209683",
+    "title": "Automatic Generation of Citation Texts in Scholarly Papers: A Pilot Study",
+    "year": 2020,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Xinyu Xing",
+     "Xiaosheng Fan",
+     "Xiaojun Wan"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.acl-main.550",
+    "oa_url": "https://www.aclweb.org/anthology/2020.acl-main.550.pdf",
+    "abstract_snippet": "In this paper, we study the challenging problem of automatic generation of citation texts in scholarly papers.Given the context of a citing paper A and a cited paper B, the task aims to generate a short text to describe B in the given context of A. One big challenge for addressing this task is the...",
+    "score": 0.826633,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W3014030660",
+    "title": "Modeling citation worthiness by using attention-based bidirectional long short-term memory networks and interpretable models",
+    "year": 2020,
+    "venue": "Scientometrics",
+    "authors": [
+     "Tong Zeng",
+     "Daniel Ernesto Acuna"
+    ],
+    "url": "https://doi.org/10.1007/s11192-020-03421-9",
+    "oa_url": "https://arxiv.org/pdf/2405.12206",
+    "abstract_snippet": "",
+    "score": 0.825036,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "hallucination in large language models",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4389518784",
+    "title": "HaluEval: A Large-Scale Hallucination Evaluation Benchmark for Large Language Models",
+    "year": 2023,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Junyi Li",
+     "Xiaoxue Cheng",
+     "Xin Zhao",
+     "Jian‐Yun Nie",
+     "Ji-Rong Wen"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.emnlp-main.397",
+    "oa_url": "https://aclanthology.org/2023.emnlp-main.397.pdf",
+    "abstract_snippet": "Large language models (LLMs), such as Chat-GPT, are prone to generate hallucinations, i.e., content that conflicts with the source or cannot be verified by the factual knowledge.To understand what types of content and to which extent LLMs are apt to hallucinate, we introduce the Hallucination...",
+    "score": 5.136737,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4404534210",
+    "title": "A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions",
+    "year": 2024,
+    "venue": "ACM Transactions on Information Systems",
+    "authors": [
+     "Lei Huang",
+     "Weijiang Yu",
+     "Weitao Ma",
+     "Weihong Zhong",
+     "Zhangyin Feng",
+     "Haotian Wang",
+     "Qianglong Chen",
+     "Weihua Peng",
+     "Xiaocheng Feng",
+     "Bing Qin"
+    ],
+    "url": "https://doi.org/10.1145/3703155",
+    "oa_url": null,
+    "abstract_snippet": "The emergence of large language models (LLMs) has marked a significant breakthrough in natural language processing (NLP), fueling a paradigm shift in information acquisition. Nevertheless, LLMs are prone to hallucination, generating plausible yet nonfactual content. This phenomenon raises...",
+    "score": 5.022076,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4408145721",
+    "title": "Hallucination Mitigation for Retrieval-Augmented Large Language Models: A Review",
+    "year": 2025,
+    "venue": "Mathematics",
+    "authors": [
+     "Wan Zhang",
+     "Jing Zhang"
+    ],
+    "url": "https://doi.org/10.3390/math13050856",
+    "oa_url": "https://doi.org/10.3390/math13050856",
+    "abstract_snippet": "Retrieval-augmented generation (RAG) leverages the strengths of information retrieval and generative models to enhance the handling of real-time and domain-specific knowledge. Despite its advantages, limitations within RAG components may cause hallucinations, or more precisely termed confabulations...",
+    "score": 4.874835,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4386755313",
+    "title": "Cognitive Mirage: A Review of Hallucinations in Large Language Models",
+    "year": 2023,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Hongbin Ye",
+     "Tong Liu",
+     "Aijia Zhang",
+     "Hua, Wei",
+     "Weiqiang Jia"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2309.06794",
+    "oa_url": "https://arxiv.org/pdf/2309.06794",
+    "abstract_snippet": "As large language models continue to develop in the field of AI, text generation systems are susceptible to a worrisome phenomenon known as hallucination. In this study, we summarize recent compelling insights into hallucinations in LLMs. We present a novel taxonomy of hallucinations from various...",
+    "score": 4.783092,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W4401966039",
+    "title": "Unravelling the Mysteries of Hallucination in Large Language Models: Strategies for Precision in Artificial Intelligence Language Generation",
+    "year": 2024,
+    "venue": "Asian Journal of Computer Science and Technology",
+    "authors": [
+     "Ali Ahmadi"
+    ],
+    "url": "https://doi.org/10.70112/ajcst-2024.13.1.4144",
+    "oa_url": "https://ajcst.co/index.php/ajcst/article/download/4144/7587",
+    "abstract_snippet": "Large Language Models (LLMs) have emerged as powerful tools in Artificial Intelligence, showcasing remarkable linguistic mastery. However, amidst their expansive capabilities, a nuanced challenge arises: the phenomenon of hallucination. Hallucination introduces unpredictability and creativity into...",
+    "score": 4.699959,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W4399372338",
+    "title": "Hallucinations in Large Language Models (LLMs)",
+    "year": 2024,
+    "venue": "IEEE Open Conference of Electrical, Electronic and Information Sciences (eStream)",
+    "authors": [
+     "Gogulamudi Pradeep Reddy",
+     "Y. V. Pavan Kumar",
+     "K. Purna Prakash"
+    ],
+    "url": "https://doi.org/10.1109/estream61684.2024.10542617",
+    "oa_url": null,
+    "abstract_snippet": "The recent advancements in neural network architectures, particularly transformers, have played a crucial role in the rapid progress of Large Language Models (LLMs). LLMs are trained on many parameters. By training these parameters on vast amounts of text data, LLMs can learn to generate reactions...",
+    "score": 0.855955,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4404682098",
+    "title": "A Survey of Hallucination Problems Based on Large Language Models",
+    "year": 2024,
+    "venue": "Applied and Computational Engineering",
+    "authors": [
+     "Xinxin Liu"
+    ],
+    "url": "https://doi.org/10.54254/2755-2721/2024.17851",
+    "oa_url": "https://doi.org/10.54254/2755-2721/2024.17851",
+    "abstract_snippet": "Large language models (LLM) have made significant achievements in the field of natural language processing, but the generated text often contains content that is inconsistent with the real world or user input, known as hallucinations. This article investigates the current situation of...",
+    "score": 0.855134,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4389524379",
+    "title": "The Troubling Emergence of Hallucination in Large Language Models - An Extensive Definition, Quantification, and Prescriptive Remediations",
+    "year": 2023,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Vipula Rawte",
+     "Swagata Chakraborty",
+     "Agnibh Pathak",
+     "Anubhav Sarkar",
+     "S. M Towhidul Islam Tonmoy",
+     "Aman Chadha",
+     "Amit Sheth",
+     "Amitava Das"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.emnlp-main.155",
+    "oa_url": "https://aclanthology.org/2023.emnlp-main.155.pdf",
+    "abstract_snippet": "Vipula Rawte, Swagata Chakraborty, Agnibh Pathak, Anubhav Sarkar, S.M Towhidul Islam Tonmoy, Aman Chadha, Amit Sheth, Amitava Das. Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing. 2023.",
+    "score": 0.85417,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4389518784",
+    "title": "HaluEval: A Large-Scale Hallucination Evaluation Benchmark for Large Language Models",
+    "year": 2023,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Junyi Li",
+     "Xiaoxue Cheng",
+     "Xin Zhao",
+     "Jian‐Yun Nie",
+     "Ji-Rong Wen"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.emnlp-main.397",
+    "oa_url": "https://aclanthology.org/2023.emnlp-main.397.pdf",
+    "abstract_snippet": "Large language models (LLMs), such as Chat-GPT, are prone to generate hallucinations, i.e., content that conflicts with the source or cannot be verified by the factual knowledge.To understand what types of content and to which extent LLMs are apt to hallucinate, we introduce the Hallucination...",
+    "score": 0.851895,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W4401042962",
+    "title": "On Large Language Models’ Hallucination with Regard to Known Facts",
+    "year": 2024,
+    "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+    "authors": [
+     "Che Jiang",
+     "Biqing Qi",
+     "Xiangyu Hong",
+     "Dayuan Fu",
+     "Yang Cheng",
+     "Fandong Meng",
+     "Mo Yu",
+     "Bowen Zhou",
+     "Jie Zhou"
+    ],
+    "url": "https://doi.org/10.18653/v1/2024.naacl-long.60",
+    "oa_url": "https://aclanthology.org/2024.naacl-long.60.pdf",
+    "abstract_snippet": "Che Jiang, Biqing Qi, Xiangyu Hong, Dayuan Fu, Yang Cheng, Fandong Meng, Mo Yu, Bowen Zhou, Jie Zhou. Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers). 2024.",
+    "score": 0.850864,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "low-resource neural machine translation",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4221017237",
+    "title": "Low-resource Neural Machine Translation: Methods and Trends",
+    "year": 2022,
+    "venue": "ACM Transactions on Asian and Low-Resource Language Information Processing",
+    "authors": [
+     "Shumin Shi",
+     "Xing Wu",
+     "Rihai Su",
+     "Heyan Huang"
+    ],
+    "url": "https://doi.org/10.1145/3524300",
+    "oa_url": null,
+    "abstract_snippet": "Neural Machine Translation (NMT) brings promising improvements in translation quality, but until recently, these models rely on large-scale parallel corpora. As such corpora only exist on a handful of language pairs, the translation performance is far from the desired effect in the majority of...",
+    "score": 7.369811,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W3088766183",
+    "title": "Low Resource and Domain Specific English to Khasi SMT and NMT Systems",
+    "year": 2020,
+    "venue": "International Conference on Computational Performance Evaluation (ComPE)",
+    "authors": [
+     "Thoudam Doren Singh",
+     "Aiusha Vellintihun Hujon"
+    ],
+    "url": "https://doi.org/10.1109/compe49325.2020.9200059",
+    "oa_url": null,
+    "abstract_snippet": "Machine translation systems for low resource languages face challenges in terms of quality and understanding. Our work focus on the translations for English to Khasi using two epitomes of translations using statistical and neural machine translation approaches. As part of this system development,...",
+    "score": 7.312753,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W2337363174",
+    "title": "Transfer Learning for Low-Resource Neural Machine Translation",
+    "year": 2016,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Barret Zoph",
+     "Deniz Yüret",
+     "Jonathan May",
+     "Kevin K. Knight"
+    ],
+    "url": "https://doi.org/10.18653/v1/d16-1163",
+    "oa_url": "https://www.aclweb.org/anthology/D16-1163.pdf",
+    "abstract_snippet": "The encoder-decoder framework for neural machine translation (NMT) has been shown effective in large data scenarios, but is much less effective for low-resource languages.We present a transfer learning method that significantly improves BLEU scores across a range of low-resource languages.Our key...",
+    "score": 7.302828,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4396976063",
+    "title": "Neural Machine Translation for Low-Resource Languages from a Chinese-centric Perspective: A Survey",
+    "year": 2024,
+    "venue": "ACM Transactions on Asian and Low-Resource Language Information Processing",
+    "authors": [
+     "Jinyi Zhang",
+     "Ke Su",
+     "Haowei Li",
+     "Jiannan Mao",
+     "Ye Tian",
+     "Feng Wen",
+     "Chong Guo",
+     "Tadahiro Matsumoto"
+    ],
+    "url": "https://doi.org/10.1145/3665244",
+    "oa_url": null,
+    "abstract_snippet": "Machine translation–the automatic transformation of one natural language (source language) into another (target language) through computational means–occupies a central role in computational linguistics and stands as a cornerstone of research within the field of Natural Language Processing (NLP)....",
+    "score": 7.265135,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2610850660",
+    "title": "Data Augmentation for Low-Resource Neural Machine Translation",
+    "year": 2017,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Marzieh Fadaee",
+     "Arianna Bisazza",
+     "Christof Monz"
+    ],
+    "url": "https://doi.org/10.18653/v1/p17-2090",
+    "oa_url": "https://www.aclweb.org/anthology/P17-2090.pdf",
+    "abstract_snippet": "The quality of a Neural Machine Translation system depends substantially on the availability of sizable parallel corpora.For low-resource language pairs this is not the case, resulting in poor translation quality.Inspired by work in computer vision, we propose a novel data augmentation approach...",
+    "score": 7.114658,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W4221017237",
+    "title": "Low-resource Neural Machine Translation: Methods and Trends",
+    "year": 2022,
+    "venue": "ACM Transactions on Asian and Low-Resource Language Information Processing",
+    "authors": [
+     "Shumin Shi",
+     "Xing Wu",
+     "Rihai Su",
+     "Heyan Huang"
+    ],
+    "url": "https://doi.org/10.1145/3524300",
+    "oa_url": null,
+    "abstract_snippet": "Neural Machine Translation (NMT) brings promising improvements in translation quality, but until recently, these models rely on large-scale parallel corpora. As such corpora only exist on a handful of language pairs, the translation performance is far from the desired effect in the majority of...",
+    "score": 0.827733,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W3209675955",
+    "title": "Recent advances of low-resource neural machine translation",
+    "year": 2021,
+    "venue": "Machine Translation",
+    "authors": [
+     "Rejwanul Haque",
+     "Chao-Hong Liu",
+     "Andy Way"
+    ],
+    "url": "https://doi.org/10.1007/s10590-021-09281-1",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 0.827464,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W2745341416",
+    "title": "Neural machine translation for low-resource languages",
+    "year": 2017,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Robert Östling",
+     "Jörg Tiedemann"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.1708.05729",
+    "oa_url": "https://arxiv.org/pdf/1708.05729",
+    "abstract_snippet": "Neural machine translation (NMT) approaches have improved the state of the art in many machine translation settings over the last couple of years, but they require large amounts of training data to produce sensible output. We demonstrate that NMT can be used for low-resource languages as well, by...",
+    "score": 0.826367,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3193077216",
+    "title": "A Survey on Low-Resource Neural Machine Translation",
+    "year": 2021,
+    "venue": null,
+    "authors": [
+     "Rui Wang",
+     "Xu Tan",
+     "Renqian Luo",
+     "Tao Qin",
+     "Tie‐Yan Liu"
+    ],
+    "url": "https://doi.org/10.24963/ijcai.2021/629",
+    "oa_url": "https://www.ijcai.org/proceedings/2021/0629.pdf",
+    "abstract_snippet": "Neural approaches have achieved state-of-the-art accuracy on machine translation but suffer from the high cost of collecting large scale parallel data. Thus, a lot of research has been conducted for neural machine translation (NMT) with very limited parallel data, i.e., the low-resource setting. In...",
+    "score": 0.824066,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2963463964",
+    "title": "Minimum Risk Training for Neural Machine Translation",
+    "year": 2016,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Shiqi Shen",
+     "Yong Cheng",
+     "Zhongjun He",
+     "Wei Ping He",
+     "Hua Ren Wu",
+     "Maosong Sun",
+     "Yang Liu"
+    ],
+    "url": "https://doi.org/10.18653/v1/p16-1159",
+    "oa_url": "https://www.aclweb.org/anthology/P16-1159.pdf",
+    "abstract_snippet": "We propose minimum risk training for end-to-end neural machine translation.Unlike conventional maximum likelihood estimation, minimum risk training is capable of optimizing model parameters directly with respect to arbitrary evaluation metrics, which are not necessarily differentiable.Experiments...",
+    "score": 0.818249,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "contrastive learning of sentence embeddings",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4385573552",
+    "title": "PCL: Peer-Contrastive Learning with Diverse Augmentations for Unsupervised Sentence Embeddings",
+    "year": 2022,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Qiyu Wu",
+     "Chongyang Tao",
+     "Tao Shen",
+     "Can Xu",
+     "Xiubo Geng",
+     "Daxin Jiang"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.emnlp-main.826",
+    "oa_url": "https://aclanthology.org/2022.emnlp-main.826.pdf",
+    "abstract_snippet": "Learning sentence embeddings in an unsupervised manner is fundamental in natural language processing.Recent common practice is to couple pre-trained language models with unsupervised contrastive learning, whose success relies on augmenting a sentence with a semantically-close positive instance to...",
+    "score": 6.308265,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4385572035",
+    "title": "Improving Contrastive Learning of Sentence Embeddings from AI Feedback",
+    "year": 2023,
+    "venue": null,
+    "authors": [
+     "Qinyuan Cheng",
+     "Xiaogui Yang",
+     "Tianxiang Sun",
+     "Linyang Li",
+     "Xipeng Qiu"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.findings-acl.707",
+    "oa_url": "https://aclanthology.org/2023.findings-acl.707.pdf",
+    "abstract_snippet": "Contrastive learning has become a popular approach in natural language processing, particularly for the learning of sentence embeddings.However, the discrete nature of natural language makes it difficult to ensure the quality of positive and negative sample pairs generated through data augmentation...",
+    "score": 6.272053,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4385574373",
+    "title": "Contrastive Learning with Prompt-derived Virtual Semantic Prototypes for Unsupervised Sentence Embedding",
+    "year": 2022,
+    "venue": null,
+    "authors": [
+     "Jiali Zeng",
+     "Yongjing Yin",
+     "Yufan Jiang",
+     "Shuangzhi Wu",
+     "Yunbo Cao"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.findings-emnlp.522",
+    "oa_url": "https://aclanthology.org/2022.findings-emnlp.522.pdf",
+    "abstract_snippet": "Contrastive learning has become a new paradigm for unsupervised sentence embeddings.Previous studies focus on instance-wise contrastive learning, attempting to construct positive pairs with textual data augmentation.In this paper, we propose a novel Contrastive learning method with Prompt-derived...",
+    "score": 6.016169,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4385574084",
+    "title": "InfoCSE: Information-aggregated Contrastive Learning of Sentence Embeddings",
+    "year": 2022,
+    "venue": null,
+    "authors": [
+     "Desheng Dash Wu",
+     "Chaochen Gao",
+     "Zijia Lin",
+     "Jizhong Han",
+     "Zhongyuan Wang",
+     "Songlin Hu"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.findings-emnlp.223",
+    "oa_url": "https://aclanthology.org/2022.findings-emnlp.223.pdf",
+    "abstract_snippet": "Contrastive learning has been extensively studied in sentence embedding learning, which assumes that the embeddings of different views of the same sentence are closer.The constraint brought by this assumption is weak, and a good sentence representation should also be able to reconstruct the...",
+    "score": 6.000562,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W4385573468",
+    "title": "Improved Universal Sentence Embeddings with Prompt-based Contrastive Learning and Energy-based Learning",
+    "year": 2022,
+    "venue": null,
+    "authors": [
+     "Yuxin Jiang",
+     "Linhan Zhang",
+     "Wei Wang"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.findings-emnlp.220",
+    "oa_url": "https://aclanthology.org/2022.findings-emnlp.220.pdf",
+    "abstract_snippet": "Contrastive learning has been demonstrated to be effective in enhancing pre-trained language models (PLMs) to derive superior universal sentence embeddings.However, existing contrastive methods still have two limitations.Firstly, previous works may acquire poor performance under domain shift...",
+    "score": 5.93004,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W4224313754",
+    "title": "DiffCSE: Difference-based Contrastive Learning for Sentence Embeddings",
+    "year": 2022,
+    "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+    "authors": [
+     "Yung-Sung Chuang",
+     "Rumen Dangovski",
+     "Hongyin Luo",
+     "Yang Zhang",
+     "Shiyu Chang",
+     "Marin Soljačić",
+     "Shang-Wen Li",
+     "Scott Yih",
+     "Yoon Kim",
+     "James Glass"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.naacl-main.311",
+    "oa_url": "https://aclanthology.org/2022.naacl-main.311.pdf",
+    "abstract_snippet": "Yung-Sung Chuang, Rumen Dangovski, Hongyin Luo, Yang Zhang, Shiyu Chang, Marin Soljacic, Shang-Wen Li, Scott Yih, Yoon Kim, James Glass. Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies. 2022.",
+    "score": 0.845996,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4321229682",
+    "title": "CLSEP: Contrastive learning of sentence embedding with prompt",
+    "year": 2023,
+    "venue": "Knowledge-Based Systems",
+    "authors": [
+     "Qian Wang",
+     "Weiqi Zhang",
+     "Tianyi Lei",
+     "Yu Cao",
+     "Dezhong Peng",
+     "Xu Wang"
+    ],
+    "url": "https://doi.org/10.1016/j.knosys.2023.110381",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 0.844283,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W3156636935",
+    "title": "SimCSE: Simple Contrastive Learning of Sentence Embeddings",
+    "year": 2021,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Tianyu Gao",
+     "Xingcheng Yao",
+     "Danqi Chen"
+    ],
+    "url": "https://doi.org/10.18653/v1/2021.emnlp-main.552",
+    "oa_url": "https://aclanthology.org/2021.emnlp-main.552.pdf",
+    "abstract_snippet": "This paper presents SimCSE, a simple contrastive learning framework that greatly advances the state-of-the-art sentence embeddings.We first describe an unsupervised approach, which takes an input sentence and predicts itself in a contrastive objective, with only standard dropout used as noise.This...",
+    "score": 0.839233,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4385392860",
+    "title": "SNCSE: Contrastive Learning for Unsupervised Sentence Embedding with Soft Negative Samples",
+    "year": 2023,
+    "venue": "Lecture notes in computer science",
+    "authors": [
+     "Hao Wang",
+     "Yong Dou"
+    ],
+    "url": "https://doi.org/10.1007/978-981-99-4752-2_35",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 0.838338,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W4385574084",
+    "title": "InfoCSE: Information-aggregated Contrastive Learning of Sentence Embeddings",
+    "year": 2022,
+    "venue": null,
+    "authors": [
+     "Desheng Dash Wu",
+     "Chaochen Gao",
+     "Zijia Lin",
+     "Jizhong Han",
+     "Zhongyuan Wang",
+     "Songlin Hu"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.findings-emnlp.223",
+    "oa_url": "https://aclanthology.org/2022.findings-emnlp.223.pdf",
+    "abstract_snippet": "Contrastive learning has been extensively studied in sentence embedding learning, which assumes that the embeddings of different views of the same sentence are closer.The constraint brought by this assumption is weak, and a good sentence representation should also be able to reconstruct the...",
+    "score": 0.8363,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "detecting hate speech on social media",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4389518695",
+    "title": "ViSoBERT: A Pre-Trained Language Model for Vietnamese Social Media Text Processing",
+    "year": 2023,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Nam Nguyen",
+     "Thang Phan",
+     "Duc-Vu Nguyen",
+     "Kiet Van Nguyen"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.emnlp-main.315",
+    "oa_url": "https://aclanthology.org/2023.emnlp-main.315.pdf",
+    "abstract_snippet": "English and Chinese, known as resource-rich languages, have witnessed the strong development of transformer-based language models for natural language processing tasks.Although Vietnam has approximately 100M people speaking Vietnamese, several pre-trained models, e.g., PhoBERT, ViBERT, and...",
+    "score": 11.904945,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4308862025",
+    "title": "Mono vs Multilingual BERT for Hate Speech Detection and Text Classification: A Case Study in Marathi",
+    "year": 2022,
+    "venue": "Lecture notes in computer science",
+    "authors": [
+     "Abhishek Velankar",
+     "Hrushikesh G. Patil",
+     "Raviraj Bhuminand Joshi"
+    ],
+    "url": "https://doi.org/10.1007/978-3-031-20650-4_10",
+    "oa_url": "https://arxiv.org/pdf/2204.08669",
+    "abstract_snippet": "",
+    "score": 8.705135,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W2516730675",
+    "title": "POS Tagging of Hindi-English Code Mixed Text from Social Media: Some Machine Learning Experiments",
+    "year": 2015,
+    "venue": "International conference natural language processing",
+    "authors": [
+     "Royal Denzil Sequiera",
+     "Monojit Choudhury",
+     "Kalika Bali"
+    ],
+    "url": "https://www.aclweb.org/anthology/W15-5936.pdf",
+    "oa_url": null,
+    "abstract_snippet": "We discuss Part-of-Speech(POS) tagging of Hindi-English Code-Mixed(CM) text from social media content. We propose extensions to the existing approaches, we also present a new feature set which addresses the transliteration problem inherent in social media. We achieve an 84% accuracy with the new...",
+    "score": 7.854617,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W4285092802",
+    "title": "Real-time event detection in social media streams through semantic analysis of noisy terms",
+    "year": 2022,
+    "venue": "Journal Of Big Data",
+    "authors": [
+     "Taiwo Kolajo",
+     "Olawande Daramola",
+     "Ayodele Ariyo Adebiyi"
+    ],
+    "url": "https://doi.org/10.1186/s40537-022-00642-y",
+    "oa_url": "https://journalofbigdata.springeropen.com/counter/pdf/10.1186/s40537-022-00642-y",
+    "abstract_snippet": "Interactions via social media platforms have made it possible for anyone, irrespective of physical location, to gain access to quick information on events taking place all over the globe. However, the semantic processing of social media data is complicated due to challenges such as language...",
+    "score": 7.478685,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2807329022",
+    "title": "SoMeWeTa: A Part-of-Speech Tagger for German Social Media and Web Texts",
+    "year": 2018,
+    "venue": "Language Resources and Evaluation Conference (LREC)",
+    "authors": [
+     "Thomas Proisl"
+    ],
+    "url": "https://doi.org/10.63317/4yrn97cfdc7k",
+    "oa_url": "http://www.lrec-conf.org/proceedings/lrec2018/pdf/49.pdf",
+    "abstract_snippet": "Off-the-shelf part-of-speech taggers typically perform relatively poorly on web and social media texts since those domains are quite different from the newspaper articles on which most tagger models are trained.In this paper, we describe SoMeWeTa, a part-of-speech tagger based on the averaged...",
+    "score": 7.406805,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W4308862025",
+    "title": "Mono vs Multilingual BERT for Hate Speech Detection and Text Classification: A Case Study in Marathi",
+    "year": 2022,
+    "venue": "Lecture notes in computer science",
+    "authors": [
+     "Abhishek Velankar",
+     "Hrushikesh G. Patil",
+     "Raviraj Bhuminand Joshi"
+    ],
+    "url": "https://doi.org/10.1007/978-3-031-20650-4_10",
+    "oa_url": "https://arxiv.org/pdf/2204.08669",
+    "abstract_snippet": "",
+    "score": 0.813721,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W2157765050",
+    "title": "Part-of-Speech Tagging for Twitter: Annotation, Features, and Experiments",
+    "year": 2018,
+    "venue": "Figshare",
+    "authors": [
+     "Kevin Gimpel",
+     "Nathan Schneider",
+     "Brendan O’Connor",
+     "Dipanjan Das",
+     "Daniel P. Mills",
+     "Jacob Eisenstein",
+     "Michael Heilman",
+     "Dani Yogatama",
+     "Jeffrey Flanigan",
+     "Noah A. Smith"
+    ],
+    "url": "https://doi.org/10.1184/r1/6473609.v1",
+    "oa_url": "https://figshare.com/articles/Part-of-Speech_Tagging_for_Twitter_Annotation_Features_and_Experiments/6473609",
+    "abstract_snippet": "We address the problem of part-of-speech tagging for English data from the popular microblogging service Twitter. We develop a tagset, annotate data, develop features, and report tagging results nearing 90% accuracy. The data and tools have been made available to the research community with the...",
+    "score": 0.797112,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W2551869738",
+    "title": "Detection of event onset using Twitter",
+    "year": 2016,
+    "venue": null,
+    "authors": [
+     "Satya Katragadda",
+     "Shahid Virani",
+     "Ryan Benton",
+     "Vijay V. Raghavan"
+    ],
+    "url": "https://doi.org/10.1109/ijcnn.2016.7727381",
+    "oa_url": null,
+    "abstract_snippet": "Social Media generates information about news and events in real-time. Given the vast amount of data available and the rate of information propagation, reliably identifying events is a challenge. Most state-of-the-art techniques are post hoc techniques that detect an event after it happened. Our...",
+    "score": 0.790076,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W2963139477",
+    "title": "Reuters tracer: Toward automated news production using large scale social media data",
+    "year": 2017,
+    "venue": "IEEE International Conference on Big Data (BigData)",
+    "authors": [
+     "Xiaomo Liu",
+     "Armineh Nourbakhsh",
+     "Quanzhi Li",
+     "Sameena Shah",
+     "Robert Martin",
+     "John Duprey"
+    ],
+    "url": "https://doi.org/10.1109/bigdata.2017.8258082",
+    "oa_url": null,
+    "abstract_snippet": "To deal with the sheer volume of information and gain competitive advantage, the news industry has started to explore and invest in news automation. In this paper, we present Reuters Tracer, a system that automates end-to-end news production using Twitter data. It is capable of detecting,...",
+    "score": 0.788373,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2250890967",
+    "title": "Developing Language-tagged Corpora for Code-switching Tweets",
+    "year": 2015,
+    "venue": "Linguistic Annotation Workshop",
+    "authors": [
+     "Suraj Maharjan",
+     "Elizabeth A. Blair",
+     "Steven J. Bethard",
+     "Thamar Solorio"
+    ],
+    "url": "https://doi.org/10.3115/v1/w15-1608",
+    "oa_url": "https://aclanthology.org/W15-1608.pdf",
+    "abstract_snippet": "Code-switching, where a speaker switches between languages mid-utterance, is frequently used by multilingual populations worldwide.Despite its prevalence, limited effort has been devoted to develop computational approaches or even basic linguistic resources to support research into the processing...",
+    "score": 0.787691,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "named entity recognition with BiLSTM-CRF",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W4297802388",
+    "title": "Chinese Named Entity Recognition based on BERTbased-BiLSTM-CRF Model",
+    "year": 2022,
+    "venue": "IEEE/ACIS International Conference on Computer and Information Science (ICIS)",
+    "authors": [
+     "Xuesong Hu",
+     "Huajun Zhang",
+     "Shulin Hu"
+    ],
+    "url": "https://doi.org/10.1109/icis54925.2022.9882432",
+    "oa_url": null,
+    "abstract_snippet": "This paper utilizes the BERTbased-BiLSTM-CRF models to complete Chinese named entity recognition tasks, including finetuned and unfinetuned BERT models. Use the pre-training model BERT(Bidirectional Encoder Representations from Transformers), a BiLSTM(Bi-directional Long Short-Term Memory) network...",
+    "score": 10.945776,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W3010362629",
+    "title": "A BERT-BiLSTM-CRF Model for Chinese Electronic Medical Records Named Entity Recognition",
+    "year": 2019,
+    "venue": "International Conference on Intelligent Computation Technology and Automation",
+    "authors": [
+     "Wentao Zhang",
+     "Shaohua Jiang",
+     "Shan Zhao",
+     "Kai Hou",
+     "Yang Liu",
+     "Li Zhang"
+    ],
+    "url": "https://doi.org/10.1109/icicta49267.2019.00043",
+    "oa_url": null,
+    "abstract_snippet": "Named entity recognition is a fundamental task in natural language processing and many studies have done about it in recent decades. Previous word representation methods represent words as a single vector of multiple dimensions, which ignore the ambiguity of the character in Chinese. To solve this...",
+    "score": 10.584332,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W3170936934",
+    "title": "Named Entity Recognition by Using XLNet-BiLSTM-CRF",
+    "year": 2021,
+    "venue": "Neural Processing Letters",
+    "authors": [
+     "Rongen Yan",
+     "Xue Feng Jiang",
+     "Depeng Dang"
+    ],
+    "url": "https://doi.org/10.1007/s11063-021-10547-1",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 10.521519,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3154818064",
+    "title": "Named entity recognition method of Chinese EMR based on BERT-BiLSTM-CRF",
+    "year": 2021,
+    "venue": "Journal of Physics Conference Series",
+    "authors": [
+     "Wenchao Gao",
+     "Xiaohui Zheng",
+     "Shanshan Zhao"
+    ],
+    "url": "https://doi.org/10.1088/1742-6596/1848/1/012083",
+    "oa_url": "https://iopscience.iop.org/article/10.1088/1742-6596/1848/1/012083/pdf",
+    "abstract_snippet": "With the widespread use of Chinese electronic medical records, the extraction of medical named entities and the resolution of the polysemous term of entities are of great significance to the analysis and processing of patient information and disease diagnosis. This paper uses a BERT Chinese...",
+    "score": 10.376902,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2968187429",
+    "title": "BiLSTM-CRF for geological named entity recognition from the geoscience literature",
+    "year": 2019,
+    "venue": "Earth Science Informatics",
+    "authors": [
+     "Qinjun Qiu",
+     "Zhong Xie",
+     "Liang Wu",
+     "Liufeng Tao",
+     "Wenjia Li"
+    ],
+    "url": "https://doi.org/10.1007/s12145-019-00390-3",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 10.359914,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W3170936934",
+    "title": "Named Entity Recognition by Using XLNet-BiLSTM-CRF",
+    "year": 2021,
+    "venue": "Neural Processing Letters",
+    "authors": [
+     "Rongen Yan",
+     "Xue Feng Jiang",
+     "Depeng Dang"
+    ],
+    "url": "https://doi.org/10.1007/s11063-021-10547-1",
+    "oa_url": null,
+    "abstract_snippet": "",
+    "score": 0.820535,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W2970212434",
+    "title": "BiLSTM-SSVM: Training the BiLSTM with a Structured Hinge Loss for Named-Entity Recognition",
+    "year": 2019,
+    "venue": "IEEE Transactions on Big Data",
+    "authors": [
+     "Hanieh Poostchi",
+     "Massimo Piccardi"
+    ],
+    "url": "https://doi.org/10.1109/tbdata.2019.2938163",
+    "oa_url": "http://hdl.handle.net/10453/137033",
+    "abstract_snippet": "Building on the achievements of the BiLSTM-CRF in named-entity recognition (NER), this paper introduces the BiLSTM-SSVM, an equivalent neural model where training is performed using a structured hinge loss. The typical loss functions used for evaluating NER are entity-level variants of...",
+    "score": 0.810344,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W3003266211",
+    "title": "Bidirectional LSTM-CRF for Named Entity Recognition.",
+    "year": 2018,
+    "venue": "Institutional Repositories DataBase (IRDB)",
+    "authors": [
+     "Rrubaa Panchendrarajan",
+     "Aravindh Amaresan"
+    ],
+    "url": "https://waseda.repo.nii.ac.jp/records/47184",
+    "oa_url": "https://waseda.repo.nii.ac.jp/records/47184",
+    "abstract_snippet": "",
+    "score": 0.80854,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W2773052985",
+    "title": "Low-Resource Named Entity Recognition with Cross-Lingual, Character-Level Neural Conditional Random Fields",
+    "year": 2024,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Ryan Cotterell",
+     "Kevin Duh"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2404.09383",
+    "oa_url": "https://arxiv.org/pdf/2404.09383",
+    "abstract_snippet": "Low-resource named entity recognition is still an open problem in NLP. Most state-of-the-art systems require tens of thousands of annotated sentences in order to obtain high performance. However, for most of the world's languages, it is unfeasible to obtain such annotation. In this paper, we...",
+    "score": 0.807774,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W3204102400",
+    "title": "BE-BLC: BERT-ELMO-Based Deep Neural Network Architecture for English Named Entity Recognition Task",
+    "year": 2021,
+    "venue": "Procedia Computer Science",
+    "authors": [
+     "Manel Affi",
+     "Chiraz Latiri"
+    ],
+    "url": "https://doi.org/10.1016/j.procs.2021.08.018",
+    "oa_url": "https://www.sciencedirect.com/science/article/pii/S1877050921015052/pdf",
+    "abstract_snippet": "One of the most important factors which considerably affects the quality of the neural sequence labeling model is the selection and encoding of input features to generate rich semantic and grammatical word representation vectors. Recently, pre-training text encoders have significantly ameliorated...",
+    "score": 0.806967,
+    "method": "specter2"
+   }
+  ]
+ },
+ {
+  "query": "evaluating factual consistency of abstractive summaries",
+  "bm25": [
+   {
+    "rank": 1,
+    "paper_id": "W2981456979",
+    "title": "Evaluating the Factual Consistency of Abstractive Text Summarization",
+    "year": 2020,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Wojciech Kryściński",
+     "Bryan McCann",
+     "Caiming Xiong",
+     "Richard Socher"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.emnlp-main.750",
+    "oa_url": "https://aclanthology.org/2020.emnlp-main.750.pdf",
+    "abstract_snippet": "Currently used metrics for assessing summarization algorithms do not account for whether summaries are factually consistent with source documents.We propose a weakly-supervised, model-based approach for verifying factual consistency and identifying conflicts between source documents and a generated...",
+    "score": 9.497029,
+    "method": "bm25"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W4385572815",
+    "title": "How Far are We from Robust Long Abstractive Summarization?",
+    "year": 2022,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Huan Yee Koh",
+     "Jiaxin Ju",
+     "He Zhang",
+     "Ming Liu",
+     "Shirui Pan"
+    ],
+    "url": "https://doi.org/10.18653/v1/2022.emnlp-main.172",
+    "oa_url": "https://aclanthology.org/2022.emnlp-main.172.pdf",
+    "abstract_snippet": "ive summarization has made tremendous progress in recent years.In this work, we perform fine-grained human annotations to evaluate long document abstractive summarization systems (i.e., models and metrics) with the aim of implementing them to generate reliable summaries.For long document...",
+    "score": 9.161498,
+    "method": "bm25"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W4385572377",
+    "title": "Evaluating the Factual Consistency of Large Language Models Through News Summarization",
+    "year": 2023,
+    "venue": null,
+    "authors": [
+     "Derek Tam",
+     "Anisha Mascarenhas",
+     "Shiyue Zhang",
+     "Sarah Kwan",
+     "Mohit Bansal",
+     "Colin Raffel"
+    ],
+    "url": "https://doi.org/10.18653/v1/2023.findings-acl.322",
+    "oa_url": "https://aclanthology.org/2023.findings-acl.322.pdf",
+    "abstract_snippet": "While large language models (LLMs) have proven to be effective on a large variety of tasks, they are also known to hallucinate information.To measure whether an LLM prefers factually consistent continuations of its input, we propose a new benchmark called FIB (Factual Inconsistency Benchmark) that...",
+    "score": 9.052585,
+    "method": "bm25"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3158419028",
+    "title": "The Factual Inconsistency Problem in Abstractive Text Summarization: A Survey",
+    "year": 2021,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Yi-Chong Huang",
+     "Xiachong Feng",
+     "Xiaocheng Feng",
+     "Bing Qin"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2104.14839",
+    "oa_url": "https://arxiv.org/pdf/2104.14839",
+    "abstract_snippet": "Recently, various neural encoder-decoder models pioneered by Seq2Seq framework have been proposed to achieve the goal of generating more abstractive summaries by learning to map input text to output text. At a high level, such neural models can freely generate summaries without any constraint on...",
+    "score": 9.041084,
+    "method": "bm25"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W3094090968",
+    "title": "Constrained Abstractive Summarization: Preserving Factual Consistency with Constrained Generation",
+    "year": 2020,
+    "venue": "arXiv (Cornell University)",
+    "authors": [
+     "Yuning Mao",
+     "Xiang Ren",
+     "Heng Ji",
+     "Jiawei Han"
+    ],
+    "url": "https://doi.org/10.48550/arxiv.2010.12723",
+    "oa_url": "https://arxiv.org/pdf/2010.12723",
+    "abstract_snippet": "Despite significant progress, state-of-the-art abstractive summarization methods are still prone to hallucinate content inconsistent with the source document. In this paper, we propose Constrained Abstractive Summarization (CAS), a general setup that preserves the factual consistency of abstractive...",
+    "score": 8.998103,
+    "method": "bm25"
+   }
+  ],
+  "specter2": [
+   {
+    "rank": 1,
+    "paper_id": "W3177242492",
+    "title": "Improving Factual Consistency of Abstractive Summarization via Question Answering",
+    "year": 2021,
+    "venue": null,
+    "authors": [
+     "Feng Nan",
+     "Cícero Nogueira dos Santos",
+     "Henghui Zhu",
+     "Patrick Ng",
+     "Kathleen R. McKeown",
+     "Ramesh M. Nallapati",
+     "Dejiao Zhang",
+     "Zhiguo Wang",
+     "Andrew O. Arnold",
+     "Bing Xiang"
+    ],
+    "url": "https://doi.org/10.18653/v1/2021.acl-long.536",
+    "oa_url": "https://aclanthology.org/2021.acl-long.536.pdf",
+    "abstract_snippet": "Feng Nan, Cicero Nogueira dos Santos, Henghui Zhu, Patrick Ng, Kathleen McKeown, Ramesh Nallapati, Dejiao Zhang, Zhiguo Wang, Andrew O. Arnold, Bing Xiang. Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural...",
+    "score": 0.858989,
+    "method": "specter2"
+   },
+   {
+    "rank": 2,
+    "paper_id": "W3141940864",
+    "title": "Enhancing Factual Consistency of Abstractive Summarization",
+    "year": 2021,
+    "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+    "authors": [
+     "Chenguang Zhu",
+     "William Hinthorn",
+     "Ruochen Xu",
+     "Qingkai Zeng",
+     "Michael Zeng",
+     "Xuedong Huang",
+     "Meng Jiang"
+    ],
+    "url": "https://doi.org/10.18653/v1/2021.naacl-main.58",
+    "oa_url": "https://aclanthology.org/2021.naacl-main.58.pdf",
+    "abstract_snippet": "Chenguang Zhu, William Hinthorn, Ruochen Xu, Qingkai Zeng, Michael Zeng, Xuedong Huang, Meng Jiang. Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies. 2021.",
+    "score": 0.858802,
+    "method": "specter2"
+   },
+   {
+    "rank": 3,
+    "paper_id": "W3034188538",
+    "title": "Asking and Answering Questions to Evaluate the Factual Consistency of Summaries",
+    "year": 2020,
+    "venue": "Annual Meeting of the Association for Computational Linguistics (ACL)",
+    "authors": [
+     "Alex Wang",
+     "Kyunghyun Cho",
+     "Mike Lewis"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.acl-main.450",
+    "oa_url": "https://www.aclweb.org/anthology/2020.acl-main.450.pdf",
+    "abstract_snippet": "Practical applications of abstractive summarization models are limited by frequent factual inconsistencies with respect to their input.Existing automatic evaluation metrics for summarization are largely insensitive to such errors.We propose QAGS, 1 an automatic evaluation protocol that is designed...",
+    "score": 0.857805,
+    "method": "specter2"
+   },
+   {
+    "rank": 4,
+    "paper_id": "W3155777744",
+    "title": "Discourse Understanding and Factual Consistency in Abstractive Summarization",
+    "year": 2021,
+    "venue": null,
+    "authors": [
+     "Saadia Gabriel",
+     "Antoine Bosselut",
+     "Jeff Da",
+     "Ari Holtzman",
+     "Jan Buys",
+     "Kyle Lo",
+     "Aslı Çelikyılmaz",
+     "Yejin Choi"
+    ],
+    "url": "https://doi.org/10.18653/v1/2021.eacl-main.34",
+    "oa_url": "https://aclanthology.org/2021.eacl-main.34.pdf",
+    "abstract_snippet": "Saadia Gabriel, Antoine Bosselut, Jeff Da, Ari Holtzman, Jan Buys, Kyle Lo, Asli Celikyilmaz, Yejin Choi. Proceedings of the 16th Conference of the European Chapter of the Association for Computational Linguistics: Main Volume. 2021.",
+    "score": 0.851185,
+    "method": "specter2"
+   },
+   {
+    "rank": 5,
+    "paper_id": "W2981456979",
+    "title": "Evaluating the Factual Consistency of Abstractive Text Summarization",
+    "year": 2020,
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+    "authors": [
+     "Wojciech Kryściński",
+     "Bryan McCann",
+     "Caiming Xiong",
+     "Richard Socher"
+    ],
+    "url": "https://doi.org/10.18653/v1/2020.emnlp-main.750",
+    "oa_url": "https://aclanthology.org/2020.emnlp-main.750.pdf",
+    "abstract_snippet": "Currently used metrics for assessing summarization algorithms do not account for whether summaries are factually consistent with source documents.We propose a weakly-supervised, model-based approach for verifying factual consistency and identifying conflicts between source documents and a generated...",
+    "score": 0.850967,
+    "method": "specter2"
+   }
+  ]
+ }
+]

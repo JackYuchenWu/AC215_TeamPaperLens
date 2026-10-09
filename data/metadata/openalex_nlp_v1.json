@@ -1,0 +1,130 @@
+{
+  "dataset_name": "openalex_nlp",
+  "dataset_version": "openalex_nlp_v1",
+  "created_at": "2026-10-09T17:48:27+00:00",
+  "source": "OpenAlex REST API (https://api.openalex.org/works)",
+  "config": {
+    "version": "openalex_nlp_v1",
+    "topics": [
+      "T10181",
+      "T10028"
+    ],
+    "year_from": 2015,
+    "year_to": 2026,
+    "types": [
+      "article",
+      "conference-paper",
+      "preprint"
+    ],
+    "language": "en",
+    "max_papers": 20000,
+    "sort": "cited_by_count:desc",
+    "per_page": 100,
+    "min_abstract_words": 20,
+    "min_title_dedup_chars": 20,
+    "api_filter": "primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false",
+    "select": "id,doi,title,publication_year,publication_date,type,language,primary_location,open_access,authorships,abstract_inverted_index,referenced_works,cited_by_count,primary_topic",
+    "topic_names": {
+      "T10181": "Natural Language Processing Techniques",
+      "T10028": "Topic Modeling"
+    }
+  },
+  "ingest": {
+    "dataset_version": "openalex_nlp_v1",
+    "status": "complete",
+    "pulled_at": "2026-10-09T17:48:22+00:00",
+    "n_works": 20000,
+    "n_pages": 200,
+    "total_matching_in_openalex": 141251,
+    "download_seconds_this_run": 104.2,
+    "api_cost_usd_this_run": 0.02,
+    "raw_bytes_gzip": 29181395
+  },
+  "preprocess_seconds": 4.6,
+  "stats": {
+    "raw_records": 20000,
+    "dropped_front_matter": 32,
+    "dropped_no_title": 2,
+    "dup_same_doi": 24,
+    "dup_same_title": 860,
+    "missing_abstract": 2333,
+    "abstract_too_short": 95,
+    "final_papers": 19082,
+    "citation_edges_total": 734563,
+    "citation_edges_in_corpus": 206365,
+    "pct_missing_abstract": 12.23,
+    "mean_references_per_paper": 38.5,
+    "mean_in_corpus_references_per_paper": 10.81,
+    "papers_with_ge5_in_corpus_references": 11939,
+    "papers_with_zero_in_corpus_links": 820,
+    "year_distribution": {
+      "2015": 1237,
+      "2016": 1600,
+      "2017": 1642,
+      "2018": 2218,
+      "2019": 2482,
+      "2020": 2530,
+      "2021": 2224,
+      "2022": 1753,
+      "2023": 1626,
+      "2024": 1330,
+      "2025": 419,
+      "2026": 21
+    },
+    "type_distribution": {
+      "conference-paper": 11730,
+      "article": 5238,
+      "preprint": 2114
+    },
+    "topic_distribution": {
+      "Topic Modeling": 12415,
+      "Natural Language Processing Techniques": 6667
+    },
+    "open_access_pct": 79.71
+  },
+  "files": {
+    "papers": {
+      "path": "data/processed/openalex_nlp_v1/papers.parquet",
+      "bytes": 20735539,
+      "sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+      "rows": 19082
+    },
+    "citations": {
+      "path": "data/processed/openalex_nlp_v1/citations.parquet",
+      "bytes": 5600452,
+      "sha256": "62720fa872e30ad19b8fc2933526de6b3afa6a3349915ef2c3f6097f767df859",
+      "rows": 734563
+    }
+  },
+  "schema": {
+    "papers": {
+      "paper_id": "str",
+      "doi": "str",
+      "title": "str",
+      "abstract": "str",
+      "year": "Int64",
+      "publication_date": "str",
+      "type": "str",
+      "venue": "str",
+      "authors": "object",
+      "primary_topic": "str",
+      "primary_topic_id": "str",
+      "cited_by_count": "int64",
+      "is_oa": "bool",
+      "oa_url": "str",
+      "url": "str",
+      "openalex_url": "str",
+      "has_abstract": "bool",
+      "text": "str",
+      "n_references": "int64",
+      "n_in_corpus_references": "int64",
+      "n_in_corpus_citations": "int64"
+    },
+    "citations": {
+      "citing_id": "str",
+      "cited_id": "str",
+      "cited_in_corpus": "bool"
+    }
+  },
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
+}

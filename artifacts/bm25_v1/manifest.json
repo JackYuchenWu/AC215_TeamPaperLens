@@ -1,0 +1,21 @@
+{
+  "index_version": "bm25_v1",
+  "method": "bm25",
+  "library": "bm25s==0.3.13",
+  "params": {
+    "k1": 1.5,
+    "b": 0.75,
+    "method": "lucene",
+    "stopwords": "en",
+    "stemmer": "english"
+  },
+  "indexed_field": "title + '. ' + abstract (title only if abstract missing)",
+  "dataset_version": "openalex_nlp_v1",
+  "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+  "num_docs": 19082,
+  "vocab_size": 33750,
+  "mean_doc_tokens": 99.2,
+  "build_seconds": 1.19,
+  "built_at": "2026-10-09T18:03:22+00:00",
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
+}

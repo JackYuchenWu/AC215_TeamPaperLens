@@ -1,0 +1,27 @@
+# PaperLens data pipeline: OpenAlex ingestion + preprocessing -> /data
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# dependency layer first (cached unless pyproject/uv.lock change)
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY src ./src
+RUN uv sync --frozen --no-dev
+
+# mounted volumes; OPENALEX_API_KEY / OPENALEX_MAILTO optional via env
+ENV PAPERLENS_DATA_DIR=/data \
+    PAPERLENS_LOG_DIR=/logs
+
+ENTRYPOINT ["python", "-m", "paperlens_data"]
+# idempotent: skips the download if data/raw/<version> is already complete
+CMD ["all"]

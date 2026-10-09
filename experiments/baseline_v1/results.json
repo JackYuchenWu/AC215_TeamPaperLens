@@ -1,0 +1,497 @@
+{
+  "experiment": "baseline_v1",
+  "run_at": "2026-10-09T18:05:29+00:00",
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323",
+  "versions": {
+    "dataset_version": "openalex_nlp_v1",
+    "num_papers": 19082,
+    "bm25_index": "bm25_v1",
+    "specter2_index": "specter2_index_v1",
+    "specter2_model": "allenai/specter2_base",
+    "specter2_revisions": {
+      "allenai/specter2_base": "3447645e1def9117997203454fa4495937bfbd83",
+      "allenai/specter2": "2081559630a80fc5851d8f798a05ba81e9468089",
+      "allenai/specter2_adhoc_query": "3f4448817028388648a74349ece07af4518ec5bd"
+    },
+    "specter2_device": "cuda"
+  },
+  "quality": {
+    "eval_set": {
+      "eval_set_version": "citation_pred_v1",
+      "dataset_version": "openalex_nlp_v1",
+      "protocol": "citation prediction: query = title+abstract of a corpus paper; relevant = its in-corpus references; query paper excluded from results",
+      "seed": 42,
+      "min_in_corpus_refs": 5,
+      "n_eligible": 10621,
+      "created_at": "2026-10-09T17:59:16+00:00",
+      "n_queries": 500
+    },
+    "summary": {
+      "bm25": {
+        "recall@5": {
+          "mean": 0.0537,
+          "ci95": [
+            0.0467,
+            0.0608
+          ]
+        },
+        "recall@10": {
+          "mean": 0.082,
+          "ci95": [
+            0.0726,
+            0.0912
+          ]
+        },
+        "recall@100": {
+          "mean": 0.2381,
+          "ci95": [
+            0.2202,
+            0.2562
+          ]
+        },
+        "ndcg@10": {
+          "mean": 0.1379,
+          "ci95": [
+            0.1238,
+            0.1527
+          ]
+        },
+        "map@100": {
+          "mean": 0.0612,
+          "ci95": [
+            0.0541,
+            0.0685
+          ]
+        },
+        "mrr@10": {
+          "mean": 0.3131,
+          "ci95": [
+            0.2813,
+            0.3475
+          ]
+        }
+      },
+      "specter2": {
+        "recall@5": {
+          "mean": 0.0597,
+          "ci95": [
+            0.0522,
+            0.0674
+          ]
+        },
+        "recall@10": {
+          "mean": 0.086,
+          "ci95": [
+            0.0771,
+            0.0952
+          ]
+        },
+        "recall@100": {
+          "mean": 0.285,
+          "ci95": [
+            0.2667,
+            0.3032
+          ]
+        },
+        "ndcg@10": {
+          "mean": 0.1425,
+          "ci95": [
+            0.1284,
+            0.1574
+          ]
+        },
+        "map@100": {
+          "mean": 0.0699,
+          "ci95": [
+            0.0626,
+            0.0779
+          ]
+        },
+        "mrr@10": {
+          "mean": 0.3322,
+          "ci95": [
+            0.2984,
+            0.3664
+          ]
+        }
+      }
+    },
+    "complementarity": {
+      "recall@50_bm25": 0.1757,
+      "recall@50_specter2": 0.2061,
+      "recall@100_bm25": 0.2381,
+      "recall@100_specter2": 0.285,
+      "recall_union_top50_each": 0.2604,
+      "mean_top10_overlap": 0.2596,
+      "ndcg@10_per_query_bm25_wins": 155,
+      "ndcg@10_per_query_specter2_wins": 183,
+      "ndcg@10_per_query_ties": 162
+    },
+    "by_query_year": [
+      {
+        "year_bucket": "<=2017",
+        "method": "bm25",
+        "recall@10": 0.0937,
+        "ndcg@10": 0.1064
+      },
+      {
+        "year_bucket": "<=2017",
+        "method": "specter2",
+        "recall@10": 0.1043,
+        "ndcg@10": 0.1179
+      },
+      {
+        "year_bucket": "2018-2020",
+        "method": "bm25",
+        "recall@10": 0.0842,
+        "ndcg@10": 0.1268
+      },
+      {
+        "year_bucket": "2018-2020",
+        "method": "specter2",
+        "recall@10": 0.0883,
+        "ndcg@10": 0.1323
+      },
+      {
+        "year_bucket": ">=2021",
+        "method": "bm25",
+        "recall@10": 0.0766,
+        "ndcg@10": 0.1581
+      },
+      {
+        "year_bucket": ">=2021",
+        "method": "specter2",
+        "recall@10": 0.0786,
+        "ndcg@10": 0.1599
+      }
+    ],
+    "by_query_year_counts": {
+      "2018-2020": 227,
+      ">=2021": 215,
+      "<=2017": 58
+    },
+    "examples_where_method_wins": {
+      "bm25": [
+        {
+          "query_paper": "Joint Inference for Event Coreference Resolution.",
+          "n_relevant": 5,
+          "bm25_top5": [
+            {
+              "title": "Joint Inference over a Lightly Supervised Information Extraction Pipeline: Towards Event C",
+              "relevant": true
+            },
+            {
+              "title": "Joint Learning for Event Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Event Coreference Resolution with Multi-Pass Sieves",
+              "relevant": false
+            },
+            {
+              "title": "Improving Event Coreference Resolution by Modeling Correlations between Event Coreference ",
+              "relevant": false
+            },
+            {
+              "title": "Event Coreference Resolution by Iteratively Unfolding Inter-dependencies among Events",
+              "relevant": false
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "Learning Antecedent Structures for Event Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Constrained Multi-Task Learning for Event Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Joint Learning for Event Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Latent Structures for Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Joint Anaphoricity Detection and Coreference Resolution with Constrained Latent Structures",
+              "relevant": false
+            }
+          ]
+        },
+        {
+          "query_paper": "Bangla Natural Language Processing: A Comprehensive Analysis of Classical, Machine Learning, and Deep Learning-Based Methods",
+          "n_relevant": 18,
+          "bm25_top5": [
+            {
+              "title": "GRU based Named Entity Recognition System for Bangla Online Newspapers",
+              "relevant": true
+            },
+            {
+              "title": "Bangla-BERT: Transformer-Based Efficient Model for Transfer Learning and Language Understa",
+              "relevant": false
+            },
+            {
+              "title": "Towards Bangla Named Entity Recognition",
+              "relevant": true
+            },
+            {
+              "title": "Bangla Parts-of-Speech tagging using Bangla stemmer and rule based analyzer",
+              "relevant": true
+            },
+            {
+              "title": "Bangla Intelligence Question Answering System Based on Mathematics and Statistics",
+              "relevant": true
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "A Comprehensive Survey of Deep Learning Techniques Natural Language Processing",
+              "relevant": false
+            },
+            {
+              "title": "Compilation, Analysis and Application of a Comprehensive Bangla Corpus KUMono",
+              "relevant": false
+            },
+            {
+              "title": "Bangla-BERT: Transformer-Based Efficient Model for Transfer Learning and Language Understa",
+              "relevant": false
+            },
+            {
+              "title": "A Review Study on Applications of Natural Language Processing",
+              "relevant": false
+            },
+            {
+              "title": "Bidirectional LSTMs — CRFs networks for bangla POS tagging",
+              "relevant": false
+            }
+          ]
+        },
+        {
+          "query_paper": "Word-Level Coreference Resolution",
+          "n_relevant": 8,
+          "bm25_top5": [
+            {
+              "title": "End-to-end Neural Coreference Resolution",
+              "relevant": true
+            },
+            {
+              "title": "SpanBERT: Improving Pre-training by Representing and Predicting Spans",
+              "relevant": true
+            },
+            {
+              "title": "Span-Based Event Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Incorporating Structural Information for Better Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "An ELECTRA-Based Model for Neural Coreference Resolution",
+              "relevant": false
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "Incorporating Structural Information for Better Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "End-to-end Neural Coreference Resolution",
+              "relevant": true
+            },
+            {
+              "title": "LingMess: Linguistically Informed Multi Expert Scorers for Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Latent Structures for Coreference Resolution",
+              "relevant": false
+            },
+            {
+              "title": "Cross-document Coreference Resolution over Predicted Mentions",
+              "relevant": false
+            }
+          ]
+        }
+      ],
+      "specter2": [
+        {
+          "query_paper": "Analyzing the Mono- and Cross-Lingual Pretraining Dynamics of Multilingual Language Models",
+          "n_relevant": 31,
+          "bm25_top5": [
+            {
+              "title": "What does it mean to be language-agnostic? Probing multilingual sentence encoders for typo",
+              "relevant": false
+            },
+            {
+              "title": "From Zero to Hero: On the Limitations of Zero-Shot Cross-Lingual Transfer with Multilingua",
+              "relevant": false
+            },
+            {
+              "title": "XLM-K: Improving Cross-Lingual Language Model Pre-training with Multilingual Knowledge",
+              "relevant": false
+            },
+            {
+              "title": "Cross-lingual Language Model Pretraining for Retrieval",
+              "relevant": false
+            },
+            {
+              "title": "mLUKE: The Power of Entity Representations in Multilingual Pretrained Language Models",
+              "relevant": false
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "First Align, then Predict: Understanding the Cross-Lingual Ability of Multilingual BERT",
+              "relevant": true
+            },
+            {
+              "title": "A Primer on Pretrained Multilingual Language Models",
+              "relevant": false
+            },
+            {
+              "title": "Investigating Transferability in Pretrained Language Models",
+              "relevant": false
+            },
+            {
+              "title": "Pretrained Language Model Embryology: The Birth of ALBERT",
+              "relevant": true
+            },
+            {
+              "title": "Language Contamination Helps Explains the Cross-lingual Capabilities of English Pretrained",
+              "relevant": false
+            }
+          ]
+        },
+        {
+          "query_paper": "Cross-Task Instance Representation Interactions and Label Dependencies for Joint Information Extraction with Graph Convolutional Networks",
+          "n_relevant": 25,
+          "bm25_top5": [
+            {
+              "title": "A Joint Neural Model for Information Extraction with Global Features",
+              "relevant": true
+            },
+            {
+              "title": "A Joint Model for Definition Extraction with Syntactic Connection and Semantic Consistency",
+              "relevant": false
+            },
+            {
+              "title": "Entity-Relation Extraction as Full Shallow Semantic Dependency Parsing",
+              "relevant": false
+            },
+            {
+              "title": "GraphIE: A Graph-Based Framework for Information Extraction",
+              "relevant": false
+            },
+            {
+              "title": "Enhancing Multi-Document Summarization with Cross-Document Graph-based Information Extract",
+              "relevant": false
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "A Joint Neural Model for Information Extraction with Global Features",
+              "relevant": true
+            },
+            {
+              "title": "Extracting Entities and Events as a Single Task Using a Transition-Based Neural Model",
+              "relevant": true
+            },
+            {
+              "title": "Graph Transformer Networks with Syntactic and Semantic Structures for Event Argument Extra",
+              "relevant": true
+            },
+            {
+              "title": "Modeling Multi-Granularity Hierarchical Features for Relation Extraction",
+              "relevant": false
+            },
+            {
+              "title": "One for All: Neural Joint Modeling of Entities and Events",
+              "relevant": true
+            }
+          ]
+        },
+        {
+          "query_paper": "kNN-TL: k-Nearest-Neighbor Transfer Learning for Low-Resource Neural Machine Translation",
+          "n_relevant": 24,
+          "bm25_top5": [
+            {
+              "title": "TemplateGEC: Improving Grammatical Error Correction with Detection Template",
+              "relevant": true
+            },
+            {
+              "title": "UniTE: Unified Translation Evaluation",
+              "relevant": false
+            },
+            {
+              "title": "Rejuvenating Low-Frequency Words: Making the Most of Parallel Data in Non-Autoregressive T",
+              "relevant": false
+            },
+            {
+              "title": "ODE Transformer: An Ordinary Differential Equation-Inspired Model for Sequence Generation",
+              "relevant": false
+            },
+            {
+              "title": "Active Learning for Dependency Parsing with Partial Annotation",
+              "relevant": false
+            }
+          ],
+          "specter2_top5": [
+            {
+              "title": "Efficient Cluster-Based k-Nearest-Neighbor Machine Translation-Nearest-Neighbor Machine Tr",
+              "relevant": true
+            },
+            {
+              "title": "Nearest Neighbor Machine Translation",
+              "relevant": false
+            },
+            {
+              "title": "Fast Nearest Neighbor Machine Translation",
+              "relevant": true
+            },
+            {
+              "title": "Towards Making the Most of Cross-Lingual Transfer for Zero-Shot Neural Machine Translation",
+              "relevant": false
+            },
+            {
+              "title": "Chunk-based Nearest Neighbor Machine Translation",
+              "relevant": true
+            }
+          ]
+        }
+      ]
+    },
+    "eval_seconds": 2.9
+  },
+  "latency": {
+    "device": "cuda",
+    "k": 10,
+    "bm25/short_query": {
+      "n": 24,
+      "mean_ms": 0.59,
+      "p50_ms": 0.53,
+      "p95_ms": 0.89
+    },
+    "specter2/short_query": {
+      "n": 24,
+      "mean_ms": 13.92,
+      "p50_ms": 14.3,
+      "p95_ms": 18.28
+    },
+    "bm25/title_abstract_query": {
+      "n": 100,
+      "mean_ms": 0.98,
+      "p50_ms": 1.01,
+      "p95_ms": 1.34
+    },
+    "specter2/title_abstract_query": {
+      "n": 100,
+      "mean_ms": 15.2,
+      "p50_ms": 15.08,
+      "p95_ms": 18.38
+    }
+  }
+}

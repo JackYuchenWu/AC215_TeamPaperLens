@@ -1,0 +1,68 @@
+# Baseline experiment notes: what we learned and what comes next
+
+Experiment `baseline_v1` compares our two MS2 baselines, BM25 (`bm25_v1`) and SPECTER2 (`specter2_index_v1`).
+Both run on dataset `openalex_nlp_v1` (19,082 NLP papers) with eval set `citation_pred_v1`
+(500 queries, seed 42). Raw numbers are in `report.md` / `results.json`, and per-query scores are in
+`per_query_metrics.csv`.
+
+## Setup in one paragraph
+Each query is the title + abstract of a corpus paper. The "relevant" papers are the papers it cites that are
+also in the corpus. On average a query has 16.6 relevant papers (median 13). Each method ranks the whole corpus,
+with the query paper itself excluded. This is the weak-supervision signal named in the proposal, and it is the
+same task as MDCR (citation recommendation), so the numbers will be directly comparable once MDCR is added.
+
+## Findings
+
+1. **SPECTER2 beats BM25 on every metric. The gap is small at the top of the list and clear deeper down.**
+   NDCG@10 is 0.142 vs 0.138, and the 95% CIs overlap. Recall@100 is 0.285 vs 0.238, and the CIs do not overlap.
+   SPECTER2's advantage is in *candidate generation depth*: it finds more of the cited papers somewhere in the
+   top 100.
+
+2. **The two methods find different papers.** Their top-10 lists share only 26% of papers on average.
+   Per query (NDCG@10), SPECTER2 wins 183, BM25 wins 155, and 162 are ties. Neither method dominates.
+   - BM25 wins on terminology-specific topics where shared rare terms are strong evidence, e.g.
+     *Word-Level Coreference Resolution*, *Joint Inference for Event Coreference Resolution*.
+   - SPECTER2 wins when the cited work uses different wording than the query, e.g. *kNN-TL ... Low-Resource NMT*
+     and *Mono- and Cross-Lingual Pretraining Dynamics of Multilingual LMs*.
+
+3. **Simply concatenating the two candidate lists is not enough.** Union(BM25 top-50, SPECTER2 top-50) reaches
+   recall 0.260. That beats either method at 50 (0.176 / 0.206) but does **not** beat SPECTER2 alone at the same
+   100-paper budget (0.285). Combining the methods needs to be **score/rank-aware** (e.g. reciprocal rank fusion),
+   and the final order needs a **reranker**. This is the core MS3 plan in our proposal, and these numbers now
+   justify it.
+
+4. **Absolute scores are low because the task is hard, not because the system is broken.**
+   - Many references are background citations, such as datasets, optimizers and tooling, and are not topically
+     similar to the query.
+   - With roughly 17 relevant papers per query, Recall@5 can be at most about 0.3.
+   - MRR@10 of about 0.32 means a cited paper typically shows up near rank 3.
+   - The sample free-text queries (`sample_queries.md`) return clearly on-topic papers from both methods.
+
+5. **Latency is far below the interactive budget.** Times are per query, k=10, inside the process (no HTTP).
+   | | BM25 | SPECTER2 on GPU | SPECTER2 on CPU |
+   |---|---|---|---|
+   | Typical (p50) | ~1 ms | ~14 ms | 20–46 ms |
+   | Worst 5% (p95) | | | 64 ms |
+
+   Encoding the query dominates SPECTER2's time; the exact FAISS search over 19k vectors is negligible.
+   The CPU numbers are what the Docker deployment will see.
+
+## Caveats (to state when asked)
+- **Label leakage favoring SPECTER2.** SPECTER/SPECTER2 were trained with citation-based objectives, and we
+  evaluate with citations as labels, so SPECTER2's advantage may be overstated. MDCR plus a small set of
+  hand-judged queries (proposal) will check this.
+- **Newer papers are unfairly penalized.** Papers published *after* the query paper can never be "relevant",
+  yet both methods retrieve them. A time-respecting variant (only papers from the query year or earlier) is
+  planned.
+- **Corpus scope and popularity bias.** The corpus is the 20k most-cited works of two OpenAlex topics. Queries
+  outside those topics do badly: "detecting hate speech on social media" is weak because hate speech is a
+  separate OpenAlex topic (T12262) that we did not include.
+
+## Next iteration (MS3)
+1. Hybrid candidate generation: reciprocal rank fusion of BM25 top-100 and SPECTER2 top-100, compared against
+   the numbers above.
+2. Citation-aware reranker: shared references and co-citation computed from `citations.parquet`, plus the
+   BM25 and SPECTER2 scores, trained on citation pairs that are not in the eval set.
+3. Evaluation: add MDCR, the time-respecting variant, and about 30 hand-judged queries.
+4. Data v2 (`openalex_nlp_v2`): add OpenAlex topics T12262, T12031, T11550 and T13629, and consider sampling
+   by year instead of only "most cited" to reduce popularity bias.

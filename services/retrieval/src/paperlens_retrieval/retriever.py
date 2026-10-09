@@ -1,0 +1,111 @@
+"""Public interface used by the API service.
+
+    from paperlens_retrieval import load, search_bm25, search_specter2
+
+    load()                                   # once, at API startup (optional; lazy otherwise)
+    search_bm25("retrieval augmented generation", k=5)
+    search_specter2("retrieval augmented generation", k=5)
+
+Both functions return list[SearchResult] (see schema.py) with identical keys.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Collection
+
+from .bm25 import BM25Index
+from .config import Paths
+from .corpus import Corpus
+from .schema import Method, SearchResult
+from .specter2 import QueryMode, Specter2Index
+
+log = logging.getLogger(__name__)
+
+MAX_K = 100
+
+
+def _check(query: str, k: int) -> str:
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if not 1 <= k <= MAX_K:
+        raise ValueError(f"k must be between 1 and {MAX_K}")
+    return query.strip()
+
+
+class PaperLensRetriever:
+    def __init__(self, paths: Paths | None = None, device: str = "auto", load_specter2: bool = True):
+        self.paths = paths or Paths()
+        self.corpus = Corpus.load(self.paths)
+        self.bm25 = BM25Index(self.corpus, self.paths.bm25_dir)
+        self.specter2 = Specter2Index(self.corpus, self.paths.specter2_dir, device) if load_specter2 else None
+
+    def search_bm25(self, query: str, k: int = 10, exclude_ids: Collection[str] = ()) -> list[SearchResult]:
+        return self.bm25.search(_check(query, k), k, set(exclude_ids))
+
+    def search_specter2(self, query: str, k: int = 10, exclude_ids: Collection[str] = (),
+                        mode: QueryMode = "auto") -> list[SearchResult]:
+        if self.specter2 is None:
+            raise RuntimeError("SPECTER2 index not loaded (load_specter2=False)")
+        return self.specter2.search(_check(query, k), k, set(exclude_ids), mode)
+
+    def search(self, query: str, method: Method = "bm25", k: int = 10) -> list[SearchResult]:
+        if method == "bm25":
+            return self.search_bm25(query, k)
+        if method == "specter2":
+            return self.search_specter2(query, k)
+        raise ValueError(f"unknown method {method!r}; expected 'bm25' or 'specter2'")
+
+    def get_paper(self, paper_id: str) -> dict | None:
+        return self.corpus.get(paper_id)
+
+    def search_by_paper(self, paper_id: str, method: Method, k: int = 10) -> list[SearchResult]:
+        """'Find papers related to this corpus paper' -- the paper itself is excluded."""
+        row = self.corpus.id_to_row.get(paper_id)
+        if row is None:
+            raise KeyError(paper_id)
+        if method == "bm25":
+            return self.bm25.search(self.corpus.papers.at[row, "text"], k, {paper_id})
+        if method == "specter2":
+            # stored document embedding == encoding the paper again with the proximity adapter
+            return self.specter2.search_vector(self.specter2.embedding(paper_id), k, {paper_id})
+        raise ValueError(f"unknown method {method!r}")
+
+    def versions(self) -> dict:
+        v = {"dataset_version": self.corpus.dataset_version, "num_papers": len(self.corpus),
+             "bm25_index": self.bm25.manifest["index_version"]}
+        if self.specter2:
+            m = self.specter2.manifest
+            v |= {"specter2_index": m["index_version"], "specter2_model": m["base_model"],
+                  "specter2_revisions": m["hf_revisions"], "specter2_device": self.specter2.encoder.device}
+        return v
+
+
+# ---- module-level convenience API (one shared retriever per process) ----
+_retriever: PaperLensRetriever | None = None
+_lock = threading.Lock()
+
+
+def load(paths: Paths | None = None, device: str = "auto", load_specter2: bool = True) -> PaperLensRetriever:
+    global _retriever
+    with _lock:
+        if _retriever is None:
+            _retriever = PaperLensRetriever(paths, device, load_specter2)
+    return _retriever
+
+
+def search_bm25(query: str, k: int = 10) -> list[SearchResult]:
+    return load().search_bm25(query, k)
+
+
+def search_specter2(query: str, k: int = 10) -> list[SearchResult]:
+    return load().search_specter2(query, k)
+
+
+def get_paper(paper_id: str) -> dict | None:
+    return load().get_paper(paper_id)
+
+
+def versions() -> dict:
+    return load().versions()
