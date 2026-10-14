@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from .config import Paths
 
@@ -16,6 +18,18 @@ log = logging.getLogger(__name__)
 
 PAPER_COLUMNS = ["paper_id", "title", "abstract", "has_abstract", "text", "year", "venue",
                  "authors", "url", "oa_url", "n_in_corpus_references"]
+# Metadata used by the API's details view. Optional so small test corpora don't need them.
+OPTIONAL_COLUMNS = ["doi", "publication_date", "type", "primary_topic", "cited_by_count", "is_oa",
+                    "n_references", "n_in_corpus_citations"]
+_STR_COLUMNS = ("venue", "url", "oa_url", "doi", "publication_date", "type", "primary_topic")
+_INT_COLUMNS = ("cited_by_count", "n_references", "n_in_corpus_references", "n_in_corpus_citations")
+
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def normalize_title(title: str) -> str:
+    """Same normalization the data pipeline uses for title dedup: lowercase, alphanumerics only."""
+    return _NON_ALNUM_RE.sub("", title.lower())
 
 
 def sha256_file(path: Path) -> str:
@@ -33,6 +47,8 @@ class Corpus:
     id_to_row: dict[str, int]
     dataset_version: str
     papers_sha256: str
+    _doi_index: dict[str, list[str]] | None = field(default=None, repr=False)
+    _title_index: dict[str, list[str]] | None = field(default=None, repr=False)
 
     @classmethod
     def load(cls, paths: Paths, verify_hash: bool = False) -> "Corpus":
@@ -45,15 +61,22 @@ class Corpus:
         if verify_hash and (actual := sha256_file(papers_path)) != expected:
             raise RuntimeError(f"{papers_path} sha256 {actual} != manifest {expected}")
 
-        papers = pd.read_parquet(papers_path, columns=PAPER_COLUMNS)
+        available = set(pq.read_schema(papers_path).names)
+        columns = PAPER_COLUMNS + [c for c in OPTIONAL_COLUMNS if c in available]
+        papers = pd.read_parquet(papers_path, columns=columns)
         papers = papers.sort_values("paper_id", kind="stable").reset_index(drop=True)
         records = papers.drop(columns=["text"]).to_dict("records")
         for r in records:
+            for col in OPTIONAL_COLUMNS:
+                r.setdefault(col, None)
             r["year"] = None if pd.isna(r["year"]) else int(r["year"])
             r["authors"] = list(r["authors"]) if r["authors"] is not None else []
-            for col in ("venue", "url", "oa_url"):  # parquet nulls arrive as NaN/None
+            for col in _STR_COLUMNS:  # parquet nulls arrive as NaN/None
                 if not isinstance(r[col], str) or not r[col]:
                     r[col] = None
+            for col in _INT_COLUMNS:
+                r[col] = None if r[col] is None or pd.isna(r[col]) else int(r[col])
+            r["is_oa"] = bool(r["is_oa"]) if r["is_oa"] is not None else r["oa_url"] is not None
             r["abstract"] = r["abstract"] if isinstance(r["abstract"], str) else ""
         log.info("loaded corpus %s: %d papers", paths.dataset_version, len(papers))
         return cls(
@@ -75,3 +98,27 @@ class Corpus:
         """Text SPECTER2 embeds for a paper: title [SEP] abstract (official recipe)."""
         r = self.records[row]
         return f"{r['title']}{sep}{r['abstract']}" if r["abstract"] else r["title"]
+
+    # ---- exact lookups (used by the API to resolve DOIs and exact titles) ----
+    def _by_citations(self, ids: list[str]) -> list[str]:
+        """Most-cited first, then id: a stable display order for multiple matches."""
+        return sorted(ids, key=lambda pid: (-(self.get(pid)["cited_by_count"] or 0), pid))
+
+    def find_by_doi(self, doi: str) -> list[str]:
+        if self._doi_index is None:
+            idx: dict[str, list[str]] = {}
+            for r in self.records:
+                if r["doi"]:
+                    idx.setdefault(r["doi"].lower(), []).append(r["paper_id"])
+            self._doi_index = {k: self._by_citations(v) for k, v in idx.items()}
+        return list(self._doi_index.get(doi.lower(), []))
+
+    def find_by_title(self, title: str) -> list[str]:
+        if self._title_index is None:
+            idx: dict[str, list[str]] = {}
+            for r in self.records:
+                if key := normalize_title(r["title"]):
+                    idx.setdefault(key, []).append(r["paper_id"])
+            self._title_index = {k: self._by_citations(v) for k, v in idx.items()}
+        key = normalize_title(title)
+        return list(self._title_index.get(key, [])) if key else []

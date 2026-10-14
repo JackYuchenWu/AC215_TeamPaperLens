@@ -68,6 +68,11 @@ same task as MDCR (citation recommendation), so the numbers will be directly com
    BM25 and SPECTER2 scores, trained on citation pairs that are not in the eval set.
 3. Evaluation: add MDCR, the time-respecting variant, and about 30 hand-judged queries.
 4. Data v2 (`openalex_nlp_v2`):
+   - **accept works whose language is missing.** `language:en` silently drops them. Among works with 14 or more
+     citations that is 90 papers, including BERT (31,944 citations), Chain-of-Thought Prompting and InstructGPT.
+     Found while testing the API, when BERT's DOI returned `doi_not_in_corpus`;
+   - keep the DOIs of merged duplicate records as aliases, so every version's DOI resolves;
+   - ingest `best_oa_location.pdf_url` for PDF downloads;
    - add OpenAlex topics T12262, T12031, T11550 and T13629;
    - consider sampling by year instead of only "most cited" to reduce popularity bias;
    - make the cutoff deterministic: pull the whole tie group at the boundary, then sort locally by

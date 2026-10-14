@@ -1,10 +1,12 @@
 # PaperLens MS2 pipeline.
-#   docker compose up --build      -> data-pipeline -> indexer   (api / frontend to be added by Persons 4-5)
+#   docker compose up --build      -> data-pipeline -> indexer -> api (http://localhost:8000, docs at /docs)
 #   docker compose run --rm evaluate                              (BM25 vs SPECTER2 experiment)
+#   docker compose exec api python -m paperlens_api.smoke         (end-to-end API check)
 #
 # Host folders are bind-mounted so data, indexes, models, logs and experiment
-# outputs persist between runs and are visible in the repo. Both steps are
-# idempotent: a finished OpenAlex pull and up-to-date indexes are reused.
+# outputs persist between runs and are visible in the repo. data-pipeline and
+# indexer are idempotent (a finished pull and up-to-date indexes are reused) and
+# exit; the api keeps running until Ctrl+C / `docker compose down`.
 
 x-paperlens-env: &paperlens-env
   PAPERLENS_DATASET_VERSION: openalex_nlp_v1
@@ -52,7 +54,32 @@ services:
       indexer:
         condition: service_completed_successfully
 
-  # api:        (Person 5) FastAPI; `from paperlens_retrieval import load, search_bm25, search_specter2`
-  #   depends_on: { indexer: { condition: service_completed_successfully } }
-  #   volumes: ./data:/data:ro, ./artifacts:/artifacts:ro, ./models:/models:ro
-  # frontend:   (Person 5)
+  api:
+    build:
+      context: ./services                # needs ../retrieval (uv path dependency)
+      dockerfile: api/Dockerfile
+    image: paperlens/api:0.1.0
+    environment:
+      <<: *paperlens-env
+      PAPERLENS_RANKING_METHOD: ${PAPERLENS_RANKING_METHOD:-specter2}
+      PAPERLENS_CORS_ORIGINS: ${PAPERLENS_CORS_ORIGINS:-*}
+    volumes:
+      - ./data:/data:ro
+      - ./artifacts:/artifacts:ro
+      - ./models:/models                 # pinned weights are reused; downloaded only if missing
+      - ./logs:/logs
+    ports:
+      - "8000:8000"
+    depends_on:
+      indexer:
+        condition: service_completed_successfully
+    healthcheck:                         # healthy once corpus, indexes and SPECTER2 are loaded
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  # frontend:  (Person 5) call the API at http://localhost:8000 from the browser, or http://api:8000
+  #   from another container. Start it after the API is ready:
+  #   depends_on: { api: { condition: service_healthy } }

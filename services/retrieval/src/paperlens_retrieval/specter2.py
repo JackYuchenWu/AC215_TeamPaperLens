@@ -129,6 +129,13 @@ class Specter2Encoder:
         adapter = "adhoc_query" if mode == "adhoc" else "proximity"
         return self.encode([query], adapter)
 
+    def is_truncated(self, text: str) -> bool:
+        """True if encoding `text` drops tokens beyond SPECTER2_MAX_LENGTH."""
+        # at most one token per character, plus [CLS] and [SEP]
+        if len(text) + 2 <= SPECTER2_MAX_LENGTH:
+            return False
+        return len(self.tokenizer(text, truncation=False)["input_ids"]) > SPECTER2_MAX_LENGTH
+
 
 def build_specter2(corpus: Corpus, out_dir: Path, device: str = "auto",
                    batch_size: int = SPECTER2_BATCH_SIZE) -> dict:

@@ -41,6 +41,14 @@ class PaperLensRetriever:
         self.bm25 = BM25Index(self.corpus, self.paths.bm25_dir)
         self.specter2 = Specter2Index(self.corpus, self.paths.specter2_dir, device) if load_specter2 else None
 
+    @classmethod
+    def from_components(cls, paths: Paths, corpus: Corpus, bm25: BM25Index,
+                        specter2: Specter2Index | None) -> "PaperLensRetriever":
+        """Assemble from parts loaded one by one (the API does this to report per-part readiness)."""
+        r = cls.__new__(cls)
+        r.paths, r.corpus, r.bm25, r.specter2 = paths, corpus, bm25, specter2
+        return r
+
     def search_bm25(self, query: str, k: int = 10, exclude_ids: Collection[str] = ()) -> list[SearchResult]:
         return self.bm25.search(_check(query, k), k, set(exclude_ids))
 
@@ -60,16 +68,18 @@ class PaperLensRetriever:
     def get_paper(self, paper_id: str) -> dict | None:
         return self.corpus.get(paper_id)
 
-    def search_by_paper(self, paper_id: str, method: Method, k: int = 10) -> list[SearchResult]:
-        """'Find papers related to this corpus paper' -- the paper itself is excluded."""
+    def search_by_paper(self, paper_id: str, method: Method, k: int = 10,
+                        exclude_ids: Collection[str] = ()) -> list[SearchResult]:
+        """'Find papers related to this corpus paper' -- the paper itself is always excluded."""
         row = self.corpus.id_to_row.get(paper_id)
         if row is None:
             raise KeyError(paper_id)
+        exclude = {paper_id, *exclude_ids}
         if method == "bm25":
-            return self.bm25.search(self.corpus.papers.at[row, "text"], k, {paper_id})
+            return self.bm25.search(self.corpus.papers.at[row, "text"], k, exclude)
         if method == "specter2":
             # stored document embedding == encoding the paper again with the proximity adapter
-            return self.specter2.search_vector(self.specter2.embedding(paper_id), k, {paper_id})
+            return self.specter2.search_vector(self.specter2.embedding(paper_id), k, exclude)
         raise ValueError(f"unknown method {method!r}")
 
     def versions(self) -> dict:
