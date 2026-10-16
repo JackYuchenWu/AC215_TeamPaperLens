@@ -1,13 +1,27 @@
 # Testing the Docker pipeline
 
-There are two tests:
+There are four tests:
 
 | Test | What it proves | Time |
 |---|---|---|
 | **A. Warm run** in the main repo | Images build, containers start, mounts and versioning work, skip logic works, results match local runs | ~10 min (mostly the first image build) |
 | **B. Cold run** in a clean copy | The whole pipeline works from nothing: OpenAlex → corpus → indexes → evaluation. This is what a TF or new teammate experiences. | B1 (1,000 papers): ~10 min. B2 (full 20k papers): ~16 min measured, ~14 of them SPECTER2 on CPU |
 
+| **C. API** in Docker | The `api` container serves the contract on the same indexes (hybrid ranking) | ~5 min |
+| **D. Frontend** in Docker | `docker compose up` brings up the whole app: UI → API → retrieval | ~2 min |
+
 Run A first. Only run B after A passes.
+
+**Status:**
+
+| Test | Last run | Result |
+|---|---|---|
+| A | 2026-10-09 | passed |
+| B | 2026-10-09 | passed: 847 s for the SPECTER2 index on CPU |
+| C | 2026-10-16 | passed: api healthy 137 s after `up --build`; smoke `PASS` with `method=hybrid` |
+| D | 2026-10-16 | passed: frontend served on :3000; search, details and evaluation work against the api container |
+
+Evidence: [`docs/screenshots/`](screenshots/); logs in `logs/`.
 
 ---
 
@@ -134,9 +148,10 @@ Then `cd E:\paperlens-docker-test`.
 - **Why that matters:** don't exclude `eval_sets`. Re-sampling queries on a re-pulled snapshot picks mostly
   different queries, which makes the results incomparable (see "Test B results" below).
 
-> **OpenAlex budget.** A full pull uses $0.02 of the free $0.10/day keyless budget per IP. If several people
-> test on the same network on the same day, create a free key at https://openalex.org/settings/api and put it in
-> a `.env` file next to `docker-compose.yml`: `OPENALEX_API_KEY=...`. `.env` is git-ignored, so never commit it.
+> **OpenAlex key (required for a cold run).** Since October 2026, OpenAlex refuses cursor paging past the first
+> page without an API key (HTTP 401), so Test B needs a free key from https://openalex.org/settings/api.
+> Copy `.env.example` to `.env` next to `docker-compose.yml` and set `OPENALEX_API_KEY=...`. `.env` is
+> git-ignored, so never commit it. A full pull uses $0.02 of the key's free daily budget.
 
 **B1. Fast cold test with 1,000 papers.**
 ```bash
@@ -225,7 +240,7 @@ held fixed is the committed query file.
 ## Test C: the API in Docker (main repo)
 
 This verifies that the `api` container serves the contract in `docs/api_contract.md` on top of the same indexes.
-**Not yet run under Docker.** The install steps were checked locally with the same layout and flags.
+**Passed on 2026-10-16** (output in [`screenshots/docker_running_instances.txt`](screenshots/docker_running_instances.txt)).
 
 **C1. Build the API image.** The build context is `services/`, because the API depends on `../retrieval`.
 ```bash
@@ -242,7 +257,7 @@ docker compose up --build
 ```
 Expected, after `data-pipeline` and `indexer` log "skipping" and exit 0:
 ```
-api-1  | ... starting paperlens-api 0.1.0 (ranking=specter2, device=cpu)
+api-1  | ... starting paperlens-api 0.1.0 (ranking=hybrid, device=cpu)
 api-1  | ... ready: openalex_nlp_v1, 19082 papers, SPECTER2 on cpu
 ```
 `docker compose ps` should show the api as `healthy` once it has loaded.
@@ -258,7 +273,40 @@ Every line should start with `ok`, ending in `PASS`. The same check passed again
 `{"query": "10.48550/arxiv.2312.07559"}`.
 
 **C5. Evidence for MS2:** a screenshot of `docker compose ps` with the api `healthy`, the smoke output, and
-`logs/api_*.log`.
+`logs/api_*.log`. Saved in `docs/screenshots/docker_running_instances.{png,txt}`.
+
+---
+
+## Test D: the frontend in Docker (main repo)
+
+The `frontend` image is a Vite build served by nginx. Its build context is the **repo root**, because the
+About and Evaluation pages read committed results at build time. The root `.dockerignore` sends only
+`services/frontend`, `data/metadata`, the index manifests and the experiment results.
+
+**D1. Build and start everything:**
+```bash
+docker compose up --build -d
+```
+```bash
+docker compose ps -a
+```
+Expected:
+- `data-pipeline` and `indexer` show `Exited (0)`;
+- `api` shows `running (healthy)`;
+- `frontend` shows `running` on `0.0.0.0:3000->80`.
+
+The frontend waits for the api to be healthy.
+
+**D2. Check it in a browser.** Open http://localhost:3000:
+- search `hallucination in large language models`;
+- the cards show both *Semantic similarity* and *Keyword score* (hybrid);
+- open *Details*, then open the *Evaluation* page;
+- reload on `/evaluation` to check that deep links work (nginx falls back to `index.html`).
+
+**D3. API on another host.** The browser calls the API directly, so the API address is baked in at build time:
+```bash
+PAPERLENS_API_BASE=http://my-vm:8000 docker compose build frontend
+```
 
 ---
 
@@ -271,6 +319,7 @@ Every line should start with `ok`, ending in `PASS`. The same check passed again
 | `uv sync --frozen` fails with "lockfile needs to be updated" | Someone edited `pyproject.toml` without re-locking. Run `uv lock` in that service folder and commit `uv.lock`. |
 | `indexer` exits with `FileNotFoundError ... papers.parquet` | The data pipeline failed. Check `docker compose logs data-pipeline`. |
 | `was pulled with a different config. Bump the dataset version or use --force` | `DatasetConfig` changed but `--version` did not. Use a new version id, or add `--force` to re-download. |
+| `OpenAlex refused the request (401): an API key is required for cursor paging` | Set `OPENALEX_API_KEY` in `.env` (see `.env.example`), then re-run; the pull resumes from the last saved page. |
 | `OpenAlex daily budget exhausted` | Add `OPENALEX_API_KEY` to `.env`, or wait for the reset shown in the message. A re-run resumes from the last saved page. |
 | `indexer` exits with code **137** | Out of memory while encoding. Raise WSL memory in `.wslconfig` (see step 0). |
 | `RuntimeError: ... built from a different dataset; rebuild the index` | The data changed after the indexes were built. Run `docker compose up indexer`, which rebuilds automatically. |

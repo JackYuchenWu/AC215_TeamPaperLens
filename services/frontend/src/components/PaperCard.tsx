@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { memo, useState } from 'react';
 import type { PaperCard as Card } from '../api/types';
-import { authorLine, metricLabel, readUrl } from '../lib/format';
+import { authorLine, metricLabels, readUrl } from '../lib/format';
 import { DownloadButton } from './DownloadButton';
 import { Chevron, External, Info } from './Icons';
 
@@ -28,12 +28,12 @@ function WhyThisPaper({ card }: { card: Card }) {
               <strong>Explanation coming in MS3</strong>
               {card.match_type === 'exact'
                 ? 'This paper exactly matches your DOI or title.'
-                : 'PaperLens will explain each recommendation with evidence from the text and the citation graph.'}
+                : 'PaperLens will explain each recommendation with evidence from the text itself, never from how famous a paper is.'}
               {card.match_type !== 'exact' && (
                 <div className="why-signals" aria-label="Planned evidence">
                   <span>Semantic similarity</span>
-                  <span>Shared references</span>
-                  <span>Co-citation</span>
+                  <span>Shared key terms</span>
+                  <span>Closest abstract sentence</span>
                 </div>
               )}
             </div>
@@ -45,7 +45,7 @@ function WhyThisPaper({ card }: { card: Card }) {
 }
 
 export const PaperCard = memo(function PaperCard({ card, onOpen }: { card: Card; onOpen: (id: string) => void }) {
-  const metric = metricLabel(card);
+  const metrics = metricLabels(card);
   const read = readUrl(card.links);
   return (
     <motion.li
@@ -105,9 +105,14 @@ export const PaperCard = memo(function PaperCard({ card, onOpen }: { card: Card;
             </button>
           )}
           <DownloadButton download={card.download} title={card.title} readHref={read} />
-          {metric && (
-            <span className="metric" title={`${metric.name}, ${metric.ref}. Orders results within this list; not a confidence.`}>
-              {metric.name} <b>{metric.value}</b>
+          {metrics.length > 0 && (
+            <span className="metric">
+              {metrics.map((mt, i) => (
+                <span key={mt.name} title={`${mt.name}, ${mt.ref}. Orders results within this list; not a confidence.`}>
+                  {i > 0 && <span className="sep"> · </span>}
+                  {mt.name} <b>{mt.value}</b>
+                </span>
+              ))}
             </span>
           )}
         </div>

@@ -78,12 +78,12 @@ export function Home() {
             <Reveal className="tile" delay={0.08}>
               <div className="tile-icon"><Sparkle /></div>
               <h3 className="title-3">An idea or an abstract</h3>
-              <p>SPECTER2 encodes the meaning of your text, so papers that use different words for the same idea still surface.</p>
+              <p>Hybrid search: SPECTER2 encodes the meaning of your text and BM25 matches its exact terms, and the two rankings are fused. Papers that use different words for the same idea still surface.</p>
             </Reveal>
             <Reveal className="tile" delay={0.16}>
               <div className="tile-icon"><Graph /></div>
-              <h3 className="title-3">Reasons you can check</h3>
-              <p>Next milestone: citation-graph signals and a short "Why this paper?" for every result, grounded in shared references.</p>
+              <h3 className="title-3">Content first, not fame first</h3>
+              <p>Ranking uses only what papers say, never how often they are cited, so relevant lesser-known work isn't crowded out. Next milestone: a "Why this paper?" grounded in the text.</p>
             </Reveal>
           </div>
         </div>

@@ -1,0 +1,12 @@
+# Only the frontend image builds from the repo root (the other services use their own folder
+# as the context). Send just the frontend and the committed results its pages import.
+*
+!services/frontend
+services/frontend/node_modules
+services/frontend/dist
+services/frontend/*.tsbuildinfo
+services/frontend/.env.local
+!data/metadata
+!artifacts/*/manifest.json
+!experiments/baseline_v1
+!experiments/content_v1/results.json

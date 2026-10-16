@@ -1,4 +1,4 @@
-# PaperLens retrieval core (MS2): data pipeline, BM25, SPECTER2
+# PaperLens retrieval core (MS2): data pipeline, BM25, SPECTER2, hybrid fusion
 
 This document covers the three workstreams that produce PaperLens's search engine core:
 
@@ -7,6 +7,7 @@ This document covers the three workstreams that produce PaperLens's search engin
 | 1. Data pipeline | Person 1 | `services/data_pipeline` | `papers.parquet`, `citations.parquet`, dataset manifest |
 | 2. BM25 + evaluation | Person 2 | `services/retrieval` (`bm25.py`, `metrics.py`, `evaluate.py`) | `artifacts/bm25_v1/`, `experiments/baseline_v1/` |
 | 3. SPECTER2 + vector search | Person 3 | `services/retrieval` (`specter2.py`) | `artifacts/specter2_index_v1/` |
+| 4. Hybrid fusion, dense encoders, popularity-aware evaluation (after the MS1 feedback) | Persons 1–3 | `services/retrieval` (`fusion.py`, `dense.py`, `benchmark.py`, `bias.py`) | `artifacts/dense_*_v1/`, `experiments/content_v1/`, `experiments/bias_v1/` |
 
 It ends with the interface handed to the API/frontend (Person 5) and to MLOps (Person 4).
 
@@ -19,9 +20,11 @@ OpenAlex API ──► data-pipeline ──► data/processed/openalex_nlp_v1/{p
                            BM25 index           SPECTER2 embeddings ─► FAISS IndexFlatIP
                         artifacts/bm25_v1     artifacts/specter2_index_v1
                                  └─────────┬──────────┘
-                     search_bm25(query, k) / search_specter2(query, k)  ──► FastAPI (Person 5)
+        search_bm25 / search_specter2 ──► search_hybrid (rank fusion) ──► FastAPI ──► frontend
                                            │
-                                       evaluate ──► experiments/baseline_v1/
+                     evaluate  ──► experiments/baseline_v1/   (MS2 baseline)
+                     bias      ──► experiments/bias_v1/       (popularity evidence for the feedback)
+                     benchmark ──► experiments/content_v1/    (survey + citation benchmarks, long-tail metrics)
 ```
 
 ---
@@ -30,7 +33,7 @@ OpenAlex API ──► data-pipeline ──► data/processed/openalex_nlp_v1/{p
 
 ### Docker (what the MS2 "one command" uses)
 ```bash
-docker compose up --build              # data-pipeline -> indexer
+docker compose up --build              # data-pipeline -> indexer -> api (:8000) -> frontend (:3000)
 docker compose run --rm evaluate       # BM25 vs SPECTER2 experiment -> experiments/baseline_v1/
 ```
 - Both steps are **idempotent**. A finished OpenAlex pull is not downloaded again, and an index already built from
@@ -50,6 +53,9 @@ uv run --project services/data_pipeline python -m paperlens_data all
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval build
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval evaluate
 uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval search "retrieval augmented generation" -k 5
+uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval bias          # -> experiments/bias_v1/
+uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval build-dense --model all
+uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval benchmark     # -> experiments/content_v1/
 ```
 - Use `--extra cpu` instead of `--extra cu130` on machines without an NVIDIA GPU. Always pass one of the two;
   without it uv installs the default PyPI torch.
@@ -58,7 +64,7 @@ uv run --project services/retrieval --extra cu130 python -m paperlens_retrieval 
 ### Cost, time and disk (measured 2026-10-09, 20k papers)
 | Item | Value |
 |---|---|
-| OpenAlex cost | **$0.02** (200 list requests at $0.0001). Free: the keyless budget is $0.10/day, and a free API key gives 10x. |
+| OpenAlex cost | **$0.02** (200 list requests at $0.0001). Free: the keyless budget is $0.10/day, and a free API key gives 10x. Since October 2026 a fresh pull needs that free key (`OPENALEX_API_KEY`, see `.env.example`): cursor paging past page 1 returns 401 without it. |
 | Download time | 104 s (200 pages x 100 works) |
 | Preprocessing | 4 s |
 | BM25 build | 1.2 s |
@@ -211,6 +217,77 @@ Large files (`data/raw`, `data/processed`, index binaries, `models/`) are git-ig
 this is exact search. It was chosen as the simplest option: one file and no server. At 19k x 768 a search takes
 well under 1 ms. An approximate index (HNSW/IVF) only becomes worthwhile at around 1M papers.
 
+## Step 4: hybrid fusion, dense encoders and popularity-aware evaluation (after the MS1 feedback)
+
+Why this step exists: the instructor's feedback, and the reasoning, are in
+[ms1_feedback_response.md](ms1_feedback_response.md). In short, citation-derived labels reward popularity, so
+PaperLens ranks on content only and evaluates on the long tail.
+
+**Hybrid retrieval** (`fusion.py`, `retriever.search_hybrid`, API default `retrieval_policy_v2`):
+
+| Setting | Value | Why |
+|---|---|---|
+| Fusion | weighted reciprocal rank fusion: score(d) = Σ w_method / (m + rank_method(d)) | needs no score calibration between BM25 (unbounded) and cosine |
+| Weights | SPECTER2 0.6, BM25 0.4 | the setting reported by Basseri, Protopapas et al. (2026) |
+| m | 60 | standard RRF constant |
+| Candidates per method | top 100 | the API keeps 100 results per search |
+| Ties | first-seen order (dense list first) | deterministic |
+
+**Dense encoders compared** (`dense.py`, `build-dense --model bge-large|qwen3-0.6b|all`). Every model is
+pinned to an exact Hugging Face commit and recorded in `artifacts/dense_<name>_v1/manifest.json`; only the
+weight, config and tokenizer files are downloaded.
+
+| Encoder | Revision | Pooling | Precision | Max tokens | Query prefix |
+|---|---|---|---|---|---|
+| SPECTER2 (+ proximity / adhoc_query adapters) | see `specter2_index_v1/manifest.json` | CLS | fp32 | 512 | none (adapter chosen by query length) |
+| BAAI/bge-large-en-v1.5 | `d4aa6901` | CLS | fp32 | 512 | "Represent this sentence for searching relevant passages: " |
+| Qwen/Qwen3-Embedding-0.6B | `97b0c614` | last token (left padding) | fp16 | 512 | "Instruct: Given a description of a research topic, retrieve related scientific papers / Query: " |
+
+All vectors are L2-normalized and searched exactly with FAISS `IndexFlatIP`. Building each index took about
+4 minutes on the RTX 5070.
+
+**Evaluation** (`benchmark.py`, experiment `content_v1`):
+- **Benchmarks:**
+  - `survey_v1` (primary, 328 queries): NLP surveys in the corpus are the queries, and the papers they cite
+    in the corpus are the relevant set, treated as expert-curated labels. Rules: the title must match the
+    survey patterns in `evaluate.py`; at least 40 references, at least 10 of them in the corpus.
+  - `citation_pred_v1` (secondary, the MS2 500 queries).
+- **Time-aware:** only papers published in or before the query's year can be returned.
+- **Metrics:**
+  - *Long-tail NDCG@10* (primary) counts only relevant papers outside the corpus's 10% most cited
+    (≥ 134 citations).
+  - *Head share@10* is the share of top-10 results from that most-cited 10%.
+  - Standard Recall/NDCG/MAP as before.
+- **Control:** "popularity boost" fuses the SPECTER2 top 300 (weight 0.6) with the same 300 sorted by citation
+  count (weight 0.4), so it is SPECTER2 plus a fame prior. A method is only interesting if it beats this control
+  on the long tail.
+- **Statistics:** paired bootstrap 95% CIs against SPECTER2.
+
+**Results** (`experiments/content_v1/report.md`), long-tail NDCG@10:
+
+| Method | Survey benchmark | Citation benchmark | Head share@10 (surveys) |
+|---|---|---|---|
+| Qwen3-Embedding-0.6B | **0.172** | 0.201 | 24.0% |
+| hybrid(Qwen3 + BM25) | 0.168 | **0.203** | 22.8% |
+| hybrid(bge-large + BM25) | 0.165 | 0.186 | 23.1% |
+| bge-large | 0.161 | 0.178 | 24.0% |
+| hybrid(SPECTER2 + BM25), live API default | 0.158 | 0.189 | 22.4% |
+| SPECTER2 | 0.146 | 0.171 | 21.7% |
+| BM25 | 0.140 | 0.165 | 18.8% |
+| control: popularity boost | 0.094 | 0.114 | 55.8% |
+
+**What it means:**
+1. Fusing BM25 helps SPECTER2 and bge-large, reproducing the paper's result in NLP.
+2. Qwen3-Embedding-0.6B is the best encoder on both benchmarks: +0.027 over SPECTER2, with a 95% CI above
+   zero on both.
+3. On top of Qwen3, fusion adds nothing measurable.
+4. The popularity control wins plain NDCG@10 and loses badly on the long tail, which is why the long tail is
+   the headline metric.
+
+**Next iteration (MS3):**
+- `retrieval_policy_v3` = hybrid(Qwen3 + BM25), after measuring Qwen3's CPU query latency in the API container.
+- Rerun on the v2 corpus.
+
 ## Results (`experiments/baseline_v1/`)
 
 | Method | Recall@5 | Recall@10 | Recall@100 | NDCG@10 | MAP@100 | MRR@10 |
@@ -236,12 +313,13 @@ MS3 plan. Example queries with both methods' top 5 are in `sample_queries.md`.
 ## Interface for the API (Person 5) and integration (Person 4)
 
 ```python
-from paperlens_retrieval import load, search_bm25, search_specter2, get_paper, versions
+from paperlens_retrieval import load, search_bm25, search_specter2, search_hybrid, get_paper, versions
 
 load()   # once at startup: loads corpus + both indexes + SPECTER2 (~5 s); otherwise lazy on first call
 
 search_bm25("retrieval augmented generation", k=5)      -> list[SearchResult]
 search_specter2("retrieval augmented generation", k=5)  -> list[SearchResult]
+search_hybrid("retrieval augmented generation", k=5)    -> list[SearchResult]   # method="hybrid", score = fused RRF score
 get_paper("W2963403868")                                -> dict | None
 versions()  -> {"dataset_version": "openalex_nlp_v1", "bm25_index": "bm25_v1", "specter2_index": ..., ...}
 ```
@@ -289,3 +367,9 @@ Contract details:
   indexes refuse to load if they don't match the data (see "Versioning" above).
 - **What happens if preprocessing changes?** Bump the dataset version. The new parquet hash invalidates the old
   indexes, `build` rebuilds them, and the evaluation reruns on the same query ids.
+- **What is hybrid search?** Run BM25 and SPECTER2 separately and keep each top 100. Each paper scores
+  0.6/(60 + its SPECTER2 rank) + 0.4/(60 + its BM25 rank), and the list is re-sorted by that score. Ranks are
+  fused rather than scores because the two score scales aren't comparable.
+- **Why long-tail NDCG@10?** Citation and survey labels lean towards famous papers, so plain NDCG rewards
+  surfacing famous papers. Counting only relevant papers outside the 10% most cited measures what PaperLens is
+  for: relevant papers that popularity would miss.

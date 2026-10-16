@@ -3,7 +3,22 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MetricChart, type MetricRow } from '../components/Charts';
 import { Reveal } from '../components/Reveal';
-import { complementarity, evalSet, latencyRows, METHOD_LABEL, METRIC_LABEL, METRICS, results, samples, summary, type Method } from '../data/project';
+import {
+  BENCHMARK_LABEL,
+  complementarity,
+  content,
+  CONTENT_METHOD_LABEL,
+  evalSet,
+  latencyRows,
+  METHOD_LABEL,
+  METRIC_LABEL,
+  METRICS,
+  results,
+  samples,
+  summary,
+  type Benchmark,
+  type Method,
+} from '../data/project';
 
 const METHODS: Method[] = ['bm25', 'specter2'];
 const COLOR: Record<Method, string> = { bm25: 'var(--series-bm25)', specter2: 'var(--series-specter2)' };
@@ -18,6 +33,94 @@ function Legend() {
         </span>
       ))}
     </div>
+  );
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+/** content_v1: the popularity-aware benchmark run after the MS1 feedback. Sorted by long-tail NDCG@10. */
+function ContentBenchmark() {
+  const [bench, setBench] = useState<Benchmark>('survey_v1');
+  const b = content.benchmarks[bench];
+  const methods = Object.keys(b.summary).sort((x, y) => b.summary[y]['tail_ndcg@10'] - b.summary[x]['tail_ndcg@10']);
+  const best = b.summary[methods[0]]['tail_ndcg@10'];
+  return (
+    <section className="section">
+      <div className="container wide">
+        <Reveal>
+          <p className="eyebrow">content_v1 · after the Milestone 1 feedback</p>
+          <h2 className="title-1">Find the papers popularity would miss.</h2>
+          <p className="lede">
+            Citation labels reward famous papers: re-ranking by citation count alone looks like a win. So the primary metric is
+            long-tail NDCG@10, which counts only relevant papers outside the {100 - content.settings.head_percentile}% most cited
+            (≥ {content.settings.head_threshold} citations), read next to the share of famous papers in the top 10. Both benchmarks are time-aware.
+          </p>
+        </Reveal>
+        <Reveal className="chart-card" delay={0.08}>
+          <div className="chart-head">
+            <div>
+              <h3 className="title-3">{BENCHMARK_LABEL[bench]}</h3>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                {b.n_queries} queries · relevant papers: median {b.labels.median_citations} citations, {pct(b.labels.head_share)} famous
+              </p>
+            </div>
+            <div className="segmented" role="tablist" aria-label="Benchmark">
+              {(Object.keys(BENCHMARK_LABEL) as Benchmark[]).map((k) => (
+                <button key={k} role="tab" aria-selected={bench === k} onClick={() => setBench(k)}>
+                  {bench === k && <motion.span layoutId="seg-bench" className="seg-thumb" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                  {k === 'survey_v1' ? 'Surveys' : 'Citations'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Long-tail NDCG@10</th>
+                  <th>Δ vs SPECTER2 [95% CI]</th>
+                  <th>NDCG@10</th>
+                  <th>Recall@100</th>
+                  <th>Famous in top 10</th>
+                </tr>
+              </thead>
+              <tbody>
+                {methods.map((m) => {
+                  const r = b.summary[m];
+                  const d = b.paired_vs_specter2[m]?.['tail_ndcg@10'];
+                  return (
+                    <tr key={m}>
+                      <td>{CONTENT_METHOD_LABEL[m] ?? m}</td>
+                      <td className={r['tail_ndcg@10'] === best ? 'best' : undefined}>{r['tail_ndcg@10'].toFixed(3)}</td>
+                      <td>
+                        {d ? (
+                          <>
+                            {d.diff >= 0 ? '+' : ''}
+                            {d.diff.toFixed(3)}
+                            <span className="ci">{d.ci95[0].toFixed(3)} – {d.ci95[1].toFixed(3)}</span>
+                          </>
+                        ) : (
+                          'reference'
+                        )}
+                      </td>
+                      <td>{r['ndcg@10'].toFixed(3)}</td>
+                      <td>{r['recall@100'].toFixed(3)}</td>
+                      <td>{pct(r['head_share@10'])}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Reveal>
+        <p className="small muted" style={{ marginTop: 16 }}>
+          Survey benchmark: NLP surveys in the corpus are the queries and the papers they cite are the expert-curated answers. The popularity control
+          wins plain NDCG@10 by filling the top 10 with famous papers, and comes last on the long tail. Qwen3-Embedding-0.6B is the best encoder;
+          fusing BM25 helps SPECTER2 and bge-large but adds nothing measurable on top of Qwen3. Source: <span className="mono">experiments/content_v1</span>.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -112,11 +215,13 @@ export function Evaluation() {
         </div>
       </section>
 
+      <ContentBenchmark />
+
       <section className="section">
         <div className="container wide">
           <Reveal>
             <p className="eyebrow">What we learned</p>
-            <h2 className="title-1">Four findings that shape Milestone 3.</h2>
+            <h2 className="title-1">Four findings from the MS2 baseline.</h2>
           </Reveal>
           <div className="findings" style={{ marginTop: 56 }}>
             <Reveal className="finding">
@@ -139,7 +244,7 @@ export function Evaluation() {
             </Reveal>
             <Reveal className="finding" delay={0.18}>
               <div className="big">{complementarity.recall_union_top50_each.toFixed(3)}</div>
-              <p><strong>Simply merging lists is not enough.</strong> The union of each method's top 50 reaches recall {complementarity.recall_union_top50_each.toFixed(3)}, below SPECTER2 alone at 100 ({r100.s.toFixed(3)}). This motivates learned fusion and a citation-aware reranker.</p>
+              <p><strong>Simply merging lists is not enough.</strong> The union of each method's top 50 reaches recall {complementarity.recall_union_top50_each.toFixed(3)}, below SPECTER2 alone at 100 ({r100.s.toFixed(3)}). This motivated rank fusion, now the live default (hybrid), rather than merging lists.</p>
             </Reveal>
           </div>
         </div>

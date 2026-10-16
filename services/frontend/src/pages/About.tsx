@@ -22,7 +22,7 @@ export function About() {
               <span className="gradient-text">found and explained.</span>
             </h1>
             <p className="lede">
-              Finding related papers takes more than the right keywords. PaperLens combines lexical search, scientific embeddings and, next, the citation graph, so NLP researchers and graduate students can find papers that describe the same idea in different words.
+              Finding related papers takes more than the right keywords. PaperLens fuses lexical search with dense embeddings, so NLP researchers and graduate students can find papers that describe the same idea in different words, including relevant papers that popularity-driven search would bury.
             </p>
           </Reveal>
         </div>
@@ -33,7 +33,7 @@ export function About() {
           <Reveal>
             <p className="eyebrow">The question</p>
             <h2 className="title-1" style={{ maxWidth: 860 }}>
-              Can citation signals improve related-paper ranking beyond keywords or embeddings alone, and stay fast enough to use?
+              Do content-only hybrid retrieval methods carry over to related-paper discovery in NLP, and how much popularity bias does each retrieval signal add?
             </h2>
           </Reveal>
           <div className="note-list" style={{ marginTop: 64 }}>
@@ -46,8 +46,8 @@ export function About() {
               <p>SPECTER2 learns document representations from citations, so semantically similar papers sit close together even without shared words.</p>
             </Reveal>
             <Reveal className="note" delay={0.16}>
-              <h3 className="title-3">Citations add evidence</h3>
-              <p>Shared references and co-citation can confirm a relationship and explain it. That is the reranker planned for Milestone 3.</p>
+              <h3 className="title-3">Citations reward fame</h3>
+              <p>Re-ranking by citation count alone raised NDCG@10 by 37% without better content. So citations are used to audit bias, not to rank, and the evaluation measures the long tail.</p>
             </Reveal>
           </div>
         </div>
@@ -59,15 +59,15 @@ export function About() {
             <p className="eyebrow">Architecture</p>
             <h2 className="title-1">Four containers. One command.</h2>
             <p className="lede">
-              <span className="mono">docker compose up --build</span> pulls the data, builds both indexes and starts the API. Each step is idempotent and versioned.
+              <span className="mono">docker compose up --build</span> pulls the data, builds both indexes, starts the API and serves this site. Each step is idempotent and versioned.
             </p>
           </Reveal>
           <div className="pipeline" style={{ marginTop: 56 }}>
             {[
               { n: '01 · data-pipeline', t: 'OpenAlex → corpus', d: 'Pull, filter, clean, deduplicate, extract citation edges, write a manifest.', tag: 'Done' },
               { n: '02 · indexer', t: 'Indexes', d: 'BM25 index and SPECTER2 embeddings in a FAISS vector index.', tag: 'Done' },
-              { n: '03 · api', t: 'FastAPI', d: 'Detects DOI, title or text, searches, paginates and proxies PDFs.', tag: 'Done · 46 tests' },
-              { n: '04 · frontend', t: 'PaperLens UI', d: 'This site. Search, details, downloads and the evaluation story.', tag: 'Milestone 2' },
+              { n: '03 · api', t: 'FastAPI', d: 'Detects DOI, title or text, runs hybrid search, paginates and proxies PDFs.', tag: 'Done · 49 tests' },
+              { n: '04 · frontend', t: 'PaperLens UI', d: 'This site, served by nginx. Search, details, downloads and the evaluation story.', tag: 'Done' },
             ].map((step, i) => (
               <Reveal key={step.n} className="step" delay={i * 0.08}>
                 <div className="step-num">{step.n}</div>
@@ -159,7 +159,7 @@ export function About() {
       <section className="section alt">
         <div className="container wide">
           <Reveal>
-            <p className="eyebrow">How a search is answered · retrieval_policy_v1</p>
+            <p className="eyebrow">How a search is answered · retrieval_policy_v2</p>
             <h2 className="title-1">It reads your query first.</h2>
           </Reveal>
           <Reveal className="table-wrap" delay={0.08}>
@@ -168,14 +168,14 @@ export function About() {
                 <tr><th>You enter</th><th style={{ textAlign: 'left' }}>PaperLens returns</th></tr>
               </thead>
               <tbody>
-                <tr><td>A DOI</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>That paper first, then up to 99 papers nearest to its stored embedding.</td></tr>
+                <tr><td>A DOI</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>That paper first, then up to 99 related papers: its SPECTER2 neighbours and its BM25 matches, fused by rank.</td></tr>
                 <tr><td>An exact title</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>Same as a DOI. If several papers share the title, all of them, then text retrieval.</td></tr>
-                <tr><td>Under 25 words</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>SPECTER2 with the keyword (ad-hoc query) adapter.</td></tr>
-                <tr><td>A pasted abstract</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>SPECTER2 with the paper adapter, up to 512 tokens.</td></tr>
+                <tr><td>Under 25 words</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>SPECTER2 with the keyword (ad-hoc query) adapter, fused with BM25.</td></tr>
+                <tr><td>A pasted abstract</td><td style={{ textAlign: 'left', whiteSpace: 'normal' }}>SPECTER2 with the paper adapter (up to 512 tokens), fused with BM25.</td></tr>
               </tbody>
             </table>
           </Reveal>
-          <p className="small muted" style={{ marginTop: 16 }}>Each search keeps the top 100 papers for 30 minutes. Similarity scores only order results within one list, so the interface shows rank first.</p>
+          <p className="small muted" style={{ marginTop: 16 }}>Fusion: weighted reciprocal rank fusion of each method's top 100, weights 0.6 SPECTER2 and 0.4 BM25, m = 60. Each search keeps the top 100 papers for 30 minutes. Scores only order results within one list, so the interface shows rank first.</p>
         </div>
       </section>
 
@@ -188,15 +188,15 @@ export function About() {
           <div className="note-list" style={{ marginTop: 56 }}>
             <Reveal className="note">
               <h3 className="title-3">Milestone 3</h3>
-              <p>Fuse BM25 and SPECTER2 candidates and train a compact reranker on lexical, semantic, shared-reference and co-citation features. Then real "Why this paper?" explanations.</p>
+              <p>Switch the dense encoder to Qwen3-Embedding-0.6B, the best on both benchmarks, if its CPU latency allows. Grow the corpus to all NLP-topic works (v2). Add "Why this paper?" from shared key terms and the closest abstract sentence.</p>
             </Reveal>
             <Reveal className="note" delay={0.08}>
               <h3 className="title-3">Weak supervision</h3>
-              <p>The benchmark treats cited papers as relevant. Being cited is not the same as being judged relevant, and SPECTER2 was trained on citations, so its advantage may be overstated.</p>
+              <p>Cited papers stand in for relevance judgments, and those labels lean towards famous papers. Survey reference lists are the primary, expert-curated benchmark, and long-tail NDCG@10 keeps popularity from looking like quality.</p>
             </Reveal>
             <Reveal className="note" delay={0.16}>
               <h3 className="title-3">Coverage and fairness</h3>
-              <p>The corpus is the most-cited slice of two topics, which favours established work. Raw citation count is never the main ranking signal, and PaperLens does not claim to find every related paper.</p>
+              <p>The v1 corpus is the most-cited slice of two topics, which favours established work. The v2 profile drops that cutoff. Citation count is never a ranking signal, and PaperLens does not claim to find every related paper.</p>
             </Reveal>
           </div>
           <Reveal className="center" delay={0.1}>

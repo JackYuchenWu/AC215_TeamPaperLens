@@ -8,6 +8,7 @@ import latencyCpuDocker from '@repo/experiments/baseline_v1/latency_cpu_docker.j
 import latencyCpuWindows from '@repo/experiments/baseline_v1/latency_cpu_windows.json';
 import latencyCudaWindows from '@repo/experiments/baseline_v1/latency_cuda_windows.json';
 import sampleQueries from '@repo/experiments/baseline_v1/sample_queries.json';
+import contentResults from '@repo/experiments/content_v1/results.json';
 
 export { dataset, bm25Manifest, specterManifest, results };
 
@@ -53,3 +54,32 @@ export interface SampleResult {
   score: number;
 }
 export const samples = sampleQueries as unknown as { query: string; bm25: SampleResult[]; specter2: SampleResult[] }[];
+
+// content_v1: the content-first benchmark run after the MS1 feedback (experiments/content_v1).
+export type Benchmark = 'survey_v1' | 'citation_pred_v1';
+export const BENCHMARK_LABEL: Record<Benchmark, string> = {
+  survey_v1: 'Survey benchmark (primary)',
+  citation_pred_v1: 'Citation benchmark',
+};
+type ContentRow = Record<'ndcg@10' | 'tail_ndcg@10' | 'recall@100' | 'head_share@10', number>;
+type Paired = Record<string, { 'tail_ndcg@10': { diff: number; ci95: [number, number] } }>;
+interface ContentBench {
+  n_queries: number;
+  summary: Record<string, ContentRow>;
+  paired_vs_specter2: Paired;
+  labels: { median_citations: number; head_share: number };
+}
+export const content = {
+  settings: contentResults.settings,
+  benchmarks: contentResults.benchmarks as unknown as Record<Benchmark, ContentBench>,
+};
+export const CONTENT_METHOD_LABEL: Record<string, string> = {
+  bm25: 'BM25',
+  specter2: 'SPECTER2',
+  'bge-large': 'bge-large',
+  'qwen3-0.6b': 'Qwen3-Embedding-0.6B',
+  'hybrid(specter2+bm25)': 'Hybrid SPECTER2 + BM25 (live default)',
+  'hybrid(bge-large+bm25)': 'Hybrid bge-large + BM25',
+  'hybrid(qwen3-0.6b+bm25)': 'Hybrid Qwen3 + BM25',
+  'control: popularity boost': 'Control: popularity boost',
+};
