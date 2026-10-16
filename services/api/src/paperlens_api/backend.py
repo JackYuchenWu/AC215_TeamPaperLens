@@ -10,11 +10,19 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Collection
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 log = logging.getLogger("paperlens_api")
 
 CHECKS = ("dataset", "bm25_index", "specter2_index", "query_encoder", "search_store")
+HYBRID_CANDIDATES = 100  # per-method list length fed into rank fusion
+
+
+class Scored(NamedTuple):
+    """One ranked paper with the component scores that are known for it (None = not computed)."""
+    paper_id: str
+    semantic_similarity: float | None = None   # SPECTER2 cosine
+    keyword_score: float | None = None         # BM25 score
 
 
 class Backend(Protocol):
@@ -24,10 +32,23 @@ class Backend(Protocol):
     def get(self, paper_id: str) -> dict | None: ...
     def find_by_doi(self, doi: str) -> list[str]: ...
     def find_by_title(self, title: str) -> list[str]: ...
-    def related(self, paper_id: str, method: str, k: int, exclude: Collection[str]) -> list[tuple[str, float]]: ...
-    def text_search(self, query: str, method: str, k: int, exclude: Collection[str]) -> list[tuple[str, float]]: ...
+    def related(self, paper_id: str, method: str, k: int, exclude: Collection[str]) -> list[Scored]: ...
+    def text_search(self, query: str, method: str, k: int, exclude: Collection[str]) -> list[Scored]: ...
     def query_truncated(self, query: str, method: str) -> bool: ...
     def index_version(self, method: str) -> str: ...
+
+
+def fuse_scored(lists: dict[str, list[tuple[str, float]]], k: int) -> list[Scored]:
+    """Hybrid ranking: RRF of the SPECTER2 and BM25 lists, keeping each paper's component scores."""
+    from paperlens_retrieval.fusion import HYBRID_WEIGHTS, rrf
+
+    order = rrf([([p for p, _ in lists[m]], w) for m, w in HYBRID_WEIGHTS.items()])
+    sem, kw = dict(lists["specter2"]), dict(lists["bm25"])
+    return [Scored(p, sem.get(p), kw.get(p)) for p, _ in order[:k]]
+
+
+def single_scored(method: str, pairs: list[tuple[str, float]]) -> list[Scored]:
+    return [Scored(p, s, None) if method == "specter2" else Scored(p, None, s) for p, s in pairs]
 
 
 class RetrieverBackend:
@@ -50,15 +71,26 @@ class RetrieverBackend:
     def find_by_title(self, title):
         return self.r.corpus.find_by_title(title)
 
+    def _pairs(self, results):
+        return [(x["paper_id"], x["score"]) for x in results]
+
     def related(self, paper_id, method, k, exclude):
-        return [(x["paper_id"], x["score"]) for x in self.r.search_by_paper(paper_id, method, k, exclude)]
+        if method == "hybrid":
+            n = max(k, HYBRID_CANDIDATES)
+            return fuse_scored({m: self._pairs(self.r.search_by_paper(paper_id, m, n, exclude))
+                                for m in ("specter2", "bm25")}, k)
+        return single_scored(method, self._pairs(self.r.search_by_paper(paper_id, method, k, exclude)))
 
     def text_search(self, query, method, k, exclude):
+        if method == "hybrid":
+            n = max(k, HYBRID_CANDIDATES)
+            return fuse_scored({"specter2": self._pairs(self.r.specter2.search(query, n, set(exclude))),
+                                "bm25": self._pairs(self.r.bm25.search(query, n, set(exclude)))}, k)
         index = self.r.bm25 if method == "bm25" else self.r.specter2
-        return [(x["paper_id"], x["score"]) for x in index.search(query, k, set(exclude))]
+        return single_scored(method, self._pairs(index.search(query, k, set(exclude))))
 
     def query_truncated(self, query, method):
-        return method == "specter2" and self.r.specter2.encoder.is_truncated(query)
+        return method in ("specter2", "hybrid") and self.r.specter2.encoder.is_truncated(query)
 
     def index_version(self, method):
         index = self.r.bm25 if method == "bm25" else self.r.specter2

@@ -53,7 +53,7 @@ export interface SearchResponse {
     next_cursor: string | null;
   };
   meta: {
-    ranking_method: 'bm25' | 'specter2' | null;
+    ranking_method: 'hybrid' | 'bm25' | 'specter2' | null;
     ranking_policy_version: string;
     dataset_version: string;
     index_versions: { bm25: string | null; specter2: string | null };

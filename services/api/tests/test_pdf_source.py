@@ -19,6 +19,11 @@ def test_pdf_source(oa_url, doi, expected):
     assert pdf_source({"oa_url": oa_url, "doi": doi}) == expected
 
 
+def test_explicit_pdf_url_wins():
+    paper = {"pdf_url": "https://example.org/x.pdf", "oa_url": "https://arxiv.org/pdf/1", "doi": "10.18653/v1/n19-1423"}
+    assert pdf_source(paper) == "https://example.org/x.pdf"
+
+
 def test_snippet_is_at_most_300_chars():
     text = "word " * 200
     s = snippet(text)

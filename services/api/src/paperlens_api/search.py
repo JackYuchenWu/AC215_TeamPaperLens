@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .backend import Backend
+from .backend import Backend, Scored
 from .config import ApiSettings
 from .errors import ApiError
 from .store import Hit, StoredSearch, new_search_id
@@ -51,14 +51,12 @@ def run_search(backend: Backend, settings: ApiSettings, query: str, page_size: i
     elif remaining > 0 and seed is not None:
         # related papers: neighbours of the matched paper's own document representation
         ranking_method = method
-        hits += [_scored(pid, score, method, "related", "seed_paper")
-                 for pid, score in backend.related(seed, method, remaining, exact)]
+        hits += [_hit(s, "related", "seed_paper") for s in backend.related(seed, method, remaining, exact)]
     elif remaining > 0 and kind != "doi":
         # free text, an approximate title, or a title shared by several papers
         ranking_method = method
         truncated = backend.query_truncated(q, method)
-        hits += [_scored(pid, score, method, "retrieved", "query_text")
-                 for pid, score in backend.text_search(q, method, remaining, exact)]
+        hits += [_hit(s, "retrieved", "query_text") for s in backend.text_search(q, method, remaining, exact)]
     if not hits and empty_reason is None:
         empty_reason = "no_relevant_papers"
 
@@ -70,7 +68,7 @@ def run_search(backend: Backend, settings: ApiSettings, query: str, page_size: i
         query_info={"kind": kind, "exact_match_ids": exact, "seed_paper_id": seed},
         hits=hits,
         ranking_method=ranking_method,
-        index_versions={m: (backend.index_version(m) if ranking_method == m else None)
+        index_versions={m: (backend.index_version(m) if ranking_method in (m, "hybrid") else None)
                         for m in ("bm25", "specter2")},
         dataset_version=backend.dataset_version,
         query_truncated=truncated,
@@ -78,7 +76,8 @@ def run_search(backend: Backend, settings: ApiSettings, query: str, page_size: i
     )
 
 
-def _scored(pid: str, score: float, method: str, match_type: str, reference: str) -> Hit:
-    if method == "specter2":
-        return Hit(pid, match_type, semantic_similarity=round(score, 4), reference=reference)
-    return Hit(pid, match_type, keyword_score=round(score, 4), reference=reference)
+def _hit(s: Scored, match_type: str, reference: str) -> Hit:
+    """Hybrid hits carry whichever component scores are known (a paper may be in one list only)."""
+    r4 = lambda x: None if x is None else round(x, 4)  # noqa: E731
+    return Hit(s.paper_id, match_type, semantic_similarity=r4(s.semantic_similarity),
+               keyword_score=r4(s.keyword_score), reference=reference)

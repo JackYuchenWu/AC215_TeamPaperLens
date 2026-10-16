@@ -24,7 +24,7 @@ def client():
     from paperlens_api.config import ApiSettings
     from paperlens_api.main import create_app
 
-    app = create_app(ApiSettings(log_to_file=False, device="cpu"),
+    app = create_app(ApiSettings(log_to_file=False, device="cpu", ranking_method="hybrid"),
                      load_backend=lambda state: ServiceState.load_retrieval(state, "cpu"))
     with TestClient(app) as c:
         assert c.get("/health").json()["status"] == "ready"
@@ -38,8 +38,13 @@ def test_doi_search_on_real_corpus(client):
     assert body["pagination"]["result_count"] == 100 and body["pagination"]["limit_reached"] is True
     related = body["results"][1:]
     assert all(r["match_type"] == "related" for r in related)
-    sims = [r["metrics"]["semantic_similarity"] for r in related]
-    assert sims == sorted(sims, reverse=True)
+    assert [r["rank"] for r in body["results"]] == list(range(1, 21))
+    # hybrid (retrieval_policy_v2) fuses ranks, so similarity is not monotone; most top hits are in both lists
+    assert body["meta"]["ranking_method"] == "hybrid"
+    assert all(body["meta"]["index_versions"].values())
+    assert all(r["metrics"]["semantic_similarity"] is not None or r["metrics"]["keyword_score"] is not None
+               for r in related)
+    assert sum(r["metrics"]["semantic_similarity"] is not None for r in related) >= len(related) // 2
 
 
 def test_exact_title_and_text(client):

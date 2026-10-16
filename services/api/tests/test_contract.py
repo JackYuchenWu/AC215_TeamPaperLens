@@ -57,10 +57,11 @@ def test_doi_search_exact_then_related(client, backend):
     assert list(first) == CARD_KEYS
     assert first["match_type"] == "exact" and first["metrics"] is None and first["rank"] == 1
     assert second["match_type"] == "related" and second["rank"] == 2
-    assert second["metrics"] == {"semantic_similarity": 0.9, "keyword_score": None, "reference": "seed_paper"}
-    assert body["meta"]["ranking_method"] == "specter2"
-    assert body["meta"]["index_versions"] == {"bm25": None, "specter2": "specter2_index_v1"}
-    assert body["meta"]["ranking_policy_version"] == "retrieval_policy_v1"
+    # default policy v2 = hybrid: both component scores when the paper was in both lists
+    assert second["metrics"] == {"semantic_similarity": 0.9, "keyword_score": 12.0, "reference": "seed_paper"}
+    assert body["meta"]["ranking_method"] == "hybrid"
+    assert body["meta"]["index_versions"] == {"bm25": "bm25_v1", "specter2": "specter2_index_v1"}
+    assert body["meta"]["ranking_policy_version"] == "retrieval_policy_v2"
     assert body["meta"]["expires_at"].endswith("Z") and body["empty_reason"] is None
     assert backend.calls[0][:3] == ("related", "W1", 99)  # 100 retained in total, exact match included
     assert body["pagination"]["result_count"] == 29 and body["pagination"]["limit_reached"] is False
@@ -117,12 +118,26 @@ def test_no_relevant_papers(client):
     assert body["results"] == [] and body["empty_reason"] == "no_relevant_papers"
 
 
+def test_hybrid_keeps_partial_component_scores(client):
+    results = client.post("/api/v1/searches", json={"query": "free text", "page_size": 3}).json()["results"]
+    assert [r["metrics"]["keyword_score"] for r in results] == [12.0, 11.5, None]   # 3rd: only in SPECTER2 list
+    assert all(r["metrics"]["semantic_similarity"] is not None for r in results)
+
+
+def test_specter2_policy_fills_semantic_only(backend, clock):
+    with make_client(backend, clock, ranking_method="specter2") as c:
+        body = c.post("/api/v1/searches", json={"query": "some free text"}).json()
+    assert body["meta"]["ranking_method"] == "specter2"
+    assert body["meta"]["index_versions"] == {"bm25": None, "specter2": "specter2_index_v1"}
+    assert body["results"][0]["metrics"] == {"semantic_similarity": 0.9, "keyword_score": None, "reference": "query_text"}
+
+
 def test_bm25_policy_fills_keyword_score(backend, clock):
     with make_client(backend, clock, ranking_method="bm25") as c:
         body = search(c, "some free text").json()
     assert body["meta"]["ranking_method"] == "bm25"
     assert body["meta"]["index_versions"] == {"bm25": "bm25_v1", "specter2": None}
-    assert body["results"][0]["metrics"]["keyword_score"] == 0.9
+    assert body["results"][0]["metrics"]["keyword_score"] == 12.0
     assert body["results"][0]["metrics"]["semantic_similarity"] is None
 
 

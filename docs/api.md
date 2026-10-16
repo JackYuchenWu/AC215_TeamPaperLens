@@ -33,12 +33,19 @@ uv run --project services/api --extra cu130 python -m paperlens_api.smoke
 ```bash
 uv run --project services/api --extra cu130 pytest services/api
 ```
+The API installs `services/retrieval` as a regular (non-editable) path dependency, so later changes to the
+retrieval code are not picked up automatically. If you see an error like
+`No module named 'paperlens_retrieval.fusion'`, refresh the installed copy once:
+```bash
+uv run --project services/api --extra cu130 --reinstall-package paperlens-retrieval pytest services/api
+```
+Docker images are built fresh each time and aren't affected.
 
 **Settings** (environment variables, all optional):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PAPERLENS_RANKING_METHOD` | `specter2` | `specter2` or `bm25`; reported as `meta.ranking_method` |
+| `PAPERLENS_RANKING_METHOD` | `hybrid` | `hybrid`, `specter2` or `bm25`; reported as `meta.ranking_method` |
 | `PAPERLENS_DEVICE` | `auto` (`cpu` in Docker) | Where SPECTER2 encodes queries |
 | `PAPERLENS_CORS_ORIGINS` | `*` | Comma-separated allowed origins, e.g. `http://localhost:5173` |
 | `PAPERLENS_SEARCH_TTL_SECONDS` | `1800` | Search expiry (contract: 30 minutes) |
@@ -50,14 +57,16 @@ uv run --project services/api --extra cu130 pytest services/api
 Each request is logged with its `request_id`, path, status and time to stdout and `logs/api_<timestamp>.log`.
 Every response carries an `X-Request-ID` header that matches the body's `request_id`.
 
-## How a search is answered (`retrieval_policy_v1`)
+## How a search is answered (`retrieval_policy_v2`)
+
+Since 15 Oct the default ranking is **hybrid**: reciprocal rank fusion of the SPECTER2 and BM25 top-100 lists (weights 0.6 / 0.4, m = 60), the recipe from Basseri, Protopapas et al. (2026). It is the best method on long-tail NDCG@10 in `experiments/content_v1` without raising the share of famous papers, and uses no citation-count or graph signals. Each card keeps the component scores it has (`semantic_similarity` and/or `keyword_score`). `retrieval_policy_v1` (MS2) was SPECTER2 only; set `PAPERLENS_RANKING_METHOD=specter2` to reproduce it.
 
 | Query | Detected as | Results |
 |---|---|---|
 | `10.48550/arxiv.2312.07559`, `doi:10…`, `https://doi.org/10…` | `doi` | The exact paper first, then up to 99 papers nearest to its stored SPECTER2 embedding (`related`, `reference: seed_paper`). An unknown DOI returns `201` with no results and `doi_not_in_corpus`. |
 | `doi:` or `10.` that isn't a valid DOI | — | `422 invalid_doi` |
 | A title equal to a corpus title (case and punctuation ignored) | `exact_title` | One match: like a DOI. Several matches (5 short titles, e.g. *Neural CRF Parsing*): all exact matches, then text retrieval (`retrieved`, `reference: query_text`), with `seed_paper_id: null`. |
-| Anything else (approximate title, idea, pasted abstract) | `text` | SPECTER2 query encoding: the keyword adapter for under 25 words, the paper adapter otherwise. `meta.query_truncated` is `true` past 512 tokens. |
+| Anything else (approximate title, idea, pasted abstract) | `text` | Hybrid: BM25 on the text, fused with SPECTER2 query encoding (the keyword adapter for under 25 words, the paper adapter otherwise). `meta.query_truncated` is `true` past 512 tokens. |
 
 - At most 100 papers are kept per search (`result_limit`), exact matches included. Ranks continue across batches.
 - `metrics.semantic_similarity` is a cosine. It bunches around 0.80–0.86, so the frontend should show rank order

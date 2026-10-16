@@ -115,11 +115,11 @@ This returns the first of two recommendations:
     "next_cursor": "cursor_example_next"
   },
   "meta": {
-    "ranking_method": "specter2",
-    "ranking_policy_version": "retrieval_policy_v1",
+    "ranking_method": "hybrid",
+    "ranking_policy_version": "retrieval_policy_v2",
     "dataset_version": "openalex_nlp_v1",
     "index_versions": {
-      "bm25": null,
+      "bm25": "bm25_v1",
       "specter2": "specter2_index_v1"
     },
     "elapsed_ms": 82.4,
@@ -152,8 +152,8 @@ Dot notation below identifies nested keys; for example, `pagination.page_size` m
 | `pagination.has_more` | boolean | Whether another batch exists. |
 | `pagination.next_cursor` | string or null | Token to request the next batch; `null` at the end. |
 | `meta` | object | Informational search metadata. |
-| `meta.ranking_method` | string or null | `bm25` or `specter2`; `null` if no candidate retrieval ran. |
-| `meta.ranking_policy_version` | string | Version of the backend's ranking configuration. |
+| `meta.ranking_method` | string or null | `hybrid` (default since `retrieval_policy_v2`), `specter2`, or `bm25`; `null` if no candidate retrieval ran. |
+| `meta.ranking_policy_version` | string | Version of the backend's ranking configuration. `retrieval_policy_v2`: hybrid ranking (rank fusion of SPECTER2 and BM25), no citation-count or graph signals. |
 | `meta.dataset_version` | string | Dataset used for this search. |
 | `meta.index_versions` | object | Index versions used. |
 | `meta.index_versions.bm25` | string or null | Used BM25 index version, or `null`. |
@@ -194,7 +194,7 @@ An unmatched DOI returns `201` with `results: []`, both counts `0`, `has_more: f
 | `download.url` | string or null | Relative API download URL when available. |
 | `download.reason` | string or null | `no_open_access_pdf` when unavailable; otherwise `null`. |
 
-When `metrics` is nonnull, all three child keys are present. Scores are not confidence percentages; display them with their metric names. Follow the server's rank order.
+When `metrics` is nonnull, all three child keys are present. With hybrid ranking a card can have both scores, or only one when the paper came from one method's list. Scores are not confidence percentages; display them with their metric names. Follow the server's rank order: in hybrid ranking it comes from fusing the two methods' ranks, not from either score alone.
 
 **Card display:** rank, title, authors, year, venue, abstract preview, optional metric, and Details / Read paper / Download PDF actions. Show an Exact match badge for `match_type: "exact"`. Read paper prefers `links.open_access`, then `links.publication`. Enable Download PDF only when `download.available` is true.
 
@@ -269,11 +269,11 @@ Uses the **same complete response shape and field definitions as Start a search*
     "next_cursor": null
   },
   "meta": {
-    "ranking_method": "specter2",
-    "ranking_policy_version": "retrieval_policy_v1",
+    "ranking_method": "hybrid",
+    "ranking_policy_version": "retrieval_policy_v2",
     "dataset_version": "openalex_nlp_v1",
     "index_versions": {
-      "bm25": null,
+      "bm25": "bm25_v1",
       "specter2": "specter2_index_v1"
     },
     "elapsed_ms": 1.3,

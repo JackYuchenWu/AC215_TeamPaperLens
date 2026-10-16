@@ -6,6 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from paperlens_api.backend import Scored
 from paperlens_api.config import ApiSettings
 from paperlens_api.main import create_app
 
@@ -49,17 +50,24 @@ class FakeBackend:
         hits = [p for p in PAPERS.values() if norm(p["title"]) == norm(title)]
         return [p["paper_id"] for p in sorted(hits, key=lambda p: -p["cited_by_count"])]
 
-    def _ranked(self, k, exclude):
-        ids = [pid for pid in PAPERS if pid not in exclude]
-        return [(pid, round(0.9 - 0.01 * i, 4)) for i, pid in enumerate(ids[:k])]
+    def _ranked(self, method, k, exclude):
+        ids = [pid for pid in PAPERS if pid not in exclude][:k]
+        cos = lambda i: round(0.9 - 0.01 * i, 4)  # noqa: E731
+        kw = lambda i: round(12.0 - 0.5 * i, 4)   # noqa: E731
+        if method == "specter2":
+            return [Scored(p, cos(i), None) for i, p in enumerate(ids)]
+        if method == "bm25":
+            return [Scored(p, None, kw(i)) for i, p in enumerate(ids)]
+        # hybrid: every third paper came from the SPECTER2 list only, so it has no BM25 score
+        return [Scored(p, cos(i), None if i % 3 == 2 else kw(i)) for i, p in enumerate(ids)]
 
     def related(self, pid, method, k, exclude):
         self.calls.append(("related", pid, k, tuple(sorted(exclude))))
-        return self._ranked(k, {pid, *exclude})
+        return self._ranked(method, k, {pid, *exclude})
 
     def text_search(self, query, method, k, exclude):
         self.calls.append(("text", query, k, tuple(sorted(exclude))))
-        return [] if "zzz" in query else self._ranked(k, set(exclude))
+        return [] if "zzz" in query else self._ranked(method, k, set(exclude))
 
     def query_truncated(self, query, method):
         return len(query) > 2000

@@ -20,8 +20,9 @@ PAPER_COLUMNS = ["paper_id", "title", "abstract", "has_abstract", "text", "year"
                  "authors", "url", "oa_url", "n_in_corpus_references"]
 # Metadata used by the API's details view. Optional so small test corpora don't need them.
 OPTIONAL_COLUMNS = ["doi", "publication_date", "type", "primary_topic", "cited_by_count", "is_oa",
-                    "n_references", "n_in_corpus_citations"]
-_STR_COLUMNS = ("venue", "url", "oa_url", "doi", "publication_date", "type", "primary_topic")
+                    "n_references", "n_in_corpus_citations",
+                    "pdf_url", "doi_aliases", "language"]   # dataset v2 onwards
+_STR_COLUMNS = ("venue", "url", "oa_url", "doi", "publication_date", "type", "primary_topic", "pdf_url", "language")
 _INT_COLUMNS = ("cited_by_count", "n_references", "n_in_corpus_references", "n_in_corpus_citations")
 
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
@@ -77,6 +78,7 @@ class Corpus:
             for col in _INT_COLUMNS:
                 r[col] = None if r[col] is None or pd.isna(r[col]) else int(r[col])
             r["is_oa"] = bool(r["is_oa"]) if r["is_oa"] is not None else r["oa_url"] is not None
+            r["doi_aliases"] = [d for d in r["doi_aliases"]] if r["doi_aliases"] is not None else []
             r["abstract"] = r["abstract"] if isinstance(r["abstract"], str) else ""
         log.info("loaded corpus %s: %d papers", paths.dataset_version, len(papers))
         return cls(
@@ -108,8 +110,9 @@ class Corpus:
         if self._doi_index is None:
             idx: dict[str, list[str]] = {}
             for r in self.records:
-                if r["doi"]:
-                    idx.setdefault(r["doi"].lower(), []).append(r["paper_id"])
+                # a merged duplicate's DOI (e.g. the arXiv version) resolves to the kept paper (v2 onwards)
+                for d in {r["doi"], *r["doi_aliases"]} - {None}:
+                    idx.setdefault(d.lower(), []).append(r["paper_id"])
             self._doi_index = {k: self._by_citations(v) for k, v in idx.items()}
         return list(self._doi_index.get(doi.lower(), []))
 

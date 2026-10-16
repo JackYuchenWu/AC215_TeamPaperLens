@@ -18,7 +18,7 @@ services:
     command: ["all", "--version", "openalex_nlp_v1", "--max-papers", "20000"]
     environment:
       <<: *paperlens-env
-      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}   # optional, free key = 10x daily budget
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}   # free key; required for a fresh pull (cursor paging), not for a finished one
       OPENALEX_MAILTO: ${OPENALEX_MAILTO:-}
     volumes:
       - ./data:/data
@@ -61,7 +61,7 @@ services:
     image: paperlens/api:0.1.0
     environment:
       <<: *paperlens-env
-      PAPERLENS_RANKING_METHOD: ${PAPERLENS_RANKING_METHOD:-specter2}
+      PAPERLENS_RANKING_METHOD: ${PAPERLENS_RANKING_METHOD:-hybrid}
       PAPERLENS_CORS_ORIGINS: ${PAPERLENS_CORS_ORIGINS:-*}
     volumes:
       - ./data:/data:ro

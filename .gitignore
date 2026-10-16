@@ -19,6 +19,7 @@ models/
 # Local caches
 .cache/
 .env
+*.env
 
 # OS / editors
 .DS_Store
@@ -28,3 +29,5 @@ Thumbs.db
 
 logs/
 *.log
+openalex.env
+docs/

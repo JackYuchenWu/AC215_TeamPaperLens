@@ -91,6 +91,10 @@ def normalize_work(w: dict) -> dict:
         "url": f"https://doi.org/{doi}" if doi else (loc.get("landing_page_url") or w.get("id")),
         "openalex_url": w.get("id"),
         "references": [short_id(r) for r in (w.get("referenced_works") or [])],
+        # internal ("_") fields: become columns only for v2 configs (capture_links), so v1 output is unchanged
+        "_language": w.get("language"),
+        "_pdf_url": (w.get("best_oa_location") or {}).get("pdf_url") or loc.get("pdf_url"),
+        "_doi_aliases": [],
     }
 
 
@@ -118,6 +122,11 @@ def _dedup(records: list[dict], key_fn, stats_key: str, stats: Counter, alias: d
         # merge outgoing references so no citation information is lost
         winner["references"] = list(dict.fromkeys(winner["references"] + loser["references"]))
         winner["cited_by_count"] = max(winner["cited_by_count"], loser["cited_by_count"])
+        # keep the merged copy's DOI(s) so a search by either version's DOI finds the kept paper
+        for d in [loser["doi"], *loser["_doi_aliases"]]:
+            if d and d != winner["doi"] and d not in winner["_doi_aliases"]:
+                winner["_doi_aliases"].append(d)
+        winner["_pdf_url"] = winner["_pdf_url"] or loser["_pdf_url"]
         stats[stats_key] += 1
     return list(kept.values()) + passthrough
 
@@ -144,7 +153,12 @@ def preprocess(raw_works: Iterable[dict], cfg: DatasetConfig) -> tuple[pd.DataFr
             stats["dropped_no_title"] += 1
         elif _FRONT_MATTER_RE.match(r["title"]):
             stats["dropped_front_matter"] += 1
+        elif cfg.local_language and r["_language"] != cfg.local_language and not (
+                r["_language"] is None and cfg.keep_missing_language):
+            stats["dropped_other_language"] += 1
         else:
+            if cfg.local_language and r["_language"] is None:
+                stats["kept_missing_language"] += 1
             usable.append(r)
 
     # 3. dedup (id -> DOI -> normalized title), remember merged ids
@@ -179,6 +193,9 @@ def preprocess(raw_works: Iterable[dict], cfg: DatasetConfig) -> tuple[pd.DataFr
         r["n_in_corpus_references"] = sum(c in corpus_ids for c in cited)
         edges.extend((r["paper_id"], c, c in corpus_ids) for c in sorted(cited))
         del r["references"]
+        lang, pdf, aliases = r.pop("_language"), r.pop("_pdf_url"), r.pop("_doi_aliases")
+        if cfg.capture_links:
+            r["language"], r["pdf_url"], r["doi_aliases"] = lang, pdf, aliases
 
     citations = pd.DataFrame(edges, columns=["citing_id", "cited_id", "cited_in_corpus"])
     in_degree = citations.loc[citations.cited_in_corpus, "cited_id"].value_counts()

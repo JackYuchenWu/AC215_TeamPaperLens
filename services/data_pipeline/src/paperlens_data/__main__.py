@@ -7,9 +7,7 @@ import json
 import logging
 import sys
 import time
-from dataclasses import replace
-
-from .config import DatasetConfig, Paths
+from .config import PROFILES, DatasetConfig, Paths, config_for
 from .ingest import ingest, iter_raw_works
 from .preprocess import preprocess
 from .versioning import file_record, git_commit, sha256_file, utc_now
@@ -90,16 +88,20 @@ def run_preprocess(cfg: DatasetConfig, paths: Paths, force: bool = False) -> dic
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="paperlens_data", description=__doc__)
     p.add_argument("command", choices=["ingest", "preprocess", "all"])
-    p.add_argument("--version", default=DatasetConfig.version, help="dataset version id")
-    p.add_argument("--max-papers", type=int, default=DatasetConfig.max_papers)
+    p.add_argument("--version", default=DatasetConfig.version,
+                   help=f"dataset version id; named profiles: {', '.join(PROFILES)}")
+    p.add_argument("--max-papers", type=int, default=None,
+                   help="override the profile's size (v1: 20000; v2: every matching work)")
     p.add_argument("--force", action="store_true",
                    help="re-download / re-process even if complete, verified outputs exist")
     args = p.parse_args(argv)
 
-    cfg = replace(DatasetConfig(), version=args.version, max_papers=args.max_papers)
+    cfg = config_for(args.version, args.max_papers)
     paths = Paths()
     setup_logging(paths, f"data_pipeline_{args.command}")
-    log.info("dataset %s | filter=%s | max_papers=%d", cfg.version, cfg.api_filter, cfg.max_papers)
+    log.info("dataset %s | filter=%s | max_papers=%s | local language=%s (+missing: %s) | links=%s",
+             cfg.version, cfg.api_filter, cfg.max_papers or "all", cfg.local_language, cfg.keep_missing_language,
+             bool(cfg.capture_links))
 
     if args.command in ("ingest", "all"):
         ingest(cfg, paths, force=args.force)

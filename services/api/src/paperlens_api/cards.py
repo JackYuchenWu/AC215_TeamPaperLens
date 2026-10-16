@@ -11,16 +11,19 @@ from .store import Hit, StoredSearch, encode_cursor
 SNIPPET_CHARS = 300
 CARD_AUTHORS = 3
 
-# We did not ingest an explicit PDF URL (add best_oa_location.pdf_url in dataset v2). Until then
-# a PDF source is "known" when the open-access link is a PDF endpoint, or the DOI is an ACL
-# Anthology DOI (10.18653/v1/<id> -> https://aclanthology.org/<id>.pdf). The download endpoint
-# still checks the bytes really are a PDF.
+# Dataset v2 stores an explicit PDF URL (OpenAlex best_oa_location.pdf_url); it is used first.
+# For v1 (and v2 papers without one) a PDF source is "known" when the open-access link is a PDF
+# endpoint, or the DOI is an ACL Anthology DOI (10.18653/v1/<id> -> https://aclanthology.org/<id>.pdf).
+# The download endpoint still checks the bytes really are a PDF.
 _PDF_URL_RE = re.compile(r"\.pdf(?:$|[?#])|/pdf(?:/|$|[?#])|arxiv\.org/pdf/|/download/", re.IGNORECASE)
 _ACL_DOI_RE = re.compile(r"^10\.18653/v1/(.+)$", re.IGNORECASE)
 _OLD_ACL_ID_RE = re.compile(r"^[a-z]\d{2}-\d{4}$", re.IGNORECASE)
 
 
 def pdf_source(paper: dict) -> str | None:
+    explicit = paper.get("pdf_url")
+    if explicit and explicit.startswith(("http://", "https://")):
+        return explicit
     oa = paper.get("oa_url")
     if oa and oa.startswith(("http://", "https://")) and _PDF_URL_RE.search(oa):
         return oa

@@ -1,0 +1,132 @@
+{
+  "experiment": "bias_v1",
+  "run_at": "2026-10-15T17:34:09+00:00",
+  "code_git_commit": "cc0a7df52881c29aa35ab8f5c8da84cb53083183",
+  "versions": {
+    "dataset_version": "openalex_nlp_v1",
+    "num_papers": 19082,
+    "bm25_index": "bm25_v1",
+    "specter2_index": "specter2_index_v1",
+    "specter2_model": "allenai/specter2_base",
+    "specter2_revisions": {
+      "allenai/specter2_base": "3447645e1def9117997203454fa4495937bfbd83",
+      "allenai/specter2": "2081559630a80fc5851d8f798a05ba81e9468089",
+      "allenai/specter2_adhoc_query": "3f4448817028388648a74349ece07af4518ec5bd"
+    },
+    "specter2_device": "cuda"
+  },
+  "eval_set": "citation_pred_v1",
+  "n_queries": 500,
+  "settings": {
+    "depth": 100,
+    "pool": 300,
+    "hybrid_weights": {
+      "specter2": 0.6,
+      "bm25": 0.4
+    },
+    "popularity_weight": 0.4
+  },
+  "quality_ndcg_recall": {
+    "bm25": {
+      "recall@10": 0.082,
+      "recall@100": 0.2381,
+      "ndcg@10": 0.1379,
+      "map@100": 0.0612,
+      "mrr@10": 0.3131
+    },
+    "specter2": {
+      "recall@10": 0.086,
+      "recall@100": 0.285,
+      "ndcg@10": 0.1425,
+      "map@100": 0.0699,
+      "mrr@10": 0.3322
+    },
+    "hybrid": {
+      "recall@10": 0.0966,
+      "recall@100": 0.2965,
+      "ndcg@10": 0.1574,
+      "map@100": 0.0762,
+      "mrr@10": 0.3479
+    },
+    "control: specter2 + popularity boost": {
+      "recall@10": 0.1165,
+      "recall@100": 0.285,
+      "ndcg@10": 0.1951,
+      "map@100": 0.0916,
+      "mrr@10": 0.4271
+    },
+    "time-aware bm25": {
+      "recall@10": 0.1046,
+      "recall@100": 0.284,
+      "ndcg@10": 0.1768,
+      "map@100": 0.0851,
+      "mrr@10": 0.3946
+    },
+    "time-aware specter2": {
+      "recall@10": 0.1194,
+      "recall@100": 0.3465,
+      "ndcg@10": 0.1925,
+      "map@100": 0.1002,
+      "mrr@10": 0.4146
+    },
+    "time-aware hybrid": {
+      "recall@10": 0.1283,
+      "recall@100": 0.3583,
+      "ndcg@10": 0.2068,
+      "map@100": 0.1106,
+      "mrr@10": 0.4354
+    }
+  },
+  "paired_ndcg@10": {
+    "hybrid vs specter2": {
+      "mean_diff": 0.0149,
+      "ci95": [
+        0.0077,
+        0.0227
+      ]
+    },
+    "popularity boost vs specter2": {
+      "mean_diff": 0.0526,
+      "ci95": [
+        0.0426,
+        0.0632
+      ]
+    },
+    "time-aware hybrid vs time-aware specter2": {
+      "mean_diff": 0.0143,
+      "ci95": [
+        0.0062,
+        0.0228
+      ]
+    }
+  },
+  "popularity_and_recency": {
+    "bm25": {
+      "top10_median_citations": 34,
+      "top10_share_in_corpus_top10pct": 0.122,
+      "top10_share_published_after_query": 0.358
+    },
+    "specter2": {
+      "top10_median_citations": 37,
+      "top10_share_in_corpus_top10pct": 0.159,
+      "top10_share_published_after_query": 0.3846
+    },
+    "hybrid": {
+      "top10_median_citations": 36,
+      "top10_share_in_corpus_top10pct": 0.1488,
+      "top10_share_published_after_query": 0.3626
+    },
+    "control: specter2 + popularity boost": {
+      "top10_median_citations": 107,
+      "top10_share_in_corpus_top10pct": 0.4148,
+      "top10_share_published_after_query": 0.3042
+    }
+  },
+  "reference": {
+    "corpus_median_citations": 30,
+    "corpus_top10pct_threshold": 134,
+    "labels_median_citations": 192,
+    "labels_share_in_corpus_top10pct": 0.5874
+  },
+  "seconds": 4.1
+}

@@ -1,5 +1,7 @@
-from paperlens_data.config import DatasetConfig
+from paperlens_data.config import PROFILES, DatasetConfig
 from paperlens_data.preprocess import preprocess, reconstruct_abstract
+
+V2 = PROFILES["openalex_nlp_v2"]
 
 LONG = " ".join(f"w{i}" for i in range(30))
 
@@ -11,18 +13,41 @@ def _inv(text: str) -> dict:
     return inv
 
 
-def _work(wid, title, abstract=LONG, doi=None, refs=(), cites=0, year=2020):
+def _work(wid, title, abstract=LONG, doi=None, refs=(), cites=0, year=2020, language="en", pdf=None):
     return {
         "id": f"https://openalex.org/{wid}",
         "doi": f"https://doi.org/{doi}" if doi else None,
         "title": title,
         "publication_year": year,
+        "language": language,
         "abstract_inverted_index": _inv(abstract) if abstract else None,
         "referenced_works": [f"https://openalex.org/{r}" for r in refs],
         "cited_by_count": cites,
         "authorships": [{"author": {"display_name": "A. Author"}}],
         "primary_location": {"source": {"display_name": "ACL"}},
+        "best_oa_location": {"pdf_url": pdf} if pdf else None,
     }
+
+
+def test_v1_output_has_no_v2_columns():
+    papers, _, _ = preprocess([_work("W1", "A reasonably long title here", language=None)], DatasetConfig())
+    assert not {"language", "pdf_url", "doi_aliases"} & set(papers.columns)
+    assert len(papers) == 1  # v1 filters language in the API query, not locally
+
+
+def test_v2_keeps_english_and_missing_language_and_links():
+    works = [
+        _work("W1", "BERT pre-training of deep bidirectional transformers", doi="10.18653/v1/n19-1423",
+              language=None, cites=30000, pdf="https://aclanthology.org/N19-1423.pdf"),
+        _work("W2", "BERT: Pre-training of Deep Bidirectional Transformers", doi="10.48550/arxiv.1810.04805", cites=100),
+        _work("W3", "Un article en francais sur la traduction", language="fr"),
+    ]
+    papers, _, stats = preprocess(works, V2)
+    assert list(papers.paper_id) == ["W1"]          # W2 merged into W1 by title, W3 dropped (French)
+    row = papers.iloc[0]
+    assert row.language is None and row.pdf_url == "https://aclanthology.org/N19-1423.pdf"
+    assert list(row.doi_aliases) == ["10.48550/arxiv.1810.04805"]
+    assert stats["dropped_other_language"] == 1 and stats["kept_missing_language"] == 1
 
 
 def test_reconstruct_abstract_orders_words_and_strips_prefix():

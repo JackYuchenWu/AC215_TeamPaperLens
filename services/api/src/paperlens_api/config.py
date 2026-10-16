@@ -6,12 +6,17 @@ import os
 from dataclasses import dataclass, field
 
 # Bump when the ranking behaviour below changes; it is reported in every search response.
-#   retrieval_policy_v1:
+#   retrieval_policy_v1 (MS2 until 15 Oct): SPECTER2 only.
+#   retrieval_policy_v2 (content-first, after the MS1 feedback):
 #     - DOI / exact-title queries: exact matches first, then papers related to the matched paper
-#       (seed = its stored SPECTER2 document embedding)
-#     - other text: SPECTER2 query encoding (keyword adapter < 25 words, paper adapter otherwise)
+#     - ranking = hybrid: reciprocal rank fusion of SPECTER2 (weight 0.6) and BM25 (0.4) top-100 lists,
+#       following Basseri, Protopapas et al. (2026). Best on long-tail NDCG@10 in experiments/content_v1
+#       and bias_v1, without raising the share of famous papers. No citation-count or graph signals.
+#     - each result keeps its component scores (cosine and/or BM25) for display
 #     - at most 100 papers retained per search, exact matches included
-RANKING_POLICY_VERSION = "retrieval_policy_v1"
+#   PAPERLENS_RANKING_METHOD=specter2|bm25 still selects a single method (for comparison/debugging).
+RANKING_POLICY_VERSION = "retrieval_policy_v2"
+RANKING_METHODS = ("hybrid", "specter2", "bm25")
 
 
 def _env(name: str, default: str) -> str:
@@ -20,7 +25,7 @@ def _env(name: str, default: str) -> str:
 
 @dataclass(frozen=True)
 class ApiSettings:
-    ranking_method: str = field(default_factory=lambda: _env("PAPERLENS_RANKING_METHOD", "specter2"))
+    ranking_method: str = field(default_factory=lambda: _env("PAPERLENS_RANKING_METHOD", "hybrid"))
     device: str = field(default_factory=lambda: _env("PAPERLENS_DEVICE", "auto"))
     search_ttl_seconds: int = field(default_factory=lambda: int(_env("PAPERLENS_SEARCH_TTL_SECONDS", "1800")))
     store_capacity: int = field(default_factory=lambda: int(_env("PAPERLENS_SEARCH_STORE_CAPACITY", "10000")))
@@ -38,5 +43,5 @@ class ApiSettings:
     max_body_bytes: int = 1_000_000
 
     def __post_init__(self):
-        if self.ranking_method not in ("specter2", "bm25"):
-            raise ValueError(f"PAPERLENS_RANKING_METHOD must be 'specter2' or 'bm25', not {self.ranking_method!r}")
+        if self.ranking_method not in RANKING_METHODS:
+            raise ValueError(f"PAPERLENS_RANKING_METHOD must be one of {RANKING_METHODS}, not {self.ranking_method!r}")

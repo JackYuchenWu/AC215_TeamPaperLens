@@ -1,0 +1,27 @@
+{
+  "index_version": "dense_bge-large_v1",
+  "method": "dense:bge-large",
+  "model": "BAAI/bge-large-en-v1.5",
+  "hf_revision": "d4aa6901d3a41ba39fb536a557fa166f842b0e09",
+  "pooling": "cls",
+  "normalization": "L2",
+  "input_format": "title. abstract (title only if missing)",
+  "query_prefix": "Represent this sentence for searching relevant passages: ",
+  "max_length": 512,
+  "dtype": "float32",
+  "embedding_dim": 1024,
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "vector_index": {
+    "type": "faiss.IndexFlatIP",
+    "faiss_version": "1.15.1",
+    "ntotal": 19082
+  },
+  "dataset_version": "openalex_nlp_v1",
+  "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+  "num_docs": 19082,
+  "encode_seconds": 388.7,
+  "docs_per_second": 49.1,
+  "built_at": "2026-10-16T01:01:28+00:00",
+  "code_git_commit": "584dcfa17928b37fd5368e36d109f3fff2361c03"
+}
