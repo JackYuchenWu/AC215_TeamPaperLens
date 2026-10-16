@@ -1,0 +1,20 @@
+2026-10-15 20:53:59,125 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-15 20:54:02,578 INFO paperlens_retrieval.specter2 | downloading BAAI/bge-large-en-v1.5@d4aa6901 -> models\BAAI--bge-large-en-v1.5\d4aa6901d3a41ba39fb536a557fa166f842b0e09
+2026-10-15 20:54:02,750 WARNING huggingface_hub.file_download | Xet Storage is enabled for this repo, but the 'hf_xet' package is not installed. Falling back to regular HTTP download. For better performance, install the package with: `pip install huggingface_hub[hf_xet]` or `pip install hf_xet`
+2026-10-15 20:54:59,531 INFO paperlens_retrieval.dense | bge-large loaded on cuda (BAAI/bge-large-en-v1.5@d4aa6901, torch.float32)
+2026-10-15 20:56:53,060 INFO paperlens_retrieval.dense | bge-large: encoded 3200/19082
+2026-10-15 20:58:18,215 INFO paperlens_retrieval.dense | bge-large: encoded 6400/19082
+2026-10-15 20:59:26,935 INFO paperlens_retrieval.dense | bge-large: encoded 9600/19082
+2026-10-15 21:00:32,765 INFO paperlens_retrieval.dense | bge-large: encoded 12800/19082
+2026-10-15 21:01:16,588 INFO paperlens_retrieval.dense | bge-large: encoded 16000/19082
+2026-10-15 21:01:28,456 INFO paperlens_retrieval.dense | built dense_bge-large_v1: 19082 x 1024 in 389s
+2026-10-15 21:01:28,534 INFO paperlens_retrieval.specter2 | downloading Qwen/Qwen3-Embedding-0.6B@97b0c614 -> models\Qwen--Qwen3-Embedding-0.6B\97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3
+2026-10-15 21:01:28,706 WARNING huggingface_hub.file_download | Xet Storage is enabled for this repo, but the 'hf_xet' package is not installed. Falling back to regular HTTP download. For better performance, install the package with: `pip install huggingface_hub[hf_xet]` or `pip install hf_xet`
+2026-10-15 21:01:28,803 WARNING huggingface_hub.file_download | Xet Storage is enabled for this repo, but the 'hf_xet' package is not installed. Falling back to regular HTTP download. For better performance, install the package with: `pip install huggingface_hub[hf_xet]` or `pip install hf_xet`
+2026-10-15 21:02:06,063 INFO paperlens_retrieval.dense | qwen3-0.6b loaded on cuda (Qwen/Qwen3-Embedding-0.6B@97b0c614, torch.float16)
+2026-10-15 21:03:20,982 INFO paperlens_retrieval.dense | qwen3-0.6b: encoded 3200/19082
+2026-10-15 21:04:14,775 INFO paperlens_retrieval.dense | qwen3-0.6b: encoded 6400/19082
+2026-10-15 21:04:58,922 INFO paperlens_retrieval.dense | qwen3-0.6b: encoded 9600/19082
+2026-10-15 21:05:35,519 INFO paperlens_retrieval.dense | qwen3-0.6b: encoded 12800/19082
+2026-10-15 21:05:59,059 INFO paperlens_retrieval.dense | qwen3-0.6b: encoded 16000/19082
+2026-10-15 21:06:05,542 INFO paperlens_retrieval.dense | built dense_qwen3-0.6b_v1: 19082 x 1024 in 239s

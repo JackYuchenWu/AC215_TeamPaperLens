@@ -1,0 +1,26 @@
+2026-10-15 21:10:22,254 INFO paperlens_api | starting paperlens-api 0.1.0 (ranking=hybrid, device=auto)
+2026-10-15 21:10:22,795 INFO paperlens_api | req_268d32ad19eb9b46 HEAD / -> 404 (0.3 ms)
+2026-10-15 21:10:22,981 INFO paperlens_api | req_3c379d5ac220620b GET / -> 404 (0.2 ms)
+2026-10-15 21:10:23,043 INFO paperlens_api | req_d604729cded663c2 GET /favicon.ico -> 404 (0.2 ms)
+2026-10-15 21:10:24,095 INFO paperlens_api | req_540c19ffd179eed5 GET /health -> 503 (619.1 ms)
+2026-10-15 21:10:26,386 INFO paperlens_api | req_b62e1d38db147472 GET /health -> 503 (0.5 ms)
+2026-10-15 21:10:28,725 INFO paperlens_api | req_7db1a5a1d27b75f6 GET /health -> 503 (0.4 ms)
+2026-10-15 21:10:31,021 INFO paperlens_api | req_c51bb2b444fc543d GET /health -> 503 (0.5 ms)
+2026-10-15 21:10:32,428 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-15 21:10:33,332 INFO paperlens_api | req_99dfdd42b617dba7 GET /health -> 503 (0.5 ms)
+2026-10-15 21:10:35,647 INFO paperlens_api | req_dc41ea50facb5004 GET /health -> 503 (0.5 ms)
+2026-10-15 21:10:39,517 INFO paperlens_api | req_a967dbb97b55bd23 GET /health -> 503 (0.5 ms)
+2026-10-15 21:10:40,417 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cuda (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-15 21:10:40,867 INFO paperlens_retrieval.specter2 | SPECTER2 warm-up done in 450 ms
+2026-10-15 21:10:41,038 INFO paperlens_api | ready: openalex_nlp_v1, 19082 papers, SPECTER2 on cuda
+2026-10-15 21:10:41,818 INFO paperlens_api | req_6d4521a2886644e4 GET /health -> 200 (0.5 ms)
+2026-10-15 21:10:42,122 INFO paperlens_api | req_4e40b21a70d997d4 search s_6ad17992_b1217a8a46ef kind=text results=100 method=hybrid query='hallucination in large language models'
+2026-10-15 21:10:42,122 INFO paperlens_api | req_4e40b21a70d997d4 POST /api/v1/searches -> 201 (39.6 ms)
+2026-10-15 21:10:57,075 INFO paperlens_api | req_5a5cc2adba058a28 GET /health -> 200 (0.8 ms)
+2026-10-15 21:11:00,681 INFO paperlens_api | req_dff5f39ae1abea86 OPTIONS /api/v1/searches -> 200 (0.1 ms)
+2026-10-15 21:11:00,682 INFO paperlens_api | req_214f7770488b8e29 GET /health -> 200 (0.9 ms)
+2026-10-15 21:11:00,734 INFO paperlens_api | req_cc2d2be59d1df7aa search s_6ad179a4_fda956612d21 kind=text results=100 method=hybrid query='hallucination in large language models'
+2026-10-15 21:11:00,734 INFO paperlens_api | req_cc2d2be59d1df7aa POST /api/v1/searches -> 201 (48.8 ms)
+2026-10-15 21:12:01,049 INFO paperlens_api | req_adc8b78c67de501a GET /health -> 200 (0.7 ms)
+2026-10-15 21:13:01,065 INFO paperlens_api | req_7fb2c024da6ab29c GET /health -> 200 (0.6 ms)
+2026-10-15 21:14:01,397 INFO paperlens_api | req_7cdbcbf2babbc1cf GET /health -> 200 (0.4 ms)

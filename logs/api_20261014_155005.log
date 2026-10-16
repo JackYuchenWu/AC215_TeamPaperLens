@@ -1,0 +1,49 @@
+2026-10-14 15:50:05,724 INFO paperlens_api | starting paperlens-api 0.1.0 (ranking=specter2, device=cpu)
+2026-10-14 15:50:10,251 INFO paperlens_api | req_b76c3dac4038b828 GET /health -> 503 (108.1 ms)
+2026-10-14 15:50:12,258 INFO paperlens_api | req_745bc46534d1cc0c GET /health -> 503 (1.0 ms)
+2026-10-14 15:50:14,286 INFO paperlens_api | req_2a65b670c4e1f3b5 GET /health -> 503 (0.8 ms)
+2026-10-14 15:50:16,315 INFO paperlens_api | req_389ae8f7eb5aab89 GET /health -> 503 (0.5 ms)
+2026-10-14 15:50:18,318 INFO paperlens_api | req_0264f664b2c1ca23 GET /health -> 503 (1.0 ms)
+2026-10-14 15:50:20,348 INFO paperlens_api | req_be903237dd64b29f GET /health -> 503 (0.9 ms)
+2026-10-14 15:50:22,375 INFO paperlens_api | req_1648a6acade0e847 GET /health -> 503 (0.6 ms)
+2026-10-14 15:50:24,383 INFO paperlens_api | req_6fd09a6df53f249a GET /health -> 503 (4.0 ms)
+2026-10-14 15:50:26,478 INFO paperlens_api | req_6308242f00f12be2 GET /health -> 503 (1.2 ms)
+2026-10-14 15:50:28,511 INFO paperlens_api | req_9423d35558ae41b9 GET /health -> 503 (0.9 ms)
+2026-10-14 15:50:30,595 INFO paperlens_api | req_6d70b839a6c1662c GET /health -> 503 (46.4 ms)
+2026-10-14 15:50:30,934 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-14 15:50:32,599 INFO paperlens_api | req_1ae587213549e4ec GET /health -> 503 (0.8 ms)
+2026-10-14 15:50:34,603 INFO paperlens_api | req_1ef871087d9b6269 GET /health -> 503 (0.5 ms)
+2026-10-14 15:50:36,631 INFO paperlens_api | req_1136631f7eef0d99 GET /health -> 503 (1.1 ms)
+2026-10-14 15:50:38,659 INFO paperlens_api | req_6f021f6068db2197 GET /health -> 503 (1.2 ms)
+2026-10-14 15:50:40,713 INFO paperlens_api | req_a3133a6f66e1c0d5 GET /health -> 503 (0.8 ms)
+2026-10-14 15:50:42,742 INFO paperlens_api | req_9ddbd4dbc8703e7c GET /health -> 503 (1.1 ms)
+2026-10-14 15:50:44,745 INFO paperlens_api | req_6a0433982b6e021c GET /health -> 503 (0.9 ms)
+2026-10-14 15:50:46,772 INFO paperlens_api | req_c5ae1d665f73a505 GET /health -> 503 (0.8 ms)
+2026-10-14 15:50:48,776 INFO paperlens_api | req_a7a6ac3f99739284 GET /health -> 503 (0.5 ms)
+2026-10-14 15:50:50,779 INFO paperlens_api | req_07ee3eaa3f33acab GET /health -> 503 (0.5 ms)
+2026-10-14 15:50:52,782 INFO paperlens_api | req_8180bdca5337ece9 GET /health -> 503 (0.7 ms)
+2026-10-14 15:50:54,788 INFO paperlens_api | req_d4303626b10e0da7 GET /health -> 503 (1.7 ms)
+2026-10-14 15:50:56,791 INFO paperlens_api | req_2a9dfd6fe795c535 GET /health -> 503 (0.5 ms)
+2026-10-14 15:50:57,898 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cpu (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-14 15:50:58,194 INFO paperlens_retrieval.specter2 | SPECTER2 warm-up done in 295 ms
+2026-10-14 15:50:58,196 INFO paperlens_api | ready: openalex_nlp_v1, 19082 papers, SPECTER2 on cpu
+2026-10-14 15:50:58,818 INFO paperlens_api | req_263a3e4839ced4ca GET /health -> 200 (0.5 ms)
+2026-10-14 15:50:58,889 INFO paperlens_api | req_872012b2ba23dca1 search s_6acfdd22_a37408b66540 kind=doi results=100 method=specter2 query='10.48550/arxiv.2312.07559'
+2026-10-14 15:50:58,889 INFO paperlens_api | req_872012b2ba23dca1 POST /api/v1/searches -> 201 (46.8 ms)
+2026-10-14 15:50:58,891 INFO paperlens_api | req_8c97013227f4f2b3 GET /api/v1/searches/s_6acfdd22_a37408b66540/results -> 200 (0.8 ms)
+2026-10-14 15:50:59,129 INFO paperlens_api | req_2ca1ffdc2544cdc7 search s_6acfdd22_d65fe124b957 kind=text results=100 method=specter2 query='retrieval augmented generation for scientific literature'
+2026-10-14 15:50:59,130 INFO paperlens_api | req_2ca1ffdc2544cdc7 POST /api/v1/searches -> 201 (237.5 ms)
+2026-10-14 15:50:59,132 INFO paperlens_api | req_3f83e8c4f308d78f GET /api/v1/papers/W4389761608 -> 200 (0.8 ms)
+2026-10-14 15:50:59,341 INFO paperlens_api | req_d0cb7420ea38146f download W4389761608 636723 bytes from https://arxiv.org/pdf/2312.07559
+2026-10-14 15:50:59,342 INFO paperlens_api | req_d0cb7420ea38146f GET /api/v1/papers/W4389761608/download -> 200 (208.3 ms)
+2026-10-14 15:50:59,345 INFO paperlens_api | req_c135c7acd70c0081 POST /api/v1/searches -> 422 (0.3 ms)
+2026-10-14 15:51:12,530 INFO paperlens_api | req_89ddd4d71568e428 search s_6acfdd30_3a2e04ec44ad kind=text results=100 method=specter2 query='hallucination in large language models'
+2026-10-14 15:51:12,555 INFO paperlens_api | req_89ddd4d71568e428 POST /api/v1/searches -> 201 (72.2 ms)
+2026-10-14 15:51:12,588 INFO paperlens_api | req_55fea4566368b130 search s_6acfdd30_3fa5094c7371 kind=text results=100 method=specter2 query='citation recommendation'
+2026-10-14 15:51:12,589 INFO paperlens_api | req_55fea4566368b130 POST /api/v1/searches -> 201 (30.6 ms)
+2026-10-14 15:51:12,617 INFO paperlens_api | req_08db06a8b6112016 search s_6acfdd30_82ec35dae3e5 kind=text results=100 method=specter2 query='low-resource neural machine translation'
+2026-10-14 15:51:12,618 INFO paperlens_api | req_08db06a8b6112016 POST /api/v1/searches -> 201 (28.2 ms)
+2026-10-14 15:51:12,624 INFO paperlens_api | req_1c1e71f36a7bc850 search s_6acfdd30_51213a7454bd kind=exact_title results=100 method=specter2 query='Attention Is All You Need'
+2026-10-14 15:51:12,625 INFO paperlens_api | req_1c1e71f36a7bc850 POST /api/v1/searches -> 201 (5.0 ms)
+2026-10-14 15:51:12,627 INFO paperlens_api | req_f58082361acccc70 search s_6acfdd30_eca36a1b4a14 kind=doi results=0 method=None query='10.18653/v1/n19-1423'
+2026-10-14 15:51:12,629 INFO paperlens_api | req_f58082361acccc70 POST /api/v1/searches -> 201 (2.0 ms)
