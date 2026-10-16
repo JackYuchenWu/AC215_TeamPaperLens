@@ -1,0 +1,11 @@
+# Applies to builds whose context is ./src (data-processor, model-training, api-service).
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/tests
+**/uv.lock.bak
+frontend-app
+mcp-service
+model-deploy
+ml-workflow
+deployment

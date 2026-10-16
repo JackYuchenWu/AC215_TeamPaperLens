@@ -1,34 +1,46 @@
 $ date
-2026-10-16 01:57:31 UTC
+2026-10-16 03:05:08 UTC
 
 $ docker compose ps -a
-SERVICE         IMAGE                           STATE     STATUS                     PORTS
-api             paperlens/api:0.1.0             running   Up 2 minutes (healthy)     0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
-data-pipeline   paperlens/data-pipeline:0.1.0   exited    Exited (0) 2 minutes ago   
-frontend        paperlens/frontend:0.1.0        running   Up 2 minutes               0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
-indexer         paperlens/retrieval:0.1.0       exited    Exited (0) 2 minutes ago   
+SERVICE          IMAGE                            STATE     STATUS                      PORTS
+api-service      paperlens/api-service:0.2.0      running   Up 37 seconds (healthy)     0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+chromadb         chromadb/chroma:1.5.9            running   Up 9 minutes (healthy)      0.0.0.0:8001->8000/tcp, [::]:8001->8000/tcp
+data-collector   paperlens/data-collector:0.2.0   exited    Exited (0) 4 seconds ago    
+data-processor   paperlens/data-processor:0.2.0   exited    Exited (0) 37 seconds ago   
+frontend-app     paperlens/frontend-app:0.2.0     running   Up 26 seconds               0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
 
-$ docker images "paperlens/*"
-REPOSITORY:TAG                  IMAGE ID       SIZE      CREATED
-paperlens/frontend:0.1.0        ae3a6fd37508   72.6MB    3 minutes ago
-paperlens/api:0.1.0             0d98bfd6f900   3.74GB    3 minutes ago
-paperlens/retrieval:0.1.0       4a22f3bab285   3.7GB     3 minutes ago
-paperlens/data-pipeline:0.1.0   c6c4bc7731a9   1.03GB    3 minutes ago
+$ docker images "paperlens/*:0.2.0"
+REPOSITORY:TAG                   IMAGE ID       SIZE
+paperlens/frontend-app:0.2.0     d3dafa3aaa09   72.6MB
+paperlens/data-processor:0.2.0   e2ecc68af59a   3.65GB
+paperlens/api-service:0.2.0      4572e93bdd99   3.66GB
+paperlens/model-training:0.2.0   b56351f13ef2   3.65GB
+paperlens/data-collector:0.2.0   839858bf1481   257MB
 
 $ docker stats --no-stream
-NAME                       CPU %     MEM USAGE / LIMIT
-ac215-project-frontend-1   0.00%     17.82MiB / 15.34GiB
-ac215-project-api-1        5.32%     687.9MiB / 15.34GiB
+NAME                     CPU %     MEM USAGE / LIMIT
+paperlens-chromadb       1.46%     150.3MiB / 15.34GiB
+paperlens-api-service    5.47%     703.7MiB / 15.34GiB
+paperlens-frontend-app   0.00%     18.38MiB / 15.34GiB
 
 $ curl -s localhost:8000/health
-{"request_id":"req_5af2b48701e72572","status":"ready","service":"paperlens-api","checks":{"dataset":"ready","bm25_index":"ready","specter2_index":"ready","query_encoder":"ready","search_store":"ready"},"dataset_version":"openalex_nlp_v1","num_papers":19082}
+{"request_id":"req_9297160f8ddba368","status":"ready","service":"paperlens-api","checks":{"dataset":"ready","bm25_index":"ready","specter2_index":"ready","query_encoder":"ready","search_store":"ready"},"dataset_version":"openalex_nlp_v1","num_papers":19082}
+
+$ curl -s localhost:8001/api/v2/heartbeat
+{"nanosecond heartbeat":1792119911538416962}
+
+$ docker compose logs data-processor | tail -4
+paperlens-data-processor  | 2026-10-16 03:04:49,351 INFO paperlens_processor | bm25 index at /artifacts/bm25_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
+paperlens-data-processor  | 2026-10-16 03:04:49,353 INFO paperlens_processor | specter2 index at /artifacts/specter2_index_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
+paperlens-data-processor  | 2026-10-16 03:04:49,941 INFO paperlens_retrieval.vector_store | ChromaDB collection specter2_index_v1__openalex_nlp_v1 is up to date (19082 vectors) -- skipping
+paperlens-data-processor  | 2026-10-16 03:04:49,941 INFO paperlens_processor | ChromaDB: {'collection': 'specter2_index_v1__openalex_nlp_v1', 'skipped': True, 'index_version': 'specter2_index_v1', 'da
 
 $ curl -s -o /dev/null -w '%{http_code}' localhost:3000/
 200
 
-$ docker compose exec -T api python -m paperlens_api.smoke
+$ docker compose exec api-service python -m paperlens_api.smoke
 health: ready dataset=openalex_nlp_v1 papers=19082
-search DOI 10.48550/arxiv.2312.07559: HTTP 201 in 14 ms (server 12.3 ms)
+search DOI 10.48550/arxiv.2312.07559: HTTP 201 in 16 ms (server 13.7 ms)
   ok   POST /api/v1/searches returns 201
   ok   DOI resolves to a seed paper
   ok   first card is the exact match
@@ -38,7 +50,7 @@ search DOI 10.48550/arxiv.2312.07559: HTTP 201 in 14 ms (server 12.3 ms)
       4. [related] CLAPnq : Cohesive Long-form Answers from Passages in Natural Questions for RAG s
       5. [related] Exploring RAG Solutions to Reduce Hallucinations in LLMs
   ok   load more continues at rank 6
-search text 'retrieval augmented generation for scientific literature': kind=text method=hybrid server 78.1 ms
+search text 'retrieval augmented generation for scientific literature': kind=text method=hybrid server 49.4 ms
       1. (0.827) Synthesizing scientific literature with retrieval-augmented language models
       2. (0.8264) PaperQA: Retrieval-Augmented Generative Agent for Scientific Research
       3. (0.8102) A reliable knowledge processing framework for combustion science using foundatio

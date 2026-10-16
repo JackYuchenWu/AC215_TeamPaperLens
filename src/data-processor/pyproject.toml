@@ -1,0 +1,55 @@
+[project]
+name = "paperlens-data-processor"
+version = "0.2.0"
+description = "PaperLens data processor: cleaning, BM25 index, SPECTER2 vectors in ChromaDB, and the shared retrieval library."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "paperlens-data",           # data-collector: dataset config + raw page reader
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "numpy>=1.26",
+    "bm25s>=0.2.13",
+    "PyStemmer>=2.2",
+    "chromadb-client==1.5.9",   # HTTP client; must match the chromadb/chroma server image in docker-compose.yml
+    "adapters>=1.2",            # AdapterHub; pins a compatible transformers version
+    "huggingface-hub>=0.30",
+    "torch>=2.6",
+]
+
+[project.optional-dependencies]
+# Pick exactly one: `uv sync --extra cpu` (Docker, laptops) or `uv sync --extra cu130` (NVIDIA GPU).
+cpu = ["torch>=2.6"]
+cu130 = ["torch>=2.6"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cu130" }]]
+
+[tool.uv.sources]
+paperlens-data = { path = "../data-collector" }
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paperlens_processor", "src/paperlens_retrieval"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
