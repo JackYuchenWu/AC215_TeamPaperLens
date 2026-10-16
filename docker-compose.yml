@@ -1,12 +1,13 @@
 # PaperLens MS2 pipeline.
 #   docker compose up --build      -> data-pipeline -> indexer -> api (http://localhost:8000, docs at /docs)
+#                                     -> frontend (http://localhost:3000)
 #   docker compose run --rm evaluate                              (BM25 vs SPECTER2 experiment)
 #   docker compose exec api python -m paperlens_api.smoke         (end-to-end API check)
 #
 # Host folders are bind-mounted so data, indexes, models, logs and experiment
 # outputs persist between runs and are visible in the repo. data-pipeline and
 # indexer are idempotent (a finished pull and up-to-date indexes are reused) and
-# exit; the api keeps running until Ctrl+C / `docker compose down`.
+# exit; the api and frontend keep running until Ctrl+C / `docker compose down`.
 
 x-paperlens-env: &paperlens-env
   PAPERLENS_DATASET_VERSION: openalex_nlp_v1
@@ -80,6 +81,15 @@ services:
       retries: 3
       start_period: 120s
 
-  # frontend:  (Person 5) call the API at http://localhost:8000 from the browser, or http://api:8000
-  #   from another container. Start it after the API is ready:
-  #   depends_on: { api: { condition: service_healthy } }
+  frontend:
+    build:
+      context: .                         # pages import committed results at build time; see .dockerignore
+      dockerfile: services/frontend/Dockerfile
+      args:
+        VITE_API_BASE: ${PAPERLENS_API_BASE:-http://localhost:8000}   # the browser calls the API directly
+    image: paperlens/frontend:0.1.0
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy

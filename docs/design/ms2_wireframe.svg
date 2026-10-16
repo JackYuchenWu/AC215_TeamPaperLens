@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>PaperLens MS2 wireframe: search results with the paper details sheet</title>
+  <rect width="1200" height="760" fill="#ffffff"/>
+
+  <!-- ===== Screen 1: results ===== -->
+  <text x="40" y="34" font-size="15" font-weight="bold" fill="#111">1 · Search results  (/search?q=…)</text>
+  <rect x="40" y="48" width="700" height="690" rx="10" fill="#fafafa" stroke="#999"/>
+
+  <!-- nav -->
+  <rect x="40" y="48" width="700" height="44" rx="10" fill="#f0f0f0" stroke="#999"/>
+  <rect x="58" y="62" width="16" height="16" rx="3" fill="#bbb"/>
+  <text x="82" y="75" font-weight="bold" fill="#333">PaperLens</text>
+  <text x="470" y="75" fill="#555">Search   About   Evaluation</text>
+  <rect x="628" y="61" width="98" height="20" rx="10" fill="#e3e3e3" stroke="#aaa"/>
+  <circle cx="640" cy="71" r="4" fill="#777"/>
+  <text x="649" y="75" font-size="11" fill="#444">19,082 papers</text>
+
+  <!-- search box -->
+  <rect x="120" y="108" width="540" height="42" rx="21" fill="#fff" stroke="#777"/>
+  <circle cx="145" cy="129" r="7" fill="none" stroke="#777" stroke-width="2"/>
+  <text x="162" y="134" fill="#444">hallucination in large language models</text>
+  <circle cx="636" cy="129" r="14" fill="#888"/>
+  <text x="631" y="134" fill="#fff" font-weight="bold">↑</text>
+  <text x="120" y="168" font-size="11" fill="#666">One box: DOI, exact title or free text. The query type is detected, no modes to pick.</text>
+
+  <!-- card 1 -->
+  <rect x="60" y="184" width="660" height="210" rx="10" fill="#fff" stroke="#888"/>
+  <text x="74" y="222" font-size="22" fill="#999">#1</text>
+  <rect x="122" y="198" width="86" height="18" rx="9" fill="#e6e6e6" stroke="#aaa"/>
+  <text x="131" y="211" font-size="10" fill="#444">OPEN ACCESS</text>
+  <text x="122" y="238" font-size="15" font-weight="bold" fill="#222">HaluEval: A Large-Scale Hallucination Evaluation Benchmark…</text>
+  <text x="122" y="257" font-size="12" fill="#666">Junyi Li, Xiaoxue Cheng, … et al. · 2023 · EMNLP</text>
+  <rect x="122" y="268" width="580" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="122" y="282" width="560" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="122" y="296" width="400" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="122" y="318" width="72" height="26" rx="13" fill="#888"/>
+  <text x="138" y="335" font-size="11" fill="#fff">Details</text>
+  <rect x="202" y="318" width="92" height="26" rx="13" fill="#fff" stroke="#888"/>
+  <text x="217" y="335" font-size="11" fill="#333">Read paper</text>
+  <rect x="302" y="318" width="104" height="26" rx="13" fill="#fff" stroke="#888"/>
+  <text x="314" y="335" font-size="11" fill="#333">Download PDF</text>
+  <text x="456" y="335" font-size="11" fill="#555">Semantic similarity 0.852 · Keyword score 5.14</text>
+  <text x="122" y="370" font-size="12" fill="#555">▸ Why this paper?</text>
+  <rect x="236" y="358" width="70" height="18" rx="9" fill="#f3f3f3" stroke="#bbb"/>
+  <text x="243" y="371" font-size="10" fill="#555">semantic</text>
+  <rect x="312" y="358" width="96" height="18" rx="9" fill="#f3f3f3" stroke="#bbb"/>
+  <text x="319" y="371" font-size="10" fill="#555">shared key terms</text>
+  <rect x="414" y="358" width="138" height="18" rx="9" fill="#f3f3f3" stroke="#bbb"/>
+  <text x="421" y="371" font-size="10" fill="#555">closest abstract sentence</text>
+  <text x="562" y="371" font-size="10" fill="#888">(MS3)</text>
+
+  <!-- card 2 (collapsed) -->
+  <rect x="60" y="406" width="660" height="120" rx="10" fill="#fff" stroke="#888"/>
+  <text x="74" y="444" font-size="22" fill="#999">#2</text>
+  <text x="122" y="438" font-size="15" font-weight="bold" fill="#222">A Survey on Hallucination in Large Language Models…</text>
+  <text x="122" y="457" font-size="12" fill="#666">Lei Huang, Weijiang Yu, … et al. · 2024 · ACM TOIS</text>
+  <rect x="122" y="468" width="580" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="122" y="482" width="500" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="122" y="498" width="72" height="20" rx="10" fill="#888"/>
+  <rect x="202" y="498" width="92" height="20" rx="10" fill="#fff" stroke="#888"/>
+  <rect x="302" y="498" width="104" height="20" rx="10" fill="#f2f2f2" stroke="#ccc"/>
+  <text x="318" y="512" font-size="10" fill="#aaa">No PDF</text>
+
+  <!-- card 3 ghost + pagination -->
+  <rect x="60" y="538" width="660" height="80" rx="10" fill="#fff" stroke="#bbb" stroke-dasharray="5 4"/>
+  <text x="74" y="574" font-size="22" fill="#bbb">#3</text>
+  <rect x="122" y="560" width="420" height="10" rx="5" fill="#eee"/>
+  <rect x="122" y="580" width="300" height="8" rx="4" fill="#f2f2f2"/>
+  <rect x="300" y="636" width="180" height="32" rx="16" fill="#fff" stroke="#888"/>
+  <text x="352" y="657" fill="#333">Load more</text>
+  <text x="168" y="690" font-size="11" fill="#666">20 per page, infinite scroll, up to 100 results kept for 30 minutes (cursor pages).</text>
+  <text x="168" y="708" font-size="11" fill="#666">Empty states: “DOI not in corpus”, “no relevant papers”. API not ready: “Preparing…”.</text>
+
+  <!-- ===== Screen 2: details sheet ===== -->
+  <text x="780" y="34" font-size="15" font-weight="bold" fill="#111">2 · Details sheet  (?paper=W…)</text>
+  <rect x="780" y="48" width="380" height="690" rx="10" fill="#fafafa" stroke="#999"/>
+  <rect x="780" y="48" width="380" height="690" rx="10" fill="#000" fill-opacity="0.04"/>
+  <rect x="800" y="70" width="340" height="648" rx="14" fill="#fff" stroke="#777"/>
+  <text x="1112" y="96" font-size="16" fill="#777">✕</text>
+  <text x="820" y="104" font-size="15" font-weight="bold" fill="#222">HaluEval: A Large-Scale</text>
+  <text x="820" y="122" font-size="15" font-weight="bold" fill="#222">Hallucination Evaluation…</text>
+  <text x="820" y="144" font-size="12" fill="#666">Li, Cheng, Zhao, Nie, Wen · 2023</text>
+  <text x="820" y="162" font-size="12" fill="#666">EMNLP · conference paper · DOI</text>
+  <text x="820" y="196" font-size="12" font-weight="bold" fill="#333">Abstract</text>
+  <rect x="820" y="206" width="300" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="820" y="220" width="300" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="820" y="234" width="300" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="820" y="248" width="300" height="8" rx="4" fill="#e4e4e4"/>
+  <rect x="820" y="262" width="210" height="8" rx="4" fill="#e4e4e4"/>
+  <text x="820" y="300" font-size="12" font-weight="bold" fill="#333">Context (not used for ranking)</text>
+  <rect x="820" y="310" width="145" height="52" rx="8" fill="#f5f5f5" stroke="#ccc"/>
+  <text x="832" y="332" font-size="16" font-weight="bold" fill="#333">612</text>
+  <text x="832" y="351" font-size="10" fill="#666">global citations</text>
+  <rect x="975" y="310" width="145" height="52" rx="8" fill="#f5f5f5" stroke="#ccc"/>
+  <text x="987" y="332" font-size="16" font-weight="bold" fill="#333">41</text>
+  <text x="987" y="351" font-size="10" fill="#666">references</text>
+  <text x="820" y="396" font-size="12" font-weight="bold" fill="#333">Topic</text>
+  <text x="820" y="414" font-size="12" fill="#666">Topic Modeling (OpenAlex)</text>
+  <rect x="820" y="440" width="140" height="30" rx="15" fill="#888"/>
+  <text x="846" y="459" font-size="12" fill="#fff">Download PDF</text>
+  <rect x="970" y="440" width="120" height="30" rx="15" fill="#fff" stroke="#888"/>
+  <text x="996" y="459" font-size="12" fill="#333">Read paper</text>
+  <text x="820" y="500" font-size="11" fill="#666">Opens over the results: the list and its</text>
+  <text x="820" y="516" font-size="11" fill="#666">scroll position are kept. Deep-linkable.</text>
+
+  <!-- ===== changes vs MS1 ===== -->
+  <rect x="800" y="548" width="340" height="170" rx="10" fill="#fff" stroke="#333" stroke-dasharray="4 3"/>
+  <text x="814" y="570" font-size="12" font-weight="bold" fill="#111">Changed since the MS1 mock-up</text>
+  <text x="814" y="592" font-size="11" fill="#333">• Rank shown first; scores named, never as %</text>
+  <text x="814" y="610" font-size="11" fill="#333">• Two scores: hybrid = semantic + keyword</text>
+  <text x="814" y="628" font-size="11" fill="#333">• “Why this paper?” uses text evidence only;</text>
+  <text x="826" y="644" font-size="11" fill="#333">shared references / co-citation removed</text>
+  <text x="814" y="662" font-size="11" fill="#333">• Details sheet, PDF download, open-access badge</text>
+  <text x="814" y="680" font-size="11" fill="#333">• Citation counts shown as context only</text>
+  <text x="814" y="698" font-size="11" fill="#333">• About + Evaluation pages explain the method</text>
+</svg>

@@ -13,13 +13,15 @@ export function authorLine(authors: string[], total: number): string {
 export const readUrl = (links: { publication: string | null; open_access: string | null }) =>
   links.open_access ?? links.publication;
 
-export function metricLabel(card: PaperCard): { name: string; value: string; ref: string } | null {
+/** Every score the card has: hybrid results carry both, single-method results one. */
+export function metricLabels(card: PaperCard): { name: string; value: string; ref: string }[] {
   const m = card.metrics;
-  if (!m) return null;
+  if (!m) return [];
   const ref = m.reference === 'seed_paper' ? 'vs. seed paper' : 'vs. your query';
-  if (m.semantic_similarity !== null) return { name: 'Semantic similarity', value: m.semantic_similarity.toFixed(3), ref };
-  if (m.keyword_score !== null) return { name: 'Keyword score', value: m.keyword_score.toFixed(2), ref };
-  return null;
+  const out = [];
+  if (m.semantic_similarity !== null) out.push({ name: 'Semantic similarity', value: m.semantic_similarity.toFixed(3), ref });
+  if (m.keyword_score !== null) out.push({ name: 'Keyword score', value: m.keyword_score.toFixed(2), ref });
+  return out;
 }
 
 export const pdfName = (title: string) =>

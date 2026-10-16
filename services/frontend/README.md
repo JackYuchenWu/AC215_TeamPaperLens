@@ -18,6 +18,12 @@ npm run dev          # real API at http://localhost:8000 (start it with `docker 
 
 Open http://localhost:5173.
 
+**In Docker** (part of the one-command pipeline): `docker compose up --build` from the repo root serves the
+built site with nginx on http://localhost:3000 once the API is healthy. The image is built from
+[`Dockerfile`](Dockerfile) with the repo root as context, because the About and Evaluation pages import
+committed results. The browser calls the API at `VITE_API_BASE`, a build arg set from `PAPERLENS_API_BASE`
+(default `http://localhost:8000`).
+
 | Script | What it does |
 |---|---|
 | `npm run dev` | Dev server against the real API (`VITE_API_BASE`, default `http://localhost:8000`) |
@@ -54,6 +60,7 @@ root), so they update when the experiments are re-run:
 - `experiments/baseline_v1/results.json`: metrics with 95% CIs and complementarity
 - `experiments/baseline_v1/latency_*.json`: p50 / p95 latency
 - `experiments/baseline_v1/sample_queries.json`: side-by-side comparison and mock data
+- `experiments/content_v1/results.json`: the post-feedback benchmark (long-tail NDCG, head share, paired CIs)
 
 ## Mock mode
 
