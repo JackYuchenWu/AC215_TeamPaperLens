@@ -222,6 +222,46 @@ held fixed is the committed query file.
 
 ---
 
+## Test C: the API in Docker (main repo)
+
+This verifies that the `api` container serves the contract in `docs/api_contract.md` on top of the same indexes.
+**Not yet run under Docker.** The install steps were checked locally with the same layout and flags.
+
+**C1. Build the API image.** The build context is `services/`, because the API depends on `../retrieval`.
+```bash
+docker compose build api
+```
+```bash
+docker images "paperlens/*"
+```
+Record the size of `paperlens/api:0.1.0`. It should be close to the retrieval image (CPU torch).
+
+**C2. Start the pipeline and the API.** This runs in the foreground; use `-d` to detach.
+```bash
+docker compose up --build
+```
+Expected, after `data-pipeline` and `indexer` log "skipping" and exit 0:
+```
+api-1  | ... starting paperlens-api 0.1.0 (ranking=specter2, device=cpu)
+api-1  | ... ready: openalex_nlp_v1, 19082 papers, SPECTER2 on cpu
+```
+`docker compose ps` should show the api as `healthy` once it has loaded.
+
+**C3. End-to-end check, from a second terminal:**
+```bash
+docker compose exec api python -m paperlens_api.smoke
+```
+Every line should start with `ok`, ending in `PASS`. The same check passed against a local server on
+2026-10-14: DOI search 46 ms, text search 28–71 ms, and a real 637 KB arXiv PDF download.
+
+**C4. Look at it in a browser.** Open http://localhost:8000/docs, then try `POST /api/v1/searches` with
+`{"query": "10.48550/arxiv.2312.07559"}`.
+
+**C5. Evidence for MS2:** a screenshot of `docker compose ps` with the api `healthy`, the smoke output, and
+`logs/api_*.log`.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
@@ -237,6 +277,9 @@ held fixed is the committed query file.
 | `evaluate` tries to download models although `models/` exists | The `models/` folder in this directory doesn't contain the pinned commits. It will download them (~430 MB); this is normal in a cold run. |
 | Very slow file access | Windows → Linux bind mounts are slow, but our files are small. For speed, put the repo inside the WSL filesystem (`\\wsl$\Ubuntu\home\...`). |
 | Linux/macOS hosts: output files are owned by `root` | `sudo chown -R $USER data artifacts models logs experiments` |
+| `api` stays `starting` / `/health` returns 503 | Models are still loading; wait for the `ready:` log line. If a check shows `failed`, the log above it has the cause (usually missing `data/` or `artifacts/`). |
+| `port is already allocated` for 8000 | Another server is running on 8000. Stop it, or change the mapping to `"8080:8000"`. |
+| Browser shows a CORS error | Set `PAPERLENS_CORS_ORIGINS=http://localhost:<frontend port>` in `.env` (the default `*` allows all origins). |
 
 ## Cleanup
 ```bash

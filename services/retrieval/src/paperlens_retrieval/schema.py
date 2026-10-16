@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal, TypedDict
 
-Method = Literal["bm25", "specter2"]
+Method = Literal["bm25", "specter2", "hybrid"]
 
 ABSTRACT_SNIPPET_CHARS = 300
 

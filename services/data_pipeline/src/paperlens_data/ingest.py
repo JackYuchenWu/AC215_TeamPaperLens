@@ -7,6 +7,8 @@ resumes where it stopped. A finished pull is never re-downloaded unless --force.
 
 Cost: one list request (up to 100 works) costs $0.0001 of OpenAlex budget.
 Keyless budget is $0.10/day; a free API key (OPENALEX_API_KEY) gives 10x.
+Since October 2026 cursor paging past the first page needs that key (HTTP 401 without it),
+so any pull larger than 100 works requires OPENALEX_API_KEY.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from pathlib import Path
 
 import requests
 
-from .config import OPENALEX_API, SELECT_FIELDS, DatasetConfig, Paths
+from .config import OPENALEX_API, DatasetConfig, Paths
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +36,7 @@ def _params(cfg: DatasetConfig, cursor: str) -> dict:
     params = {
         "filter": cfg.api_filter,
         "sort": cfg.sort,
-        "select": SELECT_FIELDS,
+        "select": cfg.select,
         "per-page": cfg.per_page,
         "cursor": cursor,
     }
@@ -57,6 +59,15 @@ def _get(session: requests.Session, params: dict) -> requests.Response:
             continue
         if resp.status_code == 200:
             return resp
+        if resp.status_code == 401:
+            # Since mid-October 2026 OpenAlex requires a (free) API key to page past the first page
+            # with a cursor. Without one only the first 100 works can be pulled.
+            raise RuntimeError(
+                "OpenAlex refused the request (401): an API key is required for cursor paging. "
+                "Create a free key at https://openalex.org/settings/api and set OPENALEX_API_KEY "
+                "(for Docker: a line OPENALEX_API_KEY=... in the repo's .env file). Re-running resumes "
+                f"from the last saved page. Server message: {resp.text[:200]}"
+            )
         if resp.status_code == 429 and resp.headers.get("X-RateLimit-Remaining-USD") == "0":
             raise RuntimeError(
                 "OpenAlex daily budget exhausted. Set OPENALEX_API_KEY (free key = 10x budget) "
@@ -106,7 +117,8 @@ def ingest(cfg: DatasetConfig, paths: Paths, force: bool = False) -> dict:
             )
     pages_dir.mkdir(parents=True, exist_ok=True)
 
-    target_pages = math.ceil(cfg.max_papers / cfg.per_page)
+    # None = every matching work; the page count is then known from the first response
+    target_pages = math.ceil(cfg.max_papers / cfg.per_page) if cfg.max_papers else None
     pages = _existing_pages(pages_dir)
     n_works, cursor = 0, "*"
     for p in pages:
@@ -122,7 +134,8 @@ def ingest(cfg: DatasetConfig, paths: Paths, force: bool = False) -> dict:
     cost_usd, total_available = 0.0, None
     page_no = len(pages)
 
-    while page_no < target_pages and cursor:
+    first_response = True
+    while (target_pages is None or page_no < target_pages) and cursor:
         params = _params(cfg, cursor)
         resp = _get(session, params)
         body = resp.json()
@@ -130,14 +143,17 @@ def ingest(cfg: DatasetConfig, paths: Paths, force: bool = False) -> dict:
         total_available = meta.get("count", total_available)
         cost_usd += float(meta.get("cost_usd") or resp.headers.get("X-RateLimit-Cost-USD") or 0)
 
-        if page_no == 0:
-            needed = min(target_pages, math.ceil(total_available / cfg.per_page))
+        if first_response:
+            first_response = False
+            want = min(cfg.max_papers or total_available, total_available)
+            if target_pages is None:
+                target_pages = math.ceil(want / cfg.per_page)
+            needed = target_pages - page_no
             remaining = resp.headers.get("X-RateLimit-Remaining-USD")
-            log.info("filter matches %d works; pulling %d -> ~%d requests (~$%.4f). Budget left today: $%s",
-                     total_available, min(cfg.max_papers, total_available), needed,
-                     needed * float(meta.get("cost_usd") or 0.0001), remaining)
+            log.info("filter matches %d works; pulling %d -> ~%d more requests (~$%.4f). Budget left today: $%s",
+                     total_available, want, needed, needed * float(meta.get("cost_usd") or 0.0001), remaining)
 
-        results = body["results"][: cfg.max_papers - n_works]
+        results = body["results"][: cfg.max_papers - n_works] if cfg.max_papers else body["results"]
         page_no += 1
         with gzip.open(_page_path(pages_dir, page_no), "wt", encoding="utf-8") as f:
             json.dump({"cursor": cursor, "next_cursor": meta.get("next_cursor"), "results": results}, f)

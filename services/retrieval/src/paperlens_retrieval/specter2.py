@@ -52,17 +52,19 @@ def resolve_device(device: str = "auto") -> str:
     return device
 
 
-def fetch_model(repo: str, model_dir: Path, revision: str | None = None) -> tuple[Path, str]:
+def fetch_model(repo: str, model_dir: Path, revision: str | None = None,
+                allow_patterns: list[str] | None = None) -> tuple[Path, str]:
     """Download `repo` at an exact commit into model_dir/<org--name>/<sha>/ (plain files, no
     symlinks, so it works on Windows and in Docker volumes). Already-downloaded commits are
-    used offline. Returns (local_path, commit_sha)."""
+    used offline. `allow_patterns` limits the download (e.g. skip ONNX copies of the weights).
+    Returns (local_path, commit_sha)."""
     if revision and (model_dir / repo.replace("/", "--") / revision / ".complete").exists():
         return model_dir / repo.replace("/", "--") / revision, revision
     sha = HfApi().model_info(repo, revision=revision).sha
     local = model_dir / repo.replace("/", "--") / sha
     if not (local / ".complete").exists():
         log.info("downloading %s@%s -> %s", repo, sha[:8], local)
-        snapshot_download(repo, revision=sha, local_dir=local)
+        snapshot_download(repo, revision=sha, local_dir=local, allow_patterns=allow_patterns)
         (local / ".complete").touch()
     return local, sha
 
@@ -128,6 +130,13 @@ class Specter2Encoder:
             mode = "adhoc" if len(query.split()) < ADHOC_QUERY_MAX_WORDS else "paper"
         adapter = "adhoc_query" if mode == "adhoc" else "proximity"
         return self.encode([query], adapter)
+
+    def is_truncated(self, text: str) -> bool:
+        """True if encoding `text` drops tokens beyond SPECTER2_MAX_LENGTH."""
+        # at most one token per character, plus [CLS] and [SEP]
+        if len(text) + 2 <= SPECTER2_MAX_LENGTH:
+            return False
+        return len(self.tokenizer(text, truncation=False)["input_ids"]) > SPECTER2_MAX_LENGTH
 
 
 def build_specter2(corpus: Corpus, out_dir: Path, device: str = "auto",

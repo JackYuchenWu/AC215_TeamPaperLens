@@ -1,6 +1,7 @@
-"""PaperLens retrieval core: BM25 + SPECTER2 search over the OpenAlex NLP corpus."""
+"""PaperLens retrieval core: BM25, SPECTER2 and hybrid (rank-fused) search over the OpenAlex NLP corpus."""
 
-from .retriever import PaperLensRetriever, get_paper, load, search_bm25, search_specter2, versions
+from .retriever import (PaperLensRetriever, get_paper, load, search_bm25, search_hybrid, search_specter2,
+                        versions)
 from .schema import RESULT_FIELDS, SearchResult
 
 __all__ = [
@@ -10,6 +11,7 @@ __all__ = [
     "get_paper",
     "load",
     "search_bm25",
+    "search_hybrid",
     "search_specter2",
     "versions",
 ]

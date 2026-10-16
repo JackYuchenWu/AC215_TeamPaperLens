@@ -108,6 +108,53 @@ def build_eval_set(paths: Paths, papers: pd.DataFrame) -> dict:
     return es
 
 
+# ---------------------------------------------------------------- expert-curated eval set (surveys)
+SURVEY_SET_VERSION = "survey_v1"
+SURVEY_MIN_IN_CORPUS_REFS = 10
+SURVEY_MIN_REFS = 40
+# Survey / review papers by title. "a ... review", "review of/on", ": review" are surveys; product or
+# peer "reviews" (sentiment analysis data) and review-generation papers are not.
+SURVEY_TITLE_RE = (r"\b(?:survey|overview|tutorial|systematic (?:literature )?review|literature review"
+                   r"|(?:a|an)\s+(?:\w+[\s-]+){0,3}review)\b|\breview (?:of|on)\b|:\s*a?\s*review\b")
+NOT_SURVEY_RE = r"\b(?:peer review|reviews\b|review(?:er)? (?:generation|summarization|helpfulness|rating))"
+
+
+def build_survey_set(paths: Paths, papers: pd.DataFrame) -> dict:
+    """Expert-curated benchmark: a survey's title + abstract is the query, the papers it cites inside
+    the corpus are relevant. Survey authors choose references deliberately for a whole topic, which is
+    closer to "related papers" than an ordinary paper's citations (cf. Basseri, Protopapas et al. 2026,
+    who use review papers as ground truth). Committed per dataset version like citation_pred_v1."""
+    out = paths.experiments_dir / "eval_sets" / f"{SURVEY_SET_VERSION}__{paths.dataset_version}.json"
+    if out.exists():
+        es = json.loads(out.read_text())
+        if es["dataset_version"] == paths.dataset_version:
+            log.info("reusing eval set %s (%d queries)", out, len(es["queries"]))
+            return _align_to_corpus(es, papers)
+
+    cites = pd.read_parquet(paths.processed_dir / "citations.parquet")
+    refs = cites[cites.cited_in_corpus].groupby("citing_id")["cited_id"].apply(sorted)
+    is_survey = (papers.title.str.contains(SURVEY_TITLE_RE, case=False, regex=True)
+                 & ~papers.title.str.contains(NOT_SURVEY_RE, case=False, regex=True))
+    chosen = papers[is_survey & papers.has_abstract & (papers.n_in_corpus_references >= SURVEY_MIN_IN_CORPUS_REFS)
+                    & (papers.n_references >= SURVEY_MIN_REFS)].sort_values("paper_id")
+    es = {
+        "eval_set_version": SURVEY_SET_VERSION,
+        "dataset_version": paths.dataset_version,
+        "protocol": "expert-curated: query = title+abstract of a survey paper; relevant = the papers it "
+                    "cites inside the corpus; query paper excluded from results",
+        "selection": {"title_regex": SURVEY_TITLE_RE, "not_regex": NOT_SURVEY_RE,
+                      "min_in_corpus_refs": SURVEY_MIN_IN_CORPUS_REFS, "min_refs": SURVEY_MIN_REFS},
+        "n_eligible": int(len(chosen)),
+        "created_at": utc_now(),
+        "queries": [{"paper_id": pid, "year": int(y), "title": t, "relevant": refs[pid]}
+                    for pid, y, t in zip(chosen.paper_id, chosen.year, chosen.title)],
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(es, indent=1))
+    log.info("built eval set %s: %d survey queries", out, len(es["queries"]))
+    return es
+
+
 # ---------------------------------------------------------------- retrieval quality
 def evaluate_quality(r: PaperLensRetriever, out_dir: Path) -> dict:
     es = build_eval_set(r.paths, r.corpus.papers)

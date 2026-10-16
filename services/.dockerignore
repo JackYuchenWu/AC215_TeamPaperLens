@@ -1,0 +1,6 @@
+# Applies to builds whose context is ./services (the api image).
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/tests
+data_pipeline

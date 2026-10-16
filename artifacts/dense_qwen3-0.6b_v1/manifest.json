@@ -1,0 +1,27 @@
+{
+  "index_version": "dense_qwen3-0.6b_v1",
+  "method": "dense:qwen3-0.6b",
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "hf_revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "pooling": "last",
+  "normalization": "L2",
+  "input_format": "title. abstract (title only if missing)",
+  "query_prefix": "Instruct: Given a description of a research topic, retrieve related scientific papers\nQuery: ",
+  "max_length": 512,
+  "dtype": "float16",
+  "embedding_dim": 1024,
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "vector_index": {
+    "type": "faiss.IndexFlatIP",
+    "faiss_version": "1.15.1",
+    "ntotal": 19082
+  },
+  "dataset_version": "openalex_nlp_v1",
+  "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+  "num_docs": 19082,
+  "encode_seconds": 239.3,
+  "docs_per_second": 79.7,
+  "built_at": "2026-10-16T01:06:05+00:00",
+  "code_git_commit": "584dcfa17928b37fd5368e36d109f3fff2361c03"
+}
