@@ -1,0 +1,21 @@
+[project]
+name = "paperlens-data"
+version = "0.2.0"
+description = "PaperLens data collector: pulls raw OpenAlex work records for a versioned NLP dataset profile."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paperlens_data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

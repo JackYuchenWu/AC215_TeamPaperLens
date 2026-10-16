@@ -1,10 +1,34 @@
+# Based on dlops-io/project-setup-template (milestone2), adapted: we DO commit uv.lock files (reproducible
+# builds) and the JSON manifests that version every dataset, index and experiment.
+
 # Python / uv
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
 .venv/
+venv/
+env/
+.uv/
+.python-version
 .pytest_cache/
 .ruff_cache/
-*.egg-info/
+.coverage
+htmlcov/
+
+# Environment variables and secrets (never commit)
+.env
+.env.local
+.env.*.local
+*.env
+openalex.env
+secrets/
+*.pem
+*.key
+service-account*.json
+credentials*.json
 
 # Large data + artifacts are NOT committed. Their version manifests ARE committed,
 # so every run is traceable to a dataset/index version (see docs/retrieval_core.md).
@@ -13,20 +37,29 @@ data/processed/
 artifacts/*/*
 !artifacts/*/manifest.json
 
-# Downloaded model weights (exact commit recorded in artifacts/specter2_index_v1/manifest.json)
+# Downloaded model weights (exact commits recorded in artifacts/*/manifest.json)
 models/
 
-# Local caches
-.cache/
-.env
-*.env
+# Logs: run logs that serve as MS2 evidence are force-added (git add -f)
+logs/
+*.log
 
-# OS / editors
+# Node (frontend-app)
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Jupyter
+.ipynb_checkpoints
+
+# Docker
+docker-compose.override.yml
+
+# Local caches, OS, editors
+.cache/
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-logs/
-*.log
-openalex.env
+*.swp

@@ -1,50 +1,147 @@
-# PaperLens MS2 pipeline.
-#   docker compose up --build      -> data-pipeline -> indexer -> api (http://localhost:8000, docs at /docs)
-#                                     -> frontend (http://localhost:3000)
-#   docker compose run --rm evaluate                              (BM25 vs SPECTER2 experiment)
-#   docker compose exec api python -m paperlens_api.smoke         (end-to-end API check)
+# PaperLens: the whole system in one command. Layout follows dlops-io/project-setup-template (milestone2).
 #
-# Host folders are bind-mounted so data, indexes, models, logs and experiment
-# outputs persist between runs and are visible in the repo. data-pipeline and
-# indexer are idempotent (a finished pull and up-to-date indexes are reused) and
-# exit; the api and frontend keep running until Ctrl+C / `docker compose down`.
+#   cp .env.example .env              # set OPENALEX_API_KEY (needed for a fresh data pull)
+#   docker compose up --build         # chromadb + data-collector -> data-processor -> api-service -> frontend-app
+#   docker compose exec api-service python -m paperlens_api.smoke        # end-to-end API check
+#   docker compose run --rm model-training evaluate|bias|benchmark       # offline evaluation (profile "eval")
+#
+# Jobs (data-collector, data-processor) are idempotent and exit: a finished pull, a corpus that matches its
+# manifest, up-to-date indexes and an up-to-date ChromaDB collection are all reused. chromadb, api-service and
+# frontend-app keep running until `docker compose down`.
+#
+# Data, indexes, models, logs and experiment outputs are host folders, so every versioned artifact (and its
+# manifest) is visible in the repo. ChromaDB keeps its database in the named volume chroma_data.
 
-x-paperlens-env: &paperlens-env
-  PAPERLENS_DATASET_VERSION: openalex_nlp_v1
+x-dataset: &dataset
+  PAPERLENS_DATASET_VERSION: ${PAPERLENS_DATASET_VERSION:-openalex_nlp_v1}
+
+x-vector-store: &vector-store
+  PAPERLENS_VECTOR_STORE: chroma
+  CHROMA_HOST: chromadb
+  CHROMA_PORT: "8000"                    # container port; the host port is ${CHROMA_PORT} below
 
 services:
-  data-pipeline:
-    build: ./services/data_pipeline
-    image: paperlens/data-pipeline:0.1.0
-    command: ["all", "--version", "openalex_nlp_v1", "--max-papers", "20000"]
+  # ChromaDB vector database: serves the SPECTER2 document vectors
+  chromadb:
+    image: chromadb/chroma:1.5.9         # pinned; must match chromadb-client in src/data-processor/pyproject.toml
+    container_name: paperlens-chromadb
+    restart: unless-stopped
     environment:
-      <<: *paperlens-env
-      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}   # free key; required for a fresh pull (cursor paging), not for a finished one
-      OPENALEX_MAILTO: ${OPENALEX_MAILTO:-}
+      - ANONYMIZED_TELEMETRY=${ANONYMIZED_TELEMETRY:-FALSE}
+    ports:
+      - "${CHROMA_PORT:-8001}:8000"
+    volumes:
+      - chroma_data:/data                # Chroma 1.x persists to /data
+    healthcheck:                         # the image has no curl; bash can open the TCP socket itself
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q nanosecond <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - paperlens-network
+
+  # Data Collector: OpenAlex -> data/raw/<version>/
+  data-collector:
+    build: ./src/data-collector
+    image: paperlens/data-collector:0.2.0
+    container_name: paperlens-data-collector
+    command: ["ingest", "--version", "${PAPERLENS_DATASET_VERSION:-openalex_nlp_v1}"]
+    env_file:
+      - path: .env                       # OPENALEX_API_KEY, OPENALEX_MAILTO; only this service needs them
+        required: false
+    environment:
+      <<: *dataset
     volumes:
       - ./data:/data
       - ./logs:/logs
+    networks:
+      - paperlens-network
 
-  indexer:
-    build: ./services/retrieval
-    image: paperlens/retrieval:0.1.0
-    command: ["build"]
-    environment: *paperlens-env
+  # Data Processor: clean corpus -> BM25 index + SPECTER2 vectors -> ChromaDB
+  data-processor:
+    build:
+      context: ./src                     # needs ../data-collector (uv path dependency)
+      dockerfile: data-processor/Dockerfile
+    image: paperlens/data-processor:0.2.0
+    container_name: paperlens-data-processor
+    command: ["all"]
+    environment:
+      <<: [*dataset, *vector-store]
+    volumes:
+      - ./data:/data
+      - ./artifacts:/artifacts
+      - ./models:/models                 # pinned weights are reused; downloaded only if missing
+      - ./logs:/logs
+    depends_on:
+      data-collector:
+        condition: service_completed_successfully
+      chromadb:
+        condition: service_healthy
+    networks:
+      - paperlens-network
+
+  # API Service: FastAPI (docs/api_contract.md); hybrid BM25 + SPECTER2 search, vectors from ChromaDB
+  api-service:
+    build:
+      context: ./src                     # needs ../data-processor and ../data-collector
+      dockerfile: api-service/Dockerfile
+    image: paperlens/api-service:0.2.0
+    container_name: paperlens-api-service
+    restart: unless-stopped
+    environment:
+      <<: [*dataset, *vector-store]
+      PAPERLENS_RANKING_METHOD: ${PAPERLENS_RANKING_METHOD:-hybrid}
+      PAPERLENS_CORS_ORIGINS: ${PAPERLENS_CORS_ORIGINS:-*}
+    ports:
+      - "${API_PORT:-8000}:8000"
     volumes:
       - ./data:/data:ro
-      - ./artifacts:/artifacts
+      - ./artifacts:/artifacts:ro
       - ./models:/models
       - ./logs:/logs
     depends_on:
-      data-pipeline:
+      data-processor:
         condition: service_completed_successfully
+      chromadb:
+        condition: service_healthy
+    healthcheck:                         # healthy once corpus, BM25, ChromaDB and the query encoder are ready
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    networks:
+      - paperlens-network
 
-  evaluate:
-    build: ./services/retrieval          # same image as indexer (cached); avoids a registry pull
-    image: paperlens/retrieval:0.1.0
-    command: ["evaluate"]
+  # Frontend App: React build served by nginx; the browser calls api-service directly
+  frontend-app:
+    build:
+      context: .                         # pages import committed results at build time; see .dockerignore
+      dockerfile: src/frontend-app/Dockerfile
+      args:
+        VITE_API_BASE: ${PAPERLENS_API_BASE:-http://localhost:8000}
+    image: paperlens/frontend-app:0.2.0
+    container_name: paperlens-frontend-app
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      api-service:
+        condition: service_healthy
+    networks:
+      - paperlens-network
+
+  # Model Training: offline evaluation of the retrieval models (run on demand)
+  model-training:
+    build:
+      context: ./src                     # needs ../data-processor and ../data-collector
+      dockerfile: model-training/Dockerfile
+    image: paperlens/model-training:0.2.0
+    container_name: paperlens-model-training
     profiles: ["eval"]
-    environment: *paperlens-env
+    command: ["evaluate"]
+    environment:
+      <<: [*dataset, *vector-store]
     volumes:
       - ./data:/data:ro
       - ./artifacts:/artifacts:ro
@@ -52,44 +149,17 @@ services:
       - ./experiments:/experiments
       - ./logs:/logs
     depends_on:
-      indexer:
+      data-processor:
         condition: service_completed_successfully
-
-  api:
-    build:
-      context: ./services                # needs ../retrieval (uv path dependency)
-      dockerfile: api/Dockerfile
-    image: paperlens/api:0.1.0
-    environment:
-      <<: *paperlens-env
-      PAPERLENS_RANKING_METHOD: ${PAPERLENS_RANKING_METHOD:-hybrid}
-      PAPERLENS_CORS_ORIGINS: ${PAPERLENS_CORS_ORIGINS:-*}
-    volumes:
-      - ./data:/data:ro
-      - ./artifacts:/artifacts:ro
-      - ./models:/models                 # pinned weights are reused; downloaded only if missing
-      - ./logs:/logs
-    ports:
-      - "8000:8000"
-    depends_on:
-      indexer:
-        condition: service_completed_successfully
-    healthcheck:                         # healthy once corpus, indexes and SPECTER2 are loaded
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 120s
-
-  frontend:
-    build:
-      context: .                         # pages import committed results at build time; see .dockerignore
-      dockerfile: services/frontend/Dockerfile
-      args:
-        VITE_API_BASE: ${PAPERLENS_API_BASE:-http://localhost:8000}   # the browser calls the API directly
-    image: paperlens/frontend:0.1.0
-    ports:
-      - "3000:80"
-    depends_on:
-      api:
+      chromadb:
         condition: service_healthy
+    networks:
+      - paperlens-network
+
+volumes:
+  chroma_data:
+    driver: local
+
+networks:
+  paperlens-network:
+    driver: bridge

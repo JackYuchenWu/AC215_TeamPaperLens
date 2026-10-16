@@ -24,10 +24,22 @@
   "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
   "torch_version": "2.14.1+cu130",
   "vector_index": {
-    "type": "faiss.IndexFlatIP",
-    "metric": "cosine (inner product on L2-normalized)",
-    "faiss_version": "1.15.1",
-    "ntotal": 19082
+    "type": "ChromaDB collection (HNSW)",
+    "metric": "cosine",
+    "hnsw": {
+      "space": "cosine",
+      "ef_construction": 200,
+      "max_neighbors": 32,
+      "ef_search": 200
+    },
+    "source": "embeddings.npy",
+    "ntotal": 19082,
+    "previously": {
+      "type": "faiss.IndexFlatIP",
+      "metric": "cosine (inner product on L2-normalized)",
+      "faiss_version": "1.15.1",
+      "ntotal": 19082
+    }
   },
   "dataset_version": "openalex_nlp_v1",
   "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
@@ -36,5 +48,7 @@
   "docs_per_second": 170.5,
   "embeddings_bytes": 58619904,
   "built_at": "2026-10-09T18:05:19+00:00",
-  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323",
+  "embeddings_sha256": "e6b9c6b2e29b2c0c754d8ee19da219f98bd596024b82e0640845425152dc1a55",
+  "manifest_upgraded_at": "2026-10-16T02:55:43+00:00"
 }
