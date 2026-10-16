@@ -1,0 +1,6 @@
+2026-10-16 02:56:16,327 INFO paperlens_processor | processed openalex_nlp_v1 matches its manifest (sha256 verified) -- skipping preprocess
+2026-10-16 02:56:17,029 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-16 02:56:17,041 INFO paperlens_processor | bm25 index at /artifacts/bm25_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
+2026-10-16 02:56:17,043 INFO paperlens_processor | specter2 index at /artifacts/specter2_index_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
+2026-10-16 02:56:17,673 INFO paperlens_retrieval.vector_store | ChromaDB collection specter2_index_v1__openalex_nlp_v1 is up to date (19082 vectors) -- skipping
+2026-10-16 02:56:17,673 INFO paperlens_processor | ChromaDB: {'collection': 'specter2_index_v1__openalex_nlp_v1', 'skipped': True, 'index_version': 'specter2_index_v1', 'dataset_version': 'openalex_nlp_v1', 'dataset_papers_sha256': '0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89', 'num_docs': 19082}

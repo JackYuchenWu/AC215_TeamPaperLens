@@ -1,0 +1,16 @@
+2026-10-16 02:59:22,065 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
+2026-10-16 02:59:22,753 INFO paperlens_retrieval.vector_store | vector store: ChromaDB collection specter2_index_v1__openalex_nlp_v1 at chromadb:8000
+2026-10-16 02:59:24,200 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cpu (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-16 02:59:24,385 INFO paperlens_retrieval.specter2 | SPECTER2 warm-up done in 185 ms
+2026-10-16 02:59:25,116 INFO paperlens_eval.evaluate | built eval set C:/Users/Lenovo/AppData/Local/Temp/exp/eval_sets/citation_pred_v1__openalex_nlp_v1.json: 500 queries from 10621 eligible papers
+2026-10-16 02:59:25,681 INFO paperlens_eval.evaluate | evaluated 100/500 queries (1s)
+2026-10-16 02:59:26,232 INFO paperlens_eval.evaluate | evaluated 200/500 queries (1s)
+2026-10-16 02:59:26,795 INFO paperlens_eval.evaluate | evaluated 300/500 queries (2s)
+2026-10-16 02:59:27,331 INFO paperlens_eval.evaluate | evaluated 400/500 queries (2s)
+2026-10-16 02:59:27,882 INFO paperlens_eval.evaluate | evaluated 500/500 queries (3s)
+2026-10-16 02:59:27,928 INFO paperlens_eval.evaluate | reusing eval set C:/Users/Lenovo/AppData/Local/Temp/exp/eval_sets/citation_pred_v1__openalex_nlp_v1.json (500 queries)
+2026-10-16 02:59:35,088 INFO paperlens_eval.evaluate | latency (cpu_docker): {"bm25/short_query": {"n": 24, "mean_ms": 0.51, "p50_ms": 0.56, "p95_ms": 0.95}, "specter2/short_query": {"n": 24, "mean_ms": 35.84, "p50_ms": 22.75, "p95_ms": 111.57}, "bm25/title_abstract_query": {"n": 100, "mean_ms": 0.83, "p50_ms": 0.84, "p95_ms": 1.13}, "specter2/title_abstract_query": {"n": 100, "mean_ms": 59.62, "p50_ms": 55.4, "p95_ms": 93.01}}
+2026-10-16 02:59:35,089 INFO paperlens_eval | bm25     recall@5=0.054  recall@10=0.082  recall@100=0.238  ndcg@10=0.138  map@100=0.061  mrr@10=0.313
+2026-10-16 02:59:35,089 INFO paperlens_eval | specter2 recall@5=0.060  recall@10=0.086  recall@100=0.285  ndcg@10=0.142  map@100=0.070  mrr@10=0.332
+2026-10-16 02:59:35,089 INFO paperlens_eval | complementarity: {'recall@50_bm25': 0.1757, 'recall@50_specter2': 0.2062, 'recall@100_bm25': 0.2381, 'recall@100_specter2': 0.285, 'recall_union_top50_each': 0.2605, 'mean_top10_overlap': 0.2596, 'ndcg@10_per_query_bm25_wins': 155, 'ndcg@10_per_query_specter2_wins': 183, 'ndcg@10_per_query_ties': 162}
+2026-10-16 02:59:35,090 INFO paperlens_eval | wrote C:/Users/Lenovo/AppData/Local/Temp/exp/baseline_v1/report.md

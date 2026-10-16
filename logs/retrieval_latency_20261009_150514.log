@@ -1,5 +1,0 @@
-2026-10-09 15:05:14,331 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
-2026-10-09 15:05:18,796 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cpu (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
-2026-10-09 15:05:19,067 INFO paperlens_retrieval.specter2 | SPECTER2 warm-up done in 271 ms
-2026-10-09 15:05:19,069 INFO paperlens_retrieval.evaluate | reusing eval set experiments\eval_sets\citation_pred_v1.json (500 queries)
-2026-10-09 15:05:26,044 INFO paperlens_retrieval.evaluate | latency (cpu_windows): {"bm25/short_query": {"n": 24, "mean_ms": 0.85, "p50_ms": 0.74, "p95_ms": 1.39}, "specter2/short_query": {"n": 24, "mean_ms": 22.91, "p50_ms": 22.25, "p95_ms": 28.79}, "bm25/title_abstract_query": {"n": 100, "mean_ms": 1.61, "p50_ms": 1.54, "p95_ms": 2.21}, "specter2/title_abstract_query": {"n": 100, "mean_ms": 61.71, "p50_ms": 61.66, "p95_ms": 85.7}}

@@ -1,3 +1,0 @@
-2026-10-09 18:57:18,523 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
-2026-10-09 18:57:18,539 INFO paperlens_retrieval | bm25 index at /artifacts/bm25_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
-2026-10-09 18:57:18,554 INFO paperlens_retrieval | specter2 index at /artifacts/specter2_index_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)

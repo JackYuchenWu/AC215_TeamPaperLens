@@ -41,8 +41,8 @@ artifacts/*/*
 models/
 
 # Logs: run logs that serve as MS2 evidence are force-added (git add -f)
-logs/
-*.log
+docs/
+docs/*.md
 
 # Node (frontend-app)
 node_modules/
@@ -63,3 +63,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+
+openalex.env
