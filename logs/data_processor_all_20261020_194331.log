@@ -1,0 +1,6 @@
+2026-10-20 19:43:32,016 INFO paperlens_processor | processed openalex_nlp_v1 matches its manifest (sha256 verified) -- skipping preprocess
+2026-10-20 19:43:32,816 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19549 papers
+2026-10-20 19:43:32,838 INFO paperlens_processor | bm25 index at /artifacts/bm25_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)
+2026-10-20 19:43:35,359 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cpu (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-20 19:57:31,618 INFO paperlens_retrieval.specter2 | encoded 3200/19549
+2026-10-20 20:07:38,166 INFO paperlens_retrieval.specter2 | encoded 6400/19549

@@ -1,45 +1,42 @@
-# PaperLens app: MS1 mock-up → MS2 wireframe → working skeleton
+# PaperLens app design
 
-## 1. MS1 mock-up (from the proposal)
+## MS1 mock-up
 ![MS1 mock-up](design/ms1_mockup.jpg)
 
-One search box for a title, DOI or abstract, then a list of related papers. Each result had a "Why this
-paper?" list that included citation-graph reasons ("Shared references", "Cites similar work").
+A search box for a title, DOI or abstract and a list of related papers, each with a "Why this paper?" list
+that included citation-graph reasons.
 
-## 2. MS2 wireframe (refined)
+## MS2 wireframe
 ![MS2 wireframe](design/ms2_wireframe.svg)
 
-Source: [`design/ms2_wireframe.svg`](design/ms2_wireframe.svg). It shows two screens: the results list, and the
-paper details sheet that opens over it.
+Two screens: the results list and the paper details sheet that opens over it
+([source](design/ms2_wireframe.svg)).
 
-## 3. What changed, and why
+Changes since MS1:
+- "Why this paper?" will use text evidence only (semantic similarity, shared terms, the closest abstract
+  sentence). Citation signals mostly measure popularity: in `experiments/bias_v1`, re-ranking by citations
+  alone raised NDCG@10 by 37%, so they would explain fame rather than relevance.
+- Results show rank first, with the BM25 and SPECTER2 scores small and labelled, never as percentages. The
+  default ranking is a rank fusion of the two, so raw scores aren't comparable across searches.
+- The details sheet opens over the results (deep link with `?paper=`) and keeps the list and scroll position.
+- Read paper / Download PDF with an open-access badge; disabled when no PDF is available.
+- Citation counts appear only in the details sheet, as context, not as a ranking signal.
+- Every API state has a UI: "Preparing", "DOI not in corpus", "No relevant papers", and paging (20 per page, up
+  to 100). See [`api_contract.md`](api_contract.md).
+- About and Evaluation pages, built from the committed experiment results.
 
-| Change | Why |
-|---|---|
-| "Why this paper?" now shows **text evidence only**: semantic similarity, shared key terms, the closest abstract sentence. Shared references and co-citation are gone. | MS1 feedback: citation signals mostly measure popularity (`experiments/bias_v1`: re-ranking by citations alone "improves" NDCG@10 by 37%). Explaining a result with them would justify fame rather than relevance. The full explanation is planned for MS3; MS2 shows a labelled placeholder. |
-| **Rank first.** Scores are shown small, with their names (semantic similarity, keyword score), and never as percentages or confidence. | Scores only order results within one list. Hybrid search fuses ranks, so a raw score isn't comparable across searches. |
-| **Two scores per card.** | The default ranking is hybrid (`retrieval_policy_v2`): BM25 and SPECTER2 lists fused by rank. Showing both lets users see why a paper ranked high. |
-| A **details sheet** over the results, deep-linkable with `?paper=`, that keeps the list and its scroll position. | Opening a paper shouldn't lose the user's place in 100 results. |
-| **Read paper / Download PDF** with an open-access badge, and a disabled "No PDF" state. | Users want the paper itself. PDFs come through the API's download proxy. |
-| Citation counts appear only in the details sheet, labelled as **context**. | Useful information, but never a ranking signal. |
-| Clear states: "Preparing" (API loading), "DOI not in corpus", "No relevant papers", and Load more / infinite scroll (20 per page, up to 100). | Defined in [`api_contract.md`](api_contract.md); every state the API can return has a UI. |
-| **About and Evaluation pages.** | They explain the method and show the evaluation, including the post-feedback `content_v1` benchmark, read straight from the committed results at build time. |
+## MS2 app skeleton (UI -> API -> retrieval)
 
-## 4. Working skeleton (MS2): UI ↔ API ↔ retrieval
+Screenshots from `docker compose up --build`: the `frontend-app` container (nginx, port 3000) calling
+`api-service` (port 8000).
 
-Both screenshots are from `docker compose up --build`, served by the `frontend` container (nginx, port 3000)
-and calling the `api` container (port 8000).
-
-| Search results (hybrid ranking, both scores) | Details sheet |
+| Search results | Details sheet |
 |---|---|
 | ![results](screenshots/frontend_search_results.jpg) | ![details](screenshots/frontend_paper_details.jpg) |
 
-| Evaluation page (`content_v1`) | API (OpenAPI docs) |
+| Evaluation page | API docs |
 |---|---|
 | ![evaluation](screenshots/frontend_evaluation_content_v1.jpg) | ![api](screenshots/api_swagger_docs.jpg) |
 
-**Still placeholders:**
-- "Why this paper?" explanations (MS3).
-- Mock mode (`npm run dev:mock`) uses word-overlap ranking and placeholder citation counts.
-
-Everything else in the screenshots is live.
+Search, paging, details and PDF download work against the real API. Placeholders: the "Why this paper?"
+explanations (MS3), and mock mode (`npm run dev:mock`), which uses word-overlap ranking and placeholder citation counts.

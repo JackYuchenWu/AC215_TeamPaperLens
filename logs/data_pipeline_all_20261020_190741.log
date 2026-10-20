@@ -1,0 +1,2 @@
+2026-10-20 19:07:41,776 INFO paperlens_data | dataset openalex_nlp_v1 | filter=primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false | max_papers=20000 | local language=None (+missing: None) | links=False
+2026-10-20 19:07:42,494 INFO paperlens_data.ingest | filter matches 131110 works; pulling 20000 -> ~200 more requests (~$0.0200). Budget left today: $0.0999

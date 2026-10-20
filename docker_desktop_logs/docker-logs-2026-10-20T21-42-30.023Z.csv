@@ -1,0 +1,584 @@
+﻿timestamp,object,message
+2026-10-20T20:58:52.429Z,src/data-collector,Using CPython 3.12.15 interpreter at: /usr/local/bin/python3
+2026-10-20T20:58:52.429Z,src/data-collector,Creating virtual environment at: /opt/venv
+2026-10-20T20:58:52.741Z,src/data-collector,Prepared 5 packages in 308ms
+2026-10-20T20:58:52.772Z,src/data-collector,Installed 5 packages in 30ms
+2026-10-20T20:58:53.047Z,src/data-collector,Bytecode compiled 83 files in 275ms
+2026-10-20T20:58:53.047Z,src/data-collector,'+ certifi==2026.7.22
+2026-10-20T20:58:53.047Z,src/data-collector,'+ charset-normalizer==3.5.2
+2026-10-20T20:58:53.047Z,src/data-collector,'+ idna==3.20
+2026-10-20T20:58:53.047Z,src/data-collector,'+ requests==2.34.2
+2026-10-20T20:58:53.047Z,src/data-collector,'+ urllib3==2.8.0
+2026-10-20T20:58:53.558Z,src/data-collector,Building paperlens-data @ file:///app
+2026-10-20T20:58:54.651Z,src/data-collector,Built paperlens-data @ file:///app
+2026-10-20T20:58:54.653Z,src/data-collector,Prepared 1 package in 1.09s
+2026-10-20T20:58:54.725Z,src/data-collector,Installed 1 package in 71ms
+2026-10-20T20:58:54.902Z,src/data-collector,Bytecode compiled 83 files in 176ms
+2026-10-20T20:58:54.902Z,src/data-collector,'+ paperlens-data==0.2.0 (from file:///app)
+2026-10-20T20:58:58.388Z,paperlens-test/data-collector,"2026-10-20 20:58:58,388 INFO paperlens_data | dataset openalex_nlp_v1 | filter=primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false | max_papers=20000"
+2026-10-20T20:58:59.002Z,paperlens-test/data-collector,"2026-10-20 20:58:59,002 INFO paperlens_data.ingest | filter matches 131110 works; pulling 20000 -> ~200 more requests (~$0.0200). Budget left today: $0.98"
+2026-10-20T20:59:09.552Z,paperlens-test/data-collector,"2026-10-20 20:59:09,552 INFO paperlens_data.ingest | page 20/200: 2000 works so far (11.1s, $0.0020 spent)"
+2026-10-20T20:59:19.471Z,paperlens-test/data-collector,"2026-10-20 20:59:19,470 INFO paperlens_data.ingest | page 40/200: 4000 works so far (21.1s, $0.0040 spent)"
+2026-10-20T20:59:29.730Z,paperlens-test/data-collector,"2026-10-20 20:59:29,729 INFO paperlens_data.ingest | page 60/200: 6000 works so far (31.3s, $0.0060 spent)"
+2026-10-20T20:59:40.286Z,paperlens-test/data-collector,"2026-10-20 20:59:40,285 INFO paperlens_data.ingest | page 80/200: 8000 works so far (41.9s, $0.0080 spent)"
+2026-10-20T20:59:51.512Z,paperlens-test/data-collector,"2026-10-20 20:59:51,511 INFO paperlens_data.ingest | page 100/200: 10000 works so far (53.1s, $0.0100 spent)"
+2026-10-20T21:00:01.677Z,paperlens-test/data-collector,"2026-10-20 21:00:01,676 INFO paperlens_data.ingest | page 120/200: 12000 works so far (63.3s, $0.0120 spent)"
+2026-10-20T21:00:12.988Z,paperlens-test/data-collector,"2026-10-20 21:00:12,987 INFO paperlens_data.ingest | page 140/200: 14000 works so far (74.6s, $0.0140 spent)"
+2026-10-20T21:00:24.350Z,paperlens-test/data-collector,"2026-10-20 21:00:24,350 INFO paperlens_data.ingest | page 160/200: 16000 works so far (86.0s, $0.0160 spent)"
+2026-10-20T21:00:35.857Z,paperlens-test/data-collector,"2026-10-20 21:00:35,857 INFO paperlens_data.ingest | page 180/200: 18000 works so far (97.5s, $0.0180 spent)"
+2026-10-20T21:00:46.359Z,paperlens-test/data-collector,"2026-10-20 21:00:46,358 INFO paperlens_data.ingest | page 200/200: 20000 works so far (108.0s, $0.0200 spent)"
+2026-10-20T21:00:46.891Z,paperlens-test/data-collector,"2026-10-20 21:00:46,891 INFO paperlens_data.ingest | ingest done: 20000 works, 29.0 MB gzip on disk"
+2026-10-20T21:03:04.916Z,src/data-collector,[internal] load build definition from Dockerfile
+2026-10-20T21:03:04.916Z,src/data-collector,[internal] load build definition from Dockerfile
+2026-10-20T21:03:04.940Z,src/data-collector,transferring (893 bytes)
+2026-10-20T21:03:04.954Z,src/data-collector,[internal] load metadata for ghcr.io/astral-sh/uv:0.12.24
+2026-10-20T21:03:04.954Z,src/data-collector,[internal] load metadata for docker.io/library/python:3.12-slim
+2026-10-20T21:03:05.412Z,src/data-collector,[internal] load .dockerignore
+2026-10-20T21:03:05.413Z,src/data-collector,[internal] load .dockerignore
+2026-10-20T21:03:05.436Z,src/data-collector,FROM ghcr.io/astral-sh/uv:0.12.24@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a
+2026-10-20T21:03:05.436Z,src/data-collector,[internal] load build context
+2026-10-20T21:03:05.436Z,src/data-collector,[stage-0 1/7] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+2026-10-20T21:03:05.477Z,src/data-collector,resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+2026-10-20T21:03:05.480Z,src/data-collector,resolve ghcr.io/astral-sh/uv:0.12.24@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a
+2026-10-20T21:03:05.481Z,src/data-collector,[internal] load build context
+2026-10-20T21:03:05.488Z,src/data-collector,transferring (372 bytes)
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 2/7] COPY --from=ghcr.io/astral-sh/uv:0.12.24 /uv /uvx /bin/
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 3/7] WORKDIR /app
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 4/7] COPY pyproject.toml uv.lock ./
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 5/7] RUN uv sync --frozen --no-dev --no-install-project
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 6/7] COPY src ./src
+2026-10-20T21:03:05.501Z,src/data-collector,[stage-0 7/7] RUN uv sync --frozen --no-dev
+2026-10-20T21:03:05.505Z,src/data-collector,exporting to image
+2026-10-20T21:03:05.508Z,src/data-collector,exporting layers
+2026-10-20T21:03:05.512Z,src/data-collector,exporting manifest sha256:d2881513588e332b4223b5ac9b71f9c32899095f8ba0168bd137d1eb7baca1b5
+2026-10-20T21:03:05.516Z,src/data-collector,exporting config sha256:1a640a321055e3c80b7231578e69cb1e7a84d2e902dba1d28c6cf2d265beb9c9
+2026-10-20T21:03:05.559Z,src/data-collector,exporting attestation manifest sha256:ac63d8bef6e55133bb081f44bf2aeecdbc31470eecc813cfc897f96d8e393f05
+2026-10-20T21:03:05.578Z,src/data-collector,exporting manifest list sha256:07167aa1e7d2b2dff47be724c80c9a72c5da7f61216adc3c3ff20f7fe130912e
+2026-10-20T21:03:05.582Z,src/data-collector,naming to docker.io/paperlens/data-collector:0.2.0
+2026-10-20T21:03:05.593Z,src/data-collector,unpacking to docker.io/paperlens/data-collector:0.2.0
+2026-10-20T21:20:31.583Z,src/data-collector,[internal] load build definition from Dockerfile
+2026-10-20T21:20:31.583Z,src/data-collector,[internal] load build definition from Dockerfile
+2026-10-20T21:20:31.628Z,src/data-collector,transferring (893 bytes)
+2026-10-20T21:20:31.676Z,src/data-collector,[internal] load metadata for ghcr.io/astral-sh/uv:0.12.24
+2026-10-20T21:20:31.676Z,src/data-collector,[internal] load metadata for docker.io/library/python:3.12-slim
+2026-10-20T21:20:32.217Z,src/data-collector,[internal] load .dockerignore
+2026-10-20T21:20:32.217Z,src/data-collector,[internal] load .dockerignore
+2026-10-20T21:20:32.246Z,src/data-collector,FROM ghcr.io/astral-sh/uv:0.12.24@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a
+2026-10-20T21:20:32.246Z,src/data-collector,[internal] load build context
+2026-10-20T21:20:32.246Z,src/data-collector,[stage-0 1/7] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+2026-10-20T21:20:32.326Z,src/data-collector,resolve ghcr.io/astral-sh/uv:0.12.24@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a
+2026-10-20T21:20:32.333Z,src/data-collector,[stage-0 2/7] COPY --from=ghcr.io/astral-sh/uv:0.12.24 /uv /uvx /bin/
+2026-10-20T21:20:32.333Z,src/data-collector,[internal] load build context
+2026-10-20T21:20:32.333Z,src/data-collector,resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+2026-10-20T21:20:32.340Z,src/data-collector,transferring (372 bytes)
+2026-10-20T21:20:32.367Z,src/data-collector,[stage-0 3/7] WORKDIR /app
+2026-10-20T21:20:32.367Z,src/data-collector,[stage-0 4/7] COPY pyproject.toml uv.lock ./
+2026-10-20T21:20:32.367Z,src/data-collector,[stage-0 5/7] RUN uv sync --frozen --no-dev --no-install-project
+2026-10-20T21:20:32.367Z,src/data-collector,[stage-0 6/7] COPY src ./src
+2026-10-20T21:20:32.367Z,src/data-collector,[stage-0 7/7] RUN uv sync --frozen --no-dev
+2026-10-20T21:20:32.385Z,src/data-collector,exporting to image
+2026-10-20T21:20:32.389Z,src/data-collector,exporting layers
+2026-10-20T21:20:32.407Z,src/data-collector,exporting manifest sha256:d2881513588e332b4223b5ac9b71f9c32899095f8ba0168bd137d1eb7baca1b5
+2026-10-20T21:20:32.432Z,src/data-collector,exporting config sha256:1a640a321055e3c80b7231578e69cb1e7a84d2e902dba1d28c6cf2d265beb9c9
+2026-10-20T21:20:33.444Z,src/data-collector,exporting attestation manifest sha256:16711e8422e4baba14e9854b3b7f134f2278e61f95c745102636db5e3d44ef07
+2026-10-20T21:20:33.487Z,src/data-collector,exporting manifest list sha256:b0917c7def31151590a7d968ddea0f3f4ba577baddd7ec9c59945c8ae1eebf6a
+2026-10-20T21:20:33.506Z,src/data-collector,naming to docker.io/paperlens/data-collector:0.2.0
+2026-10-20T21:20:33.528Z,src/data-collector,unpacking to docker.io/paperlens/data-collector:0.2.0
+2026-10-20T21:20:34.385Z,src,Using CPython 3.12.15 interpreter at: /usr/local/bin/python3
+2026-10-20T21:20:34.385Z,src,Creating virtual environment at: /opt/venv
+2026-10-20T21:20:34.626Z,src,Using CPython 3.12.15 interpreter at: /usr/local/bin/python3
+2026-10-20T21:20:34.626Z,src,Creating virtual environment at: /opt/venv
+2026-10-20T21:20:34.834Z,src,Downloading pyarrow (51.4MiB)
+2026-10-20T21:20:34.835Z,src,Downloading grpcio (6.8MiB)
+2026-10-20T21:20:34.837Z,src,Downloading pydantic-core (2.1MiB)
+2026-10-20T21:20:34.838Z,src,Downloading networkx (2.0MiB)
+2026-10-20T21:20:34.839Z,src,Downloading
+2026-10-20T21:20:34.839Z,src,tokenizers (3.1MiB)
+2026-10-20T21:20:34.846Z,src,Downloading hf-xet (4.0MiB)
+2026-10-20T21:20:34.860Z,src,Downloading pandas (10.3MiB)
+2026-10-20T21:20:34.862Z,src,Downloading sympy (6.0MiB)
+2026-10-20T21:20:34.868Z,src,Downloading numpy (15.9MiB)
+2026-10-20T21:20:34.876Z,src,Downloading transformers (11.4MiB)
+2026-10-20T21:20:34.881Z,src,Downloading torch (187.2MiB)
+2026-10-20T21:20:35.094Z,src,Downloading transformers (11.4MiB)
+2026-10-20T21:20:35.094Z,src,Downloading tokenizers (3.1MiB)
+2026-10-20T21:20:35.151Z,src,Downloading torch (187.2MiB)
+2026-10-20T21:20:35.167Z,src,Downloading grpcio (6.8MiB)
+2026-10-20T21:20:35.177Z,src,Downloading hf-xet (4.0MiB)
+2026-10-20T21:20:35.178Z,src,Downloading pandas (10.3MiB)
+2026-10-20T21:20:35.215Z,src,Downloading sympy (6.0MiB)
+2026-10-20T21:20:35.225Z,src,Downloading numpy (16.0MiB)
+2026-10-20T21:20:35.309Z,src,Downloading networkx (2.0MiB)
+2026-10-20T21:20:35.311Z,src,Downloading pyarrow (51.4MiB)
+2026-10-20T21:20:35.318Z,src,Downloading pydantic-core (2.1MiB)
+2026-10-20T21:20:38.934Z,src,Downloaded networkx
+2026-10-20T21:20:38.946Z,src,Downloaded pydantic-core
+2026-10-20T21:20:39.743Z,src,Downloaded networkx
+2026-10-20T21:20:39.744Z,src,Downloaded pydantic-core
+2026-10-20T21:20:39.895Z,src,Downloaded tokenizers
+2026-10-20T21:20:40.521Z,src,Downloaded hf-xet
+2026-10-20T21:20:40.872Z,src,Downloaded tokenizers
+2026-10-20T21:20:41.553Z,src,Downloaded sympy
+2026-10-20T21:20:41.904Z,src,Downloaded grpcio
+2026-10-20T21:20:41.974Z,src,Downloaded hf-xet
+2026-10-20T21:20:42.898Z,src,Downloaded pandas
+2026-10-20T21:20:43.221Z,src,Downloaded transformers
+2026-10-20T21:20:43.954Z,src,Downloaded numpy
+2026-10-20T21:20:44.033Z,src,Downloaded sympy
+2026-10-20T21:20:44.627Z,src,Downloaded grpcio
+2026-10-20T21:20:46.479Z,src,Downloaded pandas
+2026-10-20T21:20:46.971Z,src,Downloaded transformers
+2026-10-20T21:20:47.090Z,src,Downloaded pyarrow
+2026-10-20T21:20:47.894Z,src,Downloaded numpy
+2026-10-20T21:20:53.659Z,src,Downloaded pyarrow
+2026-10-20T21:21:07.236Z,src,Downloaded torch
+2026-10-20T21:21:07.236Z,src,Prepared 67 packages in 32.60s
+2026-10-20T21:21:09.827Z,src,Installed 67 packages in 2.58s
+2026-10-20T21:21:15.859Z,src,Bytecode compiled 10800 files in 6.03s
+2026-10-20T21:21:15.859Z,src,'+ adapters==1.3.0
+2026-10-20T21:21:15.859Z,src,'+ annotated-doc
+2026-10-20T21:21:15.859Z,src,'==0.0.5
+2026-10-20T21:21:15.859Z,src,
+2026-10-20T21:21:15.859Z,src,'+
+2026-10-20T21:21:15.859Z,src,annotated-types
+2026-10-20T21:21:15.859Z,src,'==0.8.0
+2026-10-20T21:21:15.859Z,src,'+
+2026-10-20T21:21:15.859Z,src,anyio==4.15.1
+2026-10-20T21:21:15.859Z,src,'+ attrs
+2026-10-20T21:21:15.859Z,src,'==26.1.0
+2026-10-20T21:21:15.859Z,src,'+ bm25s==0.3.
+2026-10-20T21:21:15.860Z,src,13
+2026-10-20T21:21:15.860Z,src,'+ certifi==2026.7
+2026-10-20T21:21:15.860Z,src,0.22
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+ charset-normalizer==3.5.2
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,chromadb-client==1
+2026-10-20T21:21:15.860Z,src,0.5
+2026-10-20T21:21:15.860Z,src,0.9
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,click==8.5.0
+2026-10-20T21:21:15.860Z,src,'+ fastapi
+2026-10-20T21:21:15.860Z,src,'==0.
+2026-10-20T21:21:15.860Z,src,143
+2026-10-20T21:21:15.860Z,src,1
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,filelock==4.1.2
+2026-10-20T21:21:15.860Z,src,'+ fsspec
+2026-10-20T21:21:15.860Z,src,'==2026.9.0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,googleapis-common-protos==1.75.5
+2026-10-20T21:21:15.860Z,src,'+ grpcio==1.84.0
+2026-10-20T21:21:15.860Z,src,'+ h11==0.16.0
+2026-10-20T21:21:15.860Z,src,'+ hf-xet==1.7
+2026-10-20T21:21:15.860Z,src,0
+2026-10-20T21:21:15.860Z,src,'+ httpcore==1.
+2026-10-20T21:21:15.860Z,src,0.9
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+ httpx==0.28.1
+2026-10-20T21:21:15.860Z,src,'+ huggingface-hub==0.36.2
+2026-10-20T21:21:15.860Z,src,'+ idna==3.20
+2026-10-20T21:21:15.860Z,src,'+ jinja2==3.1.6
+2026-10-20T21:21:15.860Z,src,'+ jsonschema
+2026-10-20T21:21:15.860Z,src,'==4.26.
+2026-10-20T21:21:15.860Z,src,0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,jsonschema-specifications==2025.9.1
+2026-10-20T21:21:15.860Z,src,'+ markupsafe==3.0.4
+2026-10-20T21:21:15.860Z,src,'+ mpmath==
+2026-10-20T21:21:15.860Z,src,1
+2026-10-20T21:21:15.860Z,src,3
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+ networkx
+2026-10-20T21:21:15.860Z,src,'==3.7
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,numpy
+2026-10-20T21:21:15.860Z,src,'==2.5
+2026-10-20T21:21:15.860Z,src,0.4
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,opentelemetry-api==1
+2026-10-20T21:21:15.860Z,src,0.45
+2026-10-20T21:21:15.860Z,src,0.1
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,opentelemetry-exporter-otlp-common==0
+2026-10-20T21:21:15.860Z,src,.66b1
+2026-10-20T21:21:15.860Z,src,'+ opentelemetry-exporter-otlp-proto-common
+2026-10-20T21:21:15.860Z,src,'==1.45.1
+2026-10-20T21:21:15.860Z,src,'+ opentelemetry-exporter-otlp-proto-grpc==1.45.1
+2026-10-20T21:21:15.860Z,src,'+ opentelemetry-proto==1.45.1
+2026-10-20T21:21:15.860Z,src,'+ opentelemetry-sdk==1.45.1
+2026-10-20T21:21:15.860Z,src,'+ opentelemetry-semantic-conventions==0.66b1
+2026-10-20T21:21:15.860Z,src,'+ orjson==3.13.0
+2026-10-20T21:21:15.860Z,src,'+ overrides==7.7.0
+2026-10-20T21:21:15.860Z,src,'+ packaging==26.3
+2026-10-20T21:21:15.860Z,src,'+ pandas==3.0.6
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,protobuf==7.36.2
+2026-10-20T21:21:15.860Z,src,'+ pyarrow==26.
+2026-10-20T21:21:15.860Z,src,0
+2026-10-20T21:21:15.860Z,src,'+ pybase64==1.5.1
+2026-10-20T21:21:15.860Z,src,'+ pydantic==2.14.1
+2026-10-20T21:21:15.860Z,src,'+ pydantic-core==2.50.1
+2026-10-20T21:21:15.860Z,src,'+ pydantic-settings==
+2026-10-20T21:21:15.860Z,src,2.16.0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,pystemmer==3.1.0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,python-dateutil==2.9.0.post0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,python-dotenv
+2026-10-20T21:21:15.860Z,src,'==1.2.4
+2026-10-20T21:21:15.860Z,src,'+ pyyaml==6.0.3
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,referencing==0.37.0
+2026-10-20T21:21:15.860Z,src,'+ regex
+2026-10-20T21:21:15.860Z,src,'==2026
+2026-10-20T21:21:15.860Z,src,.9.29
+2026-10-20T21:21:15.860Z,src,'+ requests==2.34.2
+2026-10-20T21:21:15.860Z,src,'+ rpds-py==2026.9.1
+2026-10-20T21:21:15.860Z,src,'+ safetensors==0.8.0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,setuptools
+2026-10-20T21:21:15.860Z,src,'==84.0.0
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,six==1.
+2026-10-20T21:21:15.860Z,src,17
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+ starlette==1.8.
+2026-10-20T21:21:15.860Z,src,0
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.860Z,src,'+
+2026-10-20T21:21:15.860Z,src,
+2026-10-20T21:21:15.861Z,src,sympy==1.14.0
+2026-10-20T21:21:15.861Z,src,'+ tenacity==9.2.1
+2026-10-20T21:21:15.861Z,src,'+ tokenizers==0.22.2
+2026-10-20T21:21:15.861Z,src,'+ torch==2.14.1+cpu
+2026-10-20T21:21:15.861Z,src,'+ tqdm==4.70.1
+2026-10-20T21:21:15.861Z,src,'+ transformers==4.57.6
+2026-10-20T21:21:15.861Z,src,'+ typing-extensions==4.16.0
+2026-10-20T21:21:15.861Z,src,'+ typing-inspection==0.4.4
+2026-10-20T21:21:15.861Z,src,'+ urllib3==2.8.0
+2026-10-20T21:21:15.861Z,src,'+ uvicorn==0.
+2026-10-20T21:21:15.861Z,src,54
+2026-10-20T21:21:15.979Z,src,Downloaded torch
+2026-10-20T21:21:15.979Z,src,Prepared 62 packages in 41.59s
+2026-10-20T21:21:17.654Z,src,Building paperlens-api @ file:///app/api-service
+2026-10-20T21:21:17.655Z,src,Building paperlens-data-processor @ file:///app/data-processor
+2026-10-20T21:21:17.655Z,src,Building paperlens-data @ file:///app/data-collector
+2026-10-20T21:21:17.984Z,src,Installed 62 packages in 2.00s
+2026-10-20T21:21:19.746Z,src,Built paperlens-data-processor @ file:///app/data-processor
+2026-10-20T21:21:19.869Z,src,
+2026-10-20T21:21:19.869Z,src,Built
+2026-10-20T21:21:19.870Z,src,paperlens-data
+2026-10-20T21:21:19.870Z,src,'@ file:///app/data-collector
+2026-10-20T21:21:19.870Z,src,
+2026-10-20T21:21:19.939Z,src,Built paperlens-api @ file:///app/api-service
+2026-10-20T21:21:19.944Z,src,Prepared 3 packages in 2.29s
+2026-10-20T21:21:19.956Z,src,Installed 3 packages in 10ms
+2026-10-20T21:21:20.991Z,src,Bytecode compiled 10819 files in 1.03s
+2026-10-20T21:21:20.991Z,src,'+ paperlens-api
+2026-10-20T21:21:20.992Z,src,'==0.2.0 (from file:///app/api-service)
+2026-10-20T21:21:20.992Z,src,'+ paperlens-data==0.2.0 (from file:///app/data-collector)
+2026-10-20T21:21:20.992Z,src,'+ paperlens-data-processor==0.2.0 (from file:///app/data-processor)
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,npm notice
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,npm notice New major version of npm available! 10.9.0 -> 12.2.0
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.0
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,npm notice To update run: npm install -g npm@12.2.0
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,npm notice
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,
+2026-10-20T21:21:22.849Z,paperlens-test/src/frontend-app,added 108 packages in 6s
+2026-10-20T21:21:23.913Z,src,Bytecode compiled 10648 files in 5.93s
+2026-10-20T21:21:23.913Z,src,'+
+2026-10-20T21:21:23.913Z,src,
+2026-10-20T21:21:23.913Z,src,adapters
+2026-10-20T21:21:23.913Z,src,'==
+2026-10-20T21:21:23.913Z,src,1
+2026-10-20T21:21:23.913Z,src,.3.0
+2026-10-20T21:21:23.913Z,src,
+2026-10-20T21:21:23.913Z,src,
+2026-10-20T21:21:23.913Z,src,'+
+2026-10-20T21:21:23.913Z,src,annotated-types==0.8.0
+2026-10-20T21:21:23.913Z,src,'+ anyio==4.15.1
+2026-10-20T21:21:23.913Z,src,'+ attrs==26.1.0
+2026-10-20T21:21:23.913Z,src,'+ bm25s==0.3
+2026-10-20T21:21:23.913Z,src,0.13
+2026-10-20T21:21:23.913Z,src,'+
+2026-10-20T21:21:23.913Z,src,certifi
+2026-10-20T21:21:23.913Z,src,'==
+2026-10-20T21:21:23.913Z,src,2026.7.22
+2026-10-20T21:21:23.913Z,src,
+2026-10-20T21:21:23.914Z,src,'+
+2026-10-20T21:21:23.914Z,src,charset-normalizer==
+2026-10-20T21:21:23.914Z,src,3.5.2
+2026-10-20T21:21:23.914Z,src,
+2026-10-20T21:21:23.914Z,src,'+ chromadb-client==1.5.9
+2026-10-20T21:21:23.914Z,src,
+2026-10-20T21:21:23.914Z,src,'+ filelock==4.0.12
+2026-10-20T21:21:23.914Z,src,'+ fsspec==2026.9.0
+2026-10-20T21:21:23.914Z,src,'+
+2026-10-20T21:21:23.914Z,src,googleapis-common-protos
+2026-10-20T21:21:23.914Z,src,'==
+2026-10-20T21:21:23.915Z,src,1
+2026-10-20T21:21:23.915Z,src,75
+2026-10-20T21:21:23.915Z,src,.
+2026-10-20T21:21:23.915Z,src,5
+2026-10-20T21:21:23.915Z,src,
+2026-10-20T21:21:23.915Z,src,'+ grpcio==1.84.0
+2026-10-20T21:21:23.915Z,src,'+
+2026-10-20T21:21:23.915Z,src,
+2026-10-20T21:21:23.915Z,src,h11==
+2026-10-20T21:21:23.915Z,src,0.16.0
+2026-10-20T21:21:23.915Z,src,'+
+2026-10-20T21:21:23.916Z,src,hf-xet==1.7.0
+2026-10-20T21:21:23.916Z,src,'+
+2026-10-20T21:21:23.916Z,src,
+2026-10-20T21:21:23.916Z,src,httpcore
+2026-10-20T21:21:23.916Z,src,'==
+2026-10-20T21:21:23.916Z,src,1
+2026-10-20T21:21:23.917Z,src,.0.9
+2026-10-20T21:21:23.917Z,src,'+
+2026-10-20T21:21:23.917Z,src,httpx==0.28.1
+2026-10-20T21:21:23.917Z,src,'+ huggingface-hub==0.36.2
+2026-10-20T21:21:23.917Z,src,'+ idna==3.20
+2026-10-20T21:21:23.917Z,src,
+2026-10-20T21:21:23.917Z,src,'+
+2026-10-20T21:21:23.917Z,src,
+2026-10-20T21:21:23.917Z,src,jinja2
+2026-10-20T21:21:23.917Z,src,'==3.1.6
+2026-10-20T21:21:23.917Z,src,
+2026-10-20T21:21:23.917Z,src,
+2026-10-20T21:21:23.918Z,src,'+ jsonschema==
+2026-10-20T21:21:23.918Z,src,4
+2026-10-20T21:21:23.918Z,src,26
+2026-10-20T21:21:23.918Z,src,'+ jsonschema-specifications==2025.9.1
+2026-10-20T21:21:23.918Z,src,'+ markupsafe==3.0.4
+2026-10-20T21:21:23.918Z,src,'+ mpmath==1.3.0
+2026-10-20T21:21:23.918Z,src,'+ networkx==3.7
+2026-10-20T21:21:23.918Z,src,'+ numpy==2.5.3
+2026-10-20T21:21:23.918Z,src,'+
+2026-10-20T21:21:23.918Z,src,opentelemetry-api
+2026-10-20T21:21:23.918Z,src,'==1
+2026-10-20T21:21:23.918Z,src,.
+2026-10-20T21:21:23.918Z,src,45.1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-exporter-otlp-common==0.66b1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-exporter-otlp-proto-common==1.45.1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-exporter-otlp-proto-grpc==1.45.1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-proto==1.45.1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-sdk==1.45.1
+2026-10-20T21:21:23.918Z,src,'+ opentelemetry-semantic-conventions
+2026-10-20T21:21:23.918Z,src,'==0.66b1
+2026-10-20T21:21:23.918Z,src,'+ orjson==3.13.0
+2026-10-20T21:21:23.918Z,src,'+ overrides==7.7.0
+2026-10-20T21:21:23.918Z,src,
+2026-10-20T21:21:23.919Z,src,
+2026-10-20T21:21:23.919Z,src,'+
+2026-10-20T21:21:23.919Z,src,
+2026-10-20T21:21:23.919Z,src,packaging
+2026-10-20T21:21:23.919Z,src,'==26.3
+2026-10-20T21:21:23.919Z,src,
+2026-10-20T21:21:23.919Z,src,'+ pandas==3.0.6
+2026-10-20T21:21:23.920Z,src,
+2026-10-20T21:21:23.920Z,src,'+
+2026-10-20T21:21:23.920Z,src,protobuf
+2026-10-20T21:21:23.920Z,src,'==7
+2026-10-20T21:21:23.920Z,src,.36.2
+2026-10-20T21:21:23.920Z,src,
+2026-10-20T21:21:23.920Z,src,'+
+2026-10-20T21:21:23.920Z,src,pyarrow==26.0
+2026-10-20T21:21:23.920Z,src,0
+2026-10-20T21:21:23.920Z,src,
+2026-10-20T21:21:23.920Z,src,
+2026-10-20T21:21:23.920Z,src,'+ pybase64==1.5.1
+2026-10-20T21:21:23.920Z,src,'+
+2026-10-20T21:21:23.920Z,src,pydantic==2
+2026-10-20T21:21:23.920Z,src,.14.1
+2026-10-20T21:21:23.920Z,src,'+ pydantic-core
+2026-10-20T21:21:23.920Z,src,'==2.50.1
+2026-10-20T21:21:23.920Z,src,'+ pydantic-settings==2
+2026-10-20T21:21:23.920Z,src,.16.0
+2026-10-20T21:21:23.920Z,src,'+ pystemmer==3.1
+2026-10-20T21:21:23.920Z,src,0
+2026-10-20T21:21:23.921Z,src,'+ python-dateutil==2.9.0.post0
+2026-10-20T21:21:23.921Z,src,'+ python-dotenv==1.2.4
+2026-10-20T21:21:23.921Z,src,
+2026-10-20T21:21:23.921Z,src,'+
+2026-10-20T21:21:23.921Z,src,pyyaml
+2026-10-20T21:21:23.921Z,src,'==
+2026-10-20T21:21:23.921Z,src,6.0.3
+2026-10-20T21:21:23.921Z,src,
+2026-10-20T21:21:23.921Z,src,'+
+2026-10-20T21:21:23.921Z,src,referencing==
+2026-10-20T21:21:23.921Z,src,0.37.0
+2026-10-20T21:21:23.921Z,src,'+
+2026-10-20T21:21:23.921Z,src,regex==
+2026-10-20T21:21:23.921Z,src,2026
+2026-10-20T21:21:23.921Z,src,9.29
+2026-10-20T21:21:23.921Z,src,'+ requests
+2026-10-20T21:21:23.921Z,src,'==
+2026-10-20T21:21:23.922Z,src,2.34.2
+2026-10-20T21:21:23.922Z,src,'+ rpds-py==2026.9.1
+2026-10-20T21:21:23.922Z,src,'+ safetensors==0.8.0
+2026-10-20T21:21:23.922Z,src,'+ setuptools==84.0.0
+2026-10-20T21:21:23.922Z,src,
+2026-10-20T21:21:23.922Z,src,'+ six==1.17.
+2026-10-20T21:21:23.922Z,src,0
+2026-10-20T21:21:23.922Z,src,'+ sympy==1.14.0
+2026-10-20T21:21:23.922Z,src,'+ tenacity==9.2.1
+2026-10-20T21:21:23.922Z,src,
+2026-10-20T21:21:23.922Z,src,'+
+2026-10-20T21:21:23.922Z,src,tokenizers==
+2026-10-20T21:21:23.922Z,src,0.22.2
+2026-10-20T21:21:23.922Z,src,
+2026-10-20T21:21:23.922Z,src,'+ torch==2.14.1+cpu
+2026-10-20T21:21:23.922Z,src,'+ tqdm==4.70.1
+2026-10-20T21:21:23.922Z,src,'+ transformers==4
+2026-10-20T21:21:23.922Z,src,.57.6
+2026-10-20T21:21:23.923Z,src,'+ typing-extensions==4.16.0
+2026-10-20T21:21:23.923Z,src,'+ typing-inspection==0.4.4
+2026-10-20T21:21:23.923Z,src,'+ urllib3==2.8.0
+2026-10-20T21:21:25.043Z,paperlens-test/src/frontend-app,
+2026-10-20T21:21:25.043Z,paperlens-test/src/frontend-app,> paperlens-frontend@0.1.0 build
+2026-10-20T21:21:25.043Z,paperlens-test/src/frontend-app,> tsc -b && vite build
+2026-10-20T21:21:25.047Z,src,Building paperlens-data-processor @ file:///app/data-processor
+2026-10-20T21:21:25.047Z,src,Building paperlens-data @ file:///app/data-collector
+2026-10-20T21:21:26.131Z,src,Built paperlens-data @ file:///app/data-collector
+2026-10-20T21:21:26.141Z,src,Built paperlens-data-processor @ file:///app/data-processor
+2026-10-20T21:21:26.143Z,src,Prepared 2 packages in 1.09s
+2026-10-20T21:21:26.146Z,src,Installed 2 packages in 2ms
+2026-10-20T21:21:26.672Z,src,Bytecode compiled 10653 files in 526ms
+2026-10-20T21:21:26.672Z,src,'+ paperlens-data==0.2.0 (from file:///app/data-collector)
+2026-10-20T21:21:26.672Z,src,'+ paperlens-data-processor==0.2.0 (from file:///app/data-processor)
+2026-10-20T21:21:28.714Z,paperlens-test/src/frontend-app,vite v5.4.11 building for production...
+2026-10-20T21:21:28.781Z,paperlens-test/src/frontend-app,transforming...
+2026-10-20T21:21:30.751Z,paperlens-test/src/frontend-app,✓ 480 modules transformed.
+2026-10-20T21:21:31.022Z,paperlens-test/src/frontend-app,rendering chunks...
+2026-10-20T21:21:31.032Z,paperlens-test/src/frontend-app,computing gzip size...
+2026-10-20T21:21:31.049Z,paperlens-test/src/frontend-app,dist/index.html                   0.64 kB │ gzip:   0.38 kB
+2026-10-20T21:21:31.049Z,paperlens-test/src/frontend-app,dist/assets/index-C3unjg5w.css   24.32 kB │ gzip:   5.94 kB
+2026-10-20T21:21:31.049Z,paperlens-test/src/frontend-app,dist/assets/index-DQ5XTR0_.js   441.36 kB │ gzip: 139.92 kB
+2026-10-20T21:21:31.049Z,paperlens-test/src/frontend-app,✓ built in 2.30s
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,'==========
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,"persist_path: ""/data"""
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,'==========
+2026-10-20T21:22:59.354Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,                [38;5;069m(((((((((    [38;5;203m((((([38;5;220m####
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,             [38;5;069m((((((((((((([38;5;203m((((((((([38;5;220m#########
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,           [38;5;069m((((((((((((([38;5;203m((((((((((([38;5;220m###########
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,         [38;5;069m(((((((((((((([38;5;203m(((((((((((([38;5;220m############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,        [38;5;069m((((((((((((([38;5;203m(((((((((((((([38;5;220m#############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,        [38;5;069m((((((((((((([38;5;203m(((((((((((((([38;5;220m#############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,         [38;5;069m(((((((((((([38;5;203m((((((((((((([38;5;220m##############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,         [38;5;069m(((((((((((([38;5;203m(((((((((((([38;5;220m##############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,           [38;5;069m(((((((((([38;5;203m((((((((((([38;5;220m#############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,             [38;5;069m(((((((([38;5;203m(((((((([38;5;220m##############
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,                [38;5;069m((((([38;5;203m((((    [38;5;220m#########[0m
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,Saving data to: /data
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,Connect to Chroma at: http://localhost:8000
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,Getting started guide: https://docs.trychroma.com/docs/overview/getting-started
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,☁️ To deploy your DB - try Chroma Cloud!
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,'- Sign up: https://trychroma.com/signup
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,'- Copy your data to Cloud: chroma copy --to-cloud --all
+2026-10-20T21:22:59.355Z,paperlens-test/chromadb,
+2026-10-20T21:22:59.356Z,paperlens-test/chromadb,No telemetry is configured.
+2026-10-20T21:22:59.717Z,paperlens-test/data-collector,"2026-10-20 21:22:59,717 INFO paperlens_data | dataset openalex_nlp_v1 | filter=primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false | max_papers=20000"
+2026-10-20T21:22:59.723Z,paperlens-test/data-collector,"2026-10-20 21:22:59,723 INFO paperlens_data.ingest | raw pull for openalex_nlp_v1 already complete (20000 works) -- skipping download"
+2026-10-20T21:23:06.745Z,paperlens-test/data-processor,"2026-10-20 21:23:06,745 INFO paperlens_processor | processed openalex_nlp_v1 matches its manifest (sha256 verified) -- skipping preprocess"
+2026-10-20T21:23:07.531Z,paperlens-test/data-processor,"2026-10-20 21:23:07,530 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19549 papers"
+2026-10-20T21:23:07.593Z,paperlens-test/data-processor,"2026-10-20 21:23:07,592 INFO paperlens_processor | bm25 index at /artifacts/bm25_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)"
+2026-10-20T21:23:07.597Z,paperlens-test/data-processor,"2026-10-20 21:23:07,597 INFO paperlens_processor | specter2 index at /artifacts/specter2_index_v1 is up to date with openalex_nlp_v1 -- skipping (use --force to rebuild)"
+2026-10-20T21:23:14.644Z,paperlens-test/data-processor,"2026-10-20 21:23:14,644 INFO paperlens_retrieval.vector_store | loaded 19549 vectors into ChromaDB collection specter2_index_v1__openalex_nlp_v1 in 5.8s"
+2026-10-20T21:23:14.646Z,paperlens-test/data-processor,"2026-10-20 21:23:14,646 INFO paperlens_processor | ChromaDB: {'collection': 'specter2_index_v1__openalex_nlp_v1', 'skipped': False, 'load_seconds': 5.8, 'hnsw': {'space': 'cosine', 'ef_construction': 200, 'max_neighbors': 32, 'ef_search': 200}, 'index_version': 'specter2_index_v1', 'dataset_version': 'openalex_nlp_v1', 'dataset_papers_sha256': '4d035d0b39d5357d5fb0d956a72d3f654cdfebaad57e9f19f78711edc5383b2f', 'num_docs': 19549}"
+2026-10-20T21:23:16.535Z,paperlens-test/api-service,INFO:     Started server process [1]
+2026-10-20T21:23:16.535Z,paperlens-test/api-service,INFO:     Waiting for application startup.
+2026-10-20T21:23:16.540Z,paperlens-test/api-service,"2026-10-20 21:23:16,540 INFO paperlens_api | starting paperlens-api 0.2.0 (ranking=hybrid, device=cpu)"
+2026-10-20T21:23:16.541Z,paperlens-test/api-service,INFO:     Application startup complete.
+2026-10-20T21:23:16.541Z,paperlens-test/api-service,INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-10-20T21:23:18.711Z,paperlens-test/api-service,"2026-10-20 21:23:18,711 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19549 papers"
+2026-10-20T21:23:19.798Z,paperlens-test/api-service,"2026-10-20 21:23:19,798 INFO paperlens_retrieval.vector_store | vector store: ChromaDB collection specter2_index_v1__openalex_nlp_v1 at chromadb:8000"
+2026-10-20T21:23:21.064Z,paperlens-test/api-service,"2026-10-20 21:23:21,063 INFO paperlens_api | req_0e2665fe512ffb62 GET /health -> 503 (4.0 ms)"
+2026-10-20T21:23:21.064Z,paperlens-test/api-service,"INFO:     127.0.0.1:36806 - ""GET /health HTTP/1.1"" 503 Service Unavailable"
+2026-10-20T21:23:22.129Z,paperlens-test/api-service,"2026-10-20 21:23:22,129 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cpu (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})"
+2026-10-20T21:23:26.172Z,paperlens-test/api-service,"2026-10-20 21:23:26,172 INFO paperlens_api | req_2560ef4baebe9dd2 GET /health -> 503 (0.7 ms)"
+2026-10-20T21:23:26.173Z,paperlens-test/api-service,"INFO:     127.0.0.1:52120 - ""GET /health HTTP/1.1"" 503 Service Unavailable"
+2026-10-20T21:23:30.075Z,paperlens-test/api-service,"2026-10-20 21:23:30,075 INFO paperlens_retrieval.specter2 | SPECTER2 warm-up done in 7935 ms"
+2026-10-20T21:23:30.181Z,paperlens-test/api-service,"2026-10-20 21:23:30,181 INFO paperlens_api | ready: openalex_nlp_v1, 19549 papers, SPECTER2 on cpu, vectors in chroma"
+2026-10-20T21:23:31.265Z,paperlens-test/api-service,"2026-10-20 21:23:31,265 INFO paperlens_api | req_5bd8fc2bc7b61e89 GET /health -> 200 (0.9 ms)"
+2026-10-20T21:23:31.266Z,paperlens-test/api-service,"INFO:     127.0.0.1:52140 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:23:31.677Z,paperlens-test/frontend-app,"/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration"
+2026-10-20T21:23:31.677Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+2026-10-20T21:23:31.678Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+2026-10-20T21:23:31.684Z,paperlens-test/frontend-app,10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+2026-10-20T21:23:31.693Z,paperlens-test/frontend-app,10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf differs from the packaged version
+2026-10-20T21:23:31.693Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+2026-10-20T21:23:31.693Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+2026-10-20T21:23:31.695Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+2026-10-20T21:23:31.696Z,paperlens-test/frontend-app,/docker-entrypoint.sh: Configuration complete; ready for start up
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,"2026/10/20 21:23:31 [notice] 1#1: using the ""epoll"" event method"
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: nginx/1.27.3
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: built by gcc 13.2.1 20240309 (Alpine 13.2.1_git20240309) 
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: OS: Linux 5.15.146.1-microsoft-standard-WSL2
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker processes
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 29
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 30
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 31
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 32
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 33
+2026-10-20T21:23:31.701Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 34
+2026-10-20T21:23:31.702Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 35
+2026-10-20T21:23:31.702Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 36
+2026-10-20T21:23:31.702Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 37
+2026-10-20T21:23:31.702Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 38
+2026-10-20T21:23:31.702Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 39
+2026-10-20T21:23:31.703Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 40
+2026-10-20T21:23:31.703Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 41
+2026-10-20T21:23:31.704Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 42
+2026-10-20T21:23:31.704Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 43
+2026-10-20T21:23:31.704Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 44
+2026-10-20T21:23:31.704Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 45
+2026-10-20T21:23:31.705Z,paperlens-test/frontend-app,2026/10/20 21:23:31 [notice] 1#1: start worker process 46
+2026-10-20T21:23:41.355Z,paperlens-test/api-service,"2026-10-20 21:23:41,354 INFO paperlens_api | req_f1a06c785c56139d GET /health -> 200 (0.9 ms)"
+2026-10-20T21:23:41.355Z,paperlens-test/api-service,"INFO:     127.0.0.1:43418 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:23:45.606Z,paperlens-test/frontend-app,"172.19.0.1 - - [20/Oct/2026:21:23:45 +0000] ""GET / HTTP/1.1"" 200 642 ""-"" ""Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"" ""-"""
+2026-10-20T21:23:45.659Z,paperlens-test/frontend-app,"172.19.0.1 - - [20/Oct/2026:21:23:45 +0000] ""GET /assets/index-DQ5XTR0_.js HTTP/1.1"" 200 441443 ""http://localhost:3000/"" ""Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"" ""-"""
+2026-10-20T21:23:45.667Z,paperlens-test/frontend-app,"172.19.0.1 - - [20/Oct/2026:21:23:45 +0000] ""GET /assets/index-C3unjg5w.css HTTP/1.1"" 200 24317 ""http://localhost:3000/"" ""Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"" ""-"""
+2026-10-20T21:23:45.833Z,paperlens-test/api-service,"2026-10-20 21:23:45,832 INFO paperlens_api | req_25a77d24a2b2138d GET /health -> 200 (0.9 ms)"
+2026-10-20T21:23:45.833Z,paperlens-test/api-service,"INFO:     172.19.0.1:39322 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:23:45.853Z,paperlens-test/frontend-app,"172.19.0.1 - - [20/Oct/2026:21:23:45 +0000] ""GET /favicon.svg HTTP/1.1"" 200 8054 ""http://localhost:3000/"" ""Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"" ""-"""
+2026-10-20T21:23:51.437Z,paperlens-test/api-service,"2026-10-20 21:23:51,437 INFO paperlens_api | req_de104f963477c9cd GET /health -> 200 (1.1 ms)"
+2026-10-20T21:23:51.438Z,paperlens-test/api-service,"INFO:     127.0.0.1:60208 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:01.521Z,paperlens-test/api-service,"2026-10-20 21:24:01,521 INFO paperlens_api | req_9b8e4b4efd65430e GET /health -> 200 (1.0 ms)"
+2026-10-20T21:24:01.522Z,paperlens-test/api-service,"INFO:     127.0.0.1:56010 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:02.695Z,paperlens-test/api-service,"2026-10-20 21:24:02,695 INFO paperlens_api | req_360970b19da2dc98 GET /health -> 200 (1.6 ms)"
+2026-10-20T21:24:02.696Z,paperlens-test/api-service,"INFO:     172.19.0.1:50978 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:02.697Z,paperlens-test/api-service,"2026-10-20 21:24:02,696 INFO paperlens_api | req_8f6baec7ecda2302 OPTIONS /api/v1/searches -> 200 (1.7 ms)"
+2026-10-20T21:24:02.697Z,paperlens-test/api-service,"INFO:     172.19.0.1:50990 - ""OPTIONS /api/v1/searches HTTP/1.1"" 200 OK"
+2026-10-20T21:24:02.783Z,paperlens-test/api-service,"2026-10-20 21:24:02,783 INFO paperlens_api | req_390978acaf16515d search s_6ad7dbf2_8fa718a003db kind=text results=100 method=hybrid query='syntax'"
+2026-10-20T21:24:02.784Z,paperlens-test/api-service,"2026-10-20 21:24:02,784 INFO paperlens_api | req_390978acaf16515d POST /api/v1/searches -> 201 (83.5 ms)"
+2026-10-20T21:24:02.785Z,paperlens-test/api-service,"INFO:     172.19.0.1:50990 - ""POST /api/v1/searches HTTP/1.1"" 201 Created"
+2026-10-20T21:24:09.035Z,paperlens-test/api-service,"2026-10-20 21:24:09,035 INFO paperlens_api | req_48642f336653fb59 download W3154449322 1003740 bytes from https://aclanthology.org/2021.eacl-main.262.pdf"
+2026-10-20T21:24:09.036Z,paperlens-test/api-service,"2026-10-20 21:24:09,036 INFO paperlens_api | req_48642f336653fb59 GET /api/v1/papers/W3154449322/download -> 200 (728.4 ms)"
+2026-10-20T21:24:09.037Z,paperlens-test/api-service,"INFO:     172.19.0.1:42604 - ""GET /api/v1/papers/W3154449322/download HTTP/1.1"" 200 OK"
+2026-10-20T21:24:11.612Z,paperlens-test/api-service,"2026-10-20 21:24:11,612 INFO paperlens_api | req_8eff94fdccd4d092 GET /health -> 200 (0.8 ms)"
+2026-10-20T21:24:11.613Z,paperlens-test/api-service,"INFO:     127.0.0.1:52432 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:16.635Z,paperlens-test/api-service,"2026-10-20 21:24:16,635 INFO paperlens_api | req_2844aaa77197b3a7 GET /health -> 200 (0.6 ms)"
+2026-10-20T21:24:16.636Z,paperlens-test/api-service,"INFO:     172.19.0.1:42224 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:21.696Z,paperlens-test/api-service,"2026-10-20 21:24:21,696 INFO paperlens_api | req_7e64075cf5ee0243 GET /health -> 200 (1.0 ms)"
+2026-10-20T21:24:21.696Z,paperlens-test/api-service,"INFO:     127.0.0.1:36642 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:22.250Z,paperlens-test/api-service,"2026-10-20 21:24:22,250 INFO paperlens_api | req_3c374dde39ea08ba GET /health -> 200 (0.9 ms)"
+2026-10-20T21:24:22.251Z,paperlens-test/api-service,"INFO:     172.19.0.1:42238 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:26.955Z,paperlens-test/api-service,"2026-10-20 21:24:26,955 INFO paperlens_api | req_9ceea3f75ee9c96f GET /api/v1/searches/s_6ad7dbf2_8fa718a003db/results -> 200 (2.9 ms)"
+2026-10-20T21:24:26.956Z,paperlens-test/api-service,"INFO:     172.19.0.1:42238 - ""GET /api/v1/searches/s_6ad7dbf2_8fa718a003db/results?cursor=eyJzIjoic182YWQ3ZGJmMl84ZmE3MThhMDAzZGIiLCJvIjoyMH0 HTTP/1.1"" 200 OK"
+2026-10-20T21:24:31.781Z,paperlens-test/api-service,"2026-10-20 21:24:31,781 INFO paperlens_api | req_5b6735ff49fc58c1 GET /health -> 200 (0.6 ms)"
+2026-10-20T21:24:31.782Z,paperlens-test/api-service,"INFO:     127.0.0.1:57290 - ""GET /health HTTP/1.1"" 200 OK"
+2026-10-20T21:24:41.864Z,paperlens-test/api-service,"2026-10-20 21:24:41,864 INFO paperlens_api | req_879cee53f8b14e7d GET /health -> 200 (1.1 ms)"
+2026-10-20T21:24:41.865Z,paperlens-test/api-service,"INFO:     127.0.0.1:33338 - ""GET /health HTTP/1.1"" 200 OK"

@@ -1,0 +1,2 @@
+2026-10-20 19:14:54,785 INFO paperlens_data | dataset openalex_nlp_v1 | filter=primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false | max_papers=20000
+2026-10-20 19:14:54,825 INFO paperlens_data.ingest | resuming: 1 pages / 100 works already on disk
