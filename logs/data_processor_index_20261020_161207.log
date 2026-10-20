@@ -1,0 +1,9 @@
+2026-10-20 16:12:08,272 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19549 papers
+2026-10-20 16:12:48,805 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cuda (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
+2026-10-20 16:13:52,893 INFO paperlens_retrieval.specter2 | encoded 3200/19549
+2026-10-20 16:14:39,541 INFO paperlens_retrieval.specter2 | encoded 6400/19549
+2026-10-20 16:15:18,997 INFO paperlens_retrieval.specter2 | encoded 9600/19549
+2026-10-20 16:15:51,382 INFO paperlens_retrieval.specter2 | encoded 12800/19549
+2026-10-20 16:16:14,630 INFO paperlens_retrieval.specter2 | encoded 16000/19549
+2026-10-20 16:16:21,924 INFO paperlens_retrieval.specter2 | encoded 19200/19549
+2026-10-20 16:16:23,794 INFO paperlens_retrieval.specter2 | built specter2_index_v1: 19549 x 768 on cuda in 213.4s (92 docs/s)

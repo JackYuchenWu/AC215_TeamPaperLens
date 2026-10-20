@@ -1,207 +1,136 @@
-# PaperLens: content-first discovery of related NLP papers
+# PaperLens
 
-AC215 project. Ryan Lu, Zongmian Wu, Sijia Zhao, James Yan, Jack Wu.
+AC215 project: Ryan Lu, Zongmian Wu, Sijia Zhao, James Yan, Jack Wu.
 
-PaperLens takes a paper's DOI, its title, or any text (an idea, an abstract) and returns related NLP papers,
-with the aim of surfacing **relevant papers that keyword search and popularity would miss**. It ranks on
-content only: BM25 and SPECTER2 lists fused by rank, with document vectors served from ChromaDB.
+PaperLens takes a DOI, a title, or free text (an idea, an abstract) and returns related NLP papers. Ranking is
+content-only: BM25 and SPECTER2 result lists fused by rank, with document vectors in ChromaDB. The repo follows
+the course template [dlops-io/project-setup-template (milestone2)](https://github.com/dlops-io/project-setup-template/tree/milestone2).
 
-The repository follows the course template
-[dlops-io/project-setup-template (milestone2)](https://github.com/dlops-io/project-setup-template/tree/milestone2):
-every service is a self-contained folder under `src/`, runs in its own container, and the whole system starts
-with one `docker compose up`.
-
-## Research question (revised after the MS1 feedback)
-> Do content-only hybrid retrieval methods, which Basseri, Protopapas et al. (2026) found effective for
-> astrophysics citation recommendation, carry over to related-paper discovery in NLP? And how much popularity
-> bias does each retrieval signal introduce?
-
-**Why the question changed.** Our own measurements (`experiments/bias_v1`) showed that citation-derived
-labels reward popularity: re-ranking by citation count alone raised NDCG@10 by 37% without better content. So:
-- **Ranking:** content-first, hybrid BM25 + dense.
-- **Graph signals:** only for auditing bias.
-- **Evaluation:** popularity-aware. The primary metric is **long-tail NDCG@10**, on relevant papers outside the
-  10% most cited.
-
-Full reasoning: [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md).
+**Research question (revised after MS1 feedback).** Do content-only hybrid retrieval methods, which Basseri,
+Protopapas et al. (2026) found effective for astrophysics citation recommendation, carry over to related-paper
+discovery in NLP, and how much popularity bias does each retrieval signal introduce? We changed it because
+citation-derived labels reward popularity: re-ranking by citation count alone raised NDCG@10 by 37%
+(`experiments/bias_v1`). Graph signals are now used only to audit bias, and the primary metric is long-tail
+NDCG@10 (relevant papers outside the 10% most cited). Details: [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md).
 
 ## Project structure
 ```
-.
-├── docker-compose.yml        # chromadb + the PaperLens services (one command)
-├── .env.example              # environment template: copy to .env (git-ignored)
-├── src/
-│   ├── data-collector/       # OpenAlex -> raw, versioned page files
-│   ├── data-processor/       # cleaning -> corpus; BM25 index; SPECTER2 vectors -> ChromaDB; retrieval library
-│   ├── model-training/       # evaluation of the retrieval models (baseline_v1, bias_v1, content_v1)
-│   ├── api-service/          # FastAPI gateway (docs/api_contract.md): hybrid search, details, PDF download
-│   ├── frontend-app/         # React web app served by nginx
-│   ├── mcp-service/          # placeholder: agent tools over the API (after MS3)
-│   ├── model-deploy/         # placeholder: separate model serving if the encoder needs a GPU endpoint
-│   ├── ml-workflow/          # placeholder: Vertex AI pipeline for the monthly refresh (MS4)
-│   └── deployment/           # placeholder: Pulumi IaC for GCP (deployment milestone)
-├── data/metadata/            # dataset version manifests (committed); data/raw, data/processed are git-ignored
-├── artifacts/*/manifest.json # index version manifests (committed); vectors and index files are git-ignored
-├── experiments/              # eval sets, metrics, reports
-├── logs/                     # run logs (MS2 evidence, force-added)
-└── docs/                     # contract, design, Docker tests, feedback response, screenshots, slides
-```
-
-```
-  OpenAlex API
-       │
-  data-collector ──► data/raw/<version>/
-       │
-  data-processor ──► data/processed/<version>/ + data/metadata/<version>.json
-       │          ├─► artifacts/bm25_v1/
-       │          └─► artifacts/specter2_index_v1/ ──load──► ChromaDB  (collection specter2_index_v1__<version>)
-       │                                                        │
-  api-service :8000  ◄── BM25 (in process) + SPECTER2 query encoder + ChromaDB ──┘
-       │
-  frontend-app :3000           model-training ──► experiments/   (on demand)
+docker-compose.yml        # chromadb + all PaperLens services
+.env.example              # copy to .env (git-ignored)
+src/
+  data-collector/         # OpenAlex -> data/raw/<version>/
+  data-processor/         # cleaning, BM25 index, SPECTER2 vectors -> ChromaDB, retrieval library
+  model-training/         # evaluation of retrieval models (baseline_v1, bias_v1, content_v1)
+  api-service/            # FastAPI: search, paper details, PDF download
+  frontend-app/           # React app served by nginx
+  mcp-service/ model-deploy/ ml-workflow/ deployment/   # placeholders for later milestones
+data/metadata/            # dataset manifests (committed); data/raw and data/processed are git-ignored
+artifacts/*/manifest.json # index manifests (committed); index files are git-ignored
+experiments/              # eval sets, metrics, reports
+logs/                     # run logs
+docs/                     # API contract, design, Docker tests, screenshots, slides
 ```
 
 ## Service layout
-Each service follows the template's layout:
-```
-src/<service-name>/
-├── Dockerfile
-├── pyproject.toml            # dependencies, managed with uv (uv.lock committed)
-├── README.md
-├── src/<package>/            # source code
-└── tests/
-```
-`frontend-app` uses `package.json` and `package-lock.json` instead of uv.
-
-**Shared code.** The retrieval library `paperlens_retrieval` lives in `data-processor`, and `api-service` and
-`model-training` install it as a uv path dependency. Those three images therefore build with `./src` as the
-context; the template uses each service's own folder. `data-collector` builds from its own folder, as in the
-template.
+Each service is `src/<service-name>/` with a `Dockerfile`, `pyproject.toml` + `uv.lock` (uv), `README.md`,
+`src/<package>/` and `tests/`. `frontend-app` uses `package.json`/`package-lock.json` instead. The retrieval
+library `paperlens_retrieval` lives in `data-processor` and is a uv path dependency of `api-service` and
+`model-training`, so those three images build with `./src` as context.
 
 ## Quick start
-Prerequisites: Docker with Compose v2 (Windows: Docker Desktop on WSL2, see
-[docs/docker_testing.md §0](docs/docker_testing.md)).
+Requires Docker with Compose v2 (Windows: Docker Desktop on WSL2, see [docs/docker_testing.md §0](docs/docker_testing.md)). Put OpenAlex API key in `.env` next to `docker-compose.yml`. The content of `.env` is: `OPENALEX_API_KEY=[your api key]`
+
 ```bash
-cp .env.example .env               # then set OPENALEX_API_KEY (free key, needed for a fresh data pull)
 docker compose up --build -d       # chromadb, data-collector -> data-processor -> api-service -> frontend-app
-docker compose ps                  # wait until api-service is "healthy" (about 1-2 min on a warm run)
 ```
-Then open the web app at **http://localhost:3000**. `frontend-app` starts only after `api-service` is healthy.
-Port 8000 is the API (JSON only), not the web app.
+Get an OpenAlex key at http://openalex.org/login?redirect=/settings/api-key. Open http://localhost:3000 (the app
+starts once `api-service` is healthy).
 
 | Service | Address |
 |---|---|
 | Web app (`frontend-app`) | http://localhost:3000 |
-| API (`api-service`) | http://localhost:8000 (OpenAPI docs: `/docs`) |
+| API (`api-service`) | http://localhost:8000, OpenAPI docs at `/docs` |
 | ChromaDB (`chromadb`) | http://localhost:8001 |
 
-**Frontend dev server (hot reload):** with the stack running in Docker, run the Vite dev server against the same
-API and open http://localhost:5173:
-```bash
-cd src/frontend-app
-npm install
-npm run dev          # real API at http://localhost:8000; `npm run dev:mock` needs no backend
-```
-The Docker image bakes the API address in at build time from `PAPERLENS_API_BASE`, so rebuild `frontend-app`
-after changing it or `API_PORT`. More in [src/frontend-app/README.md](src/frontend-app/README.md).
+A cold run (empty `data/`) pulls about 20k works and encodes them with SPECTER2 on CPU, which takes 15 minutes to
+over an hour (the log prints `encoded N/19549`). A warm run reuses every finished step after checking sha256
+manifests and takes seconds.
 
-**Common commands:**
+### GPU encoding (optional)
+The images use CPU PyTorch, but the SPECTER2 index can be built on the host since `artifacts/` is shared, and
+`data-processor` reuses an index that matches the corpus. Needs [uv](https://docs.astral.sh/uv/) and an NVIDIA
+driver supporting CUDA 13.0. Run from the repo root:
 ```bash
-docker compose exec api-service python -m paperlens_api.smoke     # end-to-end API check
-docker compose run --rm model-training evaluate                   # baseline_v1 (also: bias, benchmark)
-docker compose run --rm data-processor search "citation recommendation" --method hybrid
-docker compose logs -f api-service                                # follow logs
-docker compose down                                               # stop everything
-docker compose down -v                                            # stop and delete the ChromaDB volume
-```
-
-**Cold vs warm runs:**
-- **Cold run:** a fresh clone with an empty `data/` pulls about 20k works (needs `OPENALEX_API_KEY`) and encodes
-  them with SPECTER2 on CPU. The encoding takes 15 minutes to over an hour depending on the CPU (the log prints
-  `encoded N/19549` every 3,200 papers). Use a GPU to cut this to a few minutes (below).
-- **Warm run:** every finished step is reused, so it takes seconds. Each step checks its outputs against their
-  sha256 manifests.
-
-**Encoding on a GPU:** the Docker images ship CPU-only PyTorch, but the SPECTER2 index can be built on the host
-with an NVIDIA GPU, because `artifacts/` is a shared host folder. The data-processor reuses any index that
-matches the corpus. Needs [uv](https://docs.astral.sh/uv/) and an NVIDIA driver that supports CUDA 13.0.
-```bash
-docker compose up --build -d data-collector       # pull + wait for it to exit (skip if data/ is already pulled)
+docker compose run --rm --build data-collector    # pull; returns when done, ~2 min (reused if already pulled)
 docker compose stop data-processor                # if it is already encoding on CPU (nothing is lost)
 uv run --project src/data-processor --extra cu130 python -m paperlens_processor preprocess
 uv run --project src/data-processor --extra cu130 python -m paperlens_processor index --device cuda
 docker compose up --build -d                      # data-processor logs "up to date -- skipping", loads ChromaDB
 ```
-Run these from the repo root: `data/` and `artifacts/` are resolved from the current folder. Check that the log
-says `SPECTER2 loaded on cuda`. The first `uv run` installs CUDA PyTorch (a few GB).
+The log should show `SPECTER2 loaded on cuda`. The first `uv run` downloads CUDA PyTorch (a few GB).
+
+### Frontend dev server
+With the stack running, open http://localhost:5173:
+```bash
+cd src/frontend-app
+npm install
+npm run dev          # uses the API at http://localhost:8000; `npm run dev:mock` needs no backend
+```
+The Docker image bakes in `PAPERLENS_API_BASE` at build time, so rebuild `frontend-app` after changing it or
+`API_PORT`. See [src/frontend-app/README.md](src/frontend-app/README.md).
+
+### Common commands
+```bash
+docker compose exec api-service python -m paperlens_api.smoke     # end-to-end API check
+docker compose run --rm model-training evaluate                   # baseline_v1 (also: bias, benchmark)
+docker compose run --rm data-processor search "citation recommendation" --method hybrid
+docker compose logs -f api-service
+docker compose down                                               # add -v to delete the ChromaDB volume
+
+# full cleanup
+docker compose --profile eval down -v --rmi all --remove-orphans
+docker builder prune -af
+```
 
 ## Configuration
-All configuration comes from environment variables; `.env.example` documents each one. Compose reads `.env`.
-`OPENALEX_API_KEY` reaches only `data-collector`. **Never commit `.env`** or credentials; keep any future GCP
-service-account key outside the repository.
+Compose reads `.env`; `.env.example` documents every variable. `OPENALEX_API_KEY` is passed only to
+`data-collector`. Do not commit `.env` or any credentials.
 
 | Variable | Used by | Default |
 |---|---|---|
 | `OPENALEX_API_KEY`, `OPENALEX_MAILTO` | data-collector | none (key required for a fresh pull) |
 | `PAPERLENS_DATASET_VERSION` | all | `openalex_nlp_v1` |
-| `PAPERLENS_VECTOR_STORE` | data-processor, api-service, model-training | `chroma` in compose; `exact` (in process) for local uv runs |
+| `PAPERLENS_VECTOR_STORE` | data-processor, api-service, model-training | `chroma` in compose, `exact` for local uv runs |
 | `PAPERLENS_RANKING_METHOD` | api-service | `hybrid` |
 | `API_PORT`, `FRONTEND_PORT`, `CHROMA_PORT` | host ports | 8000, 3000, 8001 |
 
-**Differences from the template, and why:**
-
-| Template | PaperLens | Why |
-|---|---|---|
-| PostgreSQL | not used | Paper metadata is a versioned parquet snapshot plus a sha256 manifest; nothing is written at runtime. A relational store would add state without a use yet. |
-| ChromaDB `latest`, `/api/v1/heartbeat` | pinned `1.5.9`, `/api/v2` heartbeat | Reproducible builds. Chroma 1.x removed the v1 API and has no `curl`, so the healthcheck uses bash. |
-| `.gitignore` drops `*.json` and `uv.lock` | both committed | The manifests version every dataset, index and experiment; the lock files make builds reproducible. |
-| Source mounted into containers (`./src/api-service:/app`) | images are self-contained | The images run exactly what was built and tested. |
-| `mcp-server` in compose | `mcp-service` is a placeholder | No code yet; it is added to compose when it has some. |
-
-## Adding a service
-1. Create `src/<service-name>/` with the layout above.
-2. Add it to `docker-compose.yml` with `container_name: paperlens-<name>` and `networks: [paperlens-network]`.
-
-## Documentation
-- **Retrieval method:** [docs/retrieval_core.md](docs/retrieval_core.md) covers the data pipeline, BM25,
-  SPECTER2 + ChromaDB, hybrid fusion, versioning, results, and local development with uv on a GPU.
-- **API:** [docs/api_contract.md](docs/api_contract.md) (contract) and [docs/api.md](docs/api.md) (run, test, design).
-- **App design:** [docs/app_design.md](docs/app_design.md): MS1 mock-up → MS2 wireframe → screenshots.
-- **Docker tests:** [docs/docker_testing.md](docs/docker_testing.md): warm, cold, API and frontend runs.
-- **Feedback response:** [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md): scope, updates, graph,
-  evaluation, bias.
-- **Slides:** [docs/slides/](docs/slides/).
+Differences from the template: no PostgreSQL (metadata is a versioned parquet snapshot with a sha256 manifest);
+ChromaDB pinned to `1.5.9` with a `/api/v2/heartbeat` healthcheck instead of `latest`; `*.json` manifests and
+`uv.lock` are committed rather than git-ignored.
 
 ## Milestone 2 deliverables
+We are on the non-LLM track (deliverable 4). For reference: ChromaDB holds the SPECTER2 vectors (HNSW, cosine,
+99.9% recall of the exact top-100), and each paper is one chunk (title + abstract, max 512 tokens, 0.1% truncated).
 
-**Track.** PaperLens is a retrieval system, not an LLM-generation app, so we follow the "vision / other
-modalities" track (deliverable 4). The LLM-track items still have counterparts here:
-- **Vector database:** ChromaDB, holding the SPECTER2 document vectors (HNSW, cosine). It returns 99.9% of the
-  exact top-100 on our corpus.
-- **Chunking:** one chunk per paper, title + abstract, at most 512 tokens; only 0.1% of papers are truncated.
-  Our queries and labels are paper-level, so splitting abstracts further would add nothing to measure.
-- **Retrieval flow:** shown below, from query to retrieved papers.
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | Environment setup | [docs/docker_testing.md §0](docs/docker_testing.md); uv setup in [docs/retrieval_core.md](docs/retrieval_core.md) |
+| 1 | Screenshots of running instances | [docs/screenshots/](docs/screenshots/) |
+| 2 | Dockerfiles + build instructions | `src/*/Dockerfile`, this README, [docs/docker_testing.md](docs/docker_testing.md) |
+| 2 | `pyproject.toml` (uv) per container | `src/{data-collector,data-processor,model-training,api-service}/pyproject.toml` + `uv.lock` |
+| 2 | `docker-compose.yml`, single command | `docker compose up --build` (verified 2026-10-16) |
+| 2 | Data/version tracking | [data/metadata/](data/metadata/), `artifacts/*/manifest.json`, table below |
+| 2 | Pipeline docs + run steps | this README, service READMEs, [docs/retrieval_core.md](docs/retrieval_core.md) |
+| 2 | Evidence: logs + sample input/output | [logs/](logs/), [docs/screenshots/docker_running_instances.txt](docs/screenshots/docker_running_instances.txt), [experiments/baseline_v1/sample_queries.md](experiments/baseline_v1/sample_queries.md), [docker_desktop_logs/](docker_desktop_logs/) |
+| 4 | Ingestion + preprocessing | [src/data-collector](src/data-collector), [src/data-processor](src/data-processor) |
+| 4 | Baseline models: datasets, hyperparameters, versions | [src/model-training](src/model-training/README.md), [docs/retrieval_core.md](docs/retrieval_core.md) Steps 2-4, `artifacts/*/manifest.json` |
+| 4 | Experiment logs, early results, next iteration | [experiments/](experiments/) (`baseline_v1`, `bias_v1`, `content_v1`); next steps in [docs/ms1_feedback_response.md §6](docs/ms1_feedback_response.md) |
+| 5 | Mock-up/wireframe + app skeleton | [docs/app_design.md](docs/app_design.md) |
+| - | API docs, MS1 feedback response, slides | [docs/api_contract.md](docs/api_contract.md), [docs/api.md](docs/api.md), [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md) |
 
-| # | Deliverable | Where | Status |
-|---|---|---|---|
-| 1 | Environment setup documentation | [docs/docker_testing.md §0](docs/docker_testing.md) (WSL2, Docker Desktop, memory); uv setup in [docs/retrieval_core.md](docs/retrieval_core.md) | ✅ |
-| 1 | Screenshot of running instances | [docs/screenshots/](docs/screenshots/): containers, app, API | ✅ |
-| 2 | Dockerfiles + build instructions | `src/*/Dockerfile`; this README; [docs/docker_testing.md](docs/docker_testing.md) | ✅ |
-| 2 | `pyproject.toml` (uv) per container | `src/{data-collector,data-processor,model-training,api-service}/pyproject.toml` + `uv.lock` | ✅ |
-| 2 | `docker-compose.yml`, one command | `docker compose up --build` | ✅ verified 2026-10-16 |
-| 2 | Data and version tracking | dataset manifests with sha256 ([data/metadata/](data/metadata/)); index manifests that refuse a mismatched dataset; ChromaDB collection named by index and dataset version, verified against the embeddings' sha256; Hugging Face models pinned to exact commits; `PAPERLENS_DATASET_VERSION` names the version every container uses | ✅ |
-| 2 | Pipeline documentation + exact run steps | this README, each service's README, [docs/retrieval_core.md](docs/retrieval_core.md) | ✅ |
-| 2 | Evidence end to end: logs + sample input → output | [logs/](logs/), [docs/screenshots/docker_running_instances.txt](docs/screenshots/docker_running_instances.txt), [experiments/baseline_v1/sample_queries.md](experiments/baseline_v1/sample_queries.md) | ✅ |
-| 3 | LLM track (RAG) | not our track; see "Track" above | n/a |
-| 4 | Containerized ingestion + preprocessing | [src/data-collector](src/data-collector), [src/data-processor](src/data-processor) | ✅ |
-| 4 | Baseline model adaptation: datasets, hyperparameters, model versions | [src/model-training](src/model-training/README.md), [docs/retrieval_core.md](docs/retrieval_core.md) Steps 2–4, `artifacts/*/manifest.json` | ✅ |
-| 4 | Experiment logs, early results, next iteration | [experiments/](experiments/) (`baseline_v1`, `bias_v1`, `content_v1`); next steps in [docs/ms1_feedback_response.md §6](docs/ms1_feedback_response.md) | ✅ |
-| 5 | Mock-up / wireframe + working app skeleton (UI ↔ backend) | [docs/app_design.md](docs/app_design.md) | ✅ |
-| — | Response to the MS1 feedback | [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md) | ✅ |
-| — | Slides | [docs/slides/](docs/slides/) | ✅ |
-
-**End-to-end retrieval example.** Input `POST /api/v1/searches {"query": "10.48550/arxiv.2312.07559"}`
-returns, from `docker compose exec api-service python -m paperlens_api.smoke` (SPECTER2 vectors from ChromaDB):
+### End-to-end retrieval example
+`POST /api/v1/searches {"query": "10.48550/arxiv.2312.07559"}`, from
+`docker compose exec api-service python -m paperlens_api.smoke`:
 ```
 1. [exact]   PaperQA: Retrieval-Augmented Generative Agent for Scientific Research
 2. [related] Language agents achieve superhuman synthesis of scientific knowledge
@@ -209,17 +138,28 @@ returns, from `docker compose exec api-service python -m paperlens_api.smoke` (S
 4. [related] CLAPnq : Cohesive Long-form Answers from Passages in Natural Questions for RAG s...
 5. [related] Exploring RAG Solutions to Reduce Hallucinations in LLMs
 ```
-Each card carries `semantic_similarity` and `keyword_score`; `meta.ranking_policy_version` is `retrieval_policy_v2`.
-Server time in Docker on a laptop CPU:
-- DOI search: about 8 ms.
-- Free-text search: 60–160 ms, mostly SPECTER2 encoding the query on CPU.
+Each result includes `semantic_similarity` and `keyword_score`; `meta.ranking_policy_version` is
+`retrieval_policy_v2`. Server time in Docker on a laptop CPU: about 8 ms for a DOI, 60-160 ms for free text
+(mostly query encoding).
 
-**Tests** (2026-10-16): 85 pass.
+### Tests
+85 tests pass (2026-10-16): data-collector 3, data-processor 22 (including a live ChromaDB round trip),
+model-training 5, api-service 49 (including tests on the real indexes), frontend-app 6 (vitest).
 
-| Service | Tests | Notes |
-|---|---|---|
-| data-collector | 3 | |
-| data-processor | 22 | includes a live ChromaDB round trip |
-| model-training | 5 | |
-| api-service | 49 | includes the tests on the real indexes |
-| frontend-app | 6 | vitest |
+## Data versions by container
+Every container reads `PAPERLENS_DATASET_VERSION` (default `openalex_nlp_v1`, set in `.env`). A dataset is
+identified by that name plus the sha256 of `papers.parquet` in its manifest (`files.papers.sha256`), since a new
+OpenAlex pull under the same name can differ. Each index manifest records the dataset hash it was built from; an
+index or ChromaDB collection with a mismatched hash is rebuilt, not reused.
+
+| Container | Reads | Writes | Versions it pins or checks |
+|---|---|---|---|
+| `data-collector` | OpenAlex API (query in `config`) | `data/raw/<version>/pages/`, `data/raw/<version>/ingest_manifest.json` | dataset version; resumes or reuses a pull only for the same query |
+| `data-processor` | `data/raw/<version>/` | `data/processed/<version>/{papers,citations}.parquet`, `data/metadata/<version>.json`, `artifacts/bm25_v1/`, `artifacts/specter2_index_v1/`, ChromaDB collection `specter2_index_v1__<version>` | sha256 of each output file; `bm25_v1` and `specter2_index_v1` record `dataset_papers_sha256`; SPECTER2 weights pinned by `hf_revisions` |
+| `chromadb` | - | volume `chroma_data` | collection named `<index_version>__<dataset_version>`, checked against the embeddings' sha256 on load |
+| `api-service` | `data/processed/<version>/`, `artifacts/bm25_v1/`, `artifacts/specter2_index_v1/manifest.json`, ChromaDB collection, `models/` | `logs/api_*.log` | refuses indexes built from a different dataset hash; responses report `meta.dataset_version`, `meta.index_versions`, `meta.ranking_policy_version` |
+| `model-training` | `data/processed/<version>/`, `artifacts/*/` (incl. `dense_bge-large_v1`, `dense_qwen3-0.6b_v1` if built), `experiments/eval_sets/*__<version>.json` | `experiments/baseline_v1/` (`evaluate`), `experiments/bias_v1/` (`bias`), `experiments/content_v1/` (`benchmark`) | results record `dataset_version`; dense models pinned by `hf_revision` |
+| `frontend-app` | at build time: `data/metadata/openalex_nlp_v1.json`, `artifacts/{bm25_v1,specter2_index_v1}/manifest.json`, `experiments/{baseline_v1,content_v1}/` | static site (nginx) | shows the committed numbers; rebuild after the manifests change |
+
+Data files (`data/raw`, `data/processed`, index binaries, `models/`) are git-ignored. All manifests are committed,
+so `git log` shows which data version each result came from.

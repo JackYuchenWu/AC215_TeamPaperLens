@@ -1,0 +1,14 @@
+2026-10-20 19:21:27,207 INFO paperlens_data | dataset openalex_nlp_v1 | filter=primary_topic.id:T10181|T10028,publication_year:2015-2026,language:en,type:article|conference-paper|preprint,is_retracted:false | max_papers=20000
+2026-10-20 19:21:27,239 INFO paperlens_data.ingest | resuming: 1 pages / 100 works already on disk
+2026-10-20 19:21:27,876 INFO paperlens_data.ingest | filter matches 131110 works; pulling 20000 -> ~199 more requests (~$0.0199). Budget left today: $0.9999
+2026-10-20 19:21:38,999 INFO paperlens_data.ingest | page 20/200: 2000 works so far (11.8s, $0.0019 spent)
+2026-10-20 19:21:50,152 INFO paperlens_data.ingest | page 40/200: 4000 works so far (22.9s, $0.0039 spent)
+2026-10-20 19:22:00,739 INFO paperlens_data.ingest | page 60/200: 6000 works so far (33.5s, $0.0059 spent)
+2026-10-20 19:22:11,121 INFO paperlens_data.ingest | page 80/200: 8000 works so far (43.9s, $0.0079 spent)
+2026-10-20 19:22:21,814 INFO paperlens_data.ingest | page 100/200: 10000 works so far (54.6s, $0.0099 spent)
+2026-10-20 19:22:32,301 INFO paperlens_data.ingest | page 120/200: 12000 works so far (65.1s, $0.0119 spent)
+2026-10-20 19:22:43,830 INFO paperlens_data.ingest | page 140/200: 14000 works so far (76.6s, $0.0139 spent)
+2026-10-20 19:22:54,427 INFO paperlens_data.ingest | page 160/200: 16000 works so far (87.2s, $0.0159 spent)
+2026-10-20 19:23:04,767 INFO paperlens_data.ingest | page 180/200: 18000 works so far (97.5s, $0.0179 spent)
+2026-10-20 19:23:15,174 INFO paperlens_data.ingest | page 200/200: 20000 works so far (107.9s, $0.0199 spent)
+2026-10-20 19:23:15,723 INFO paperlens_data.ingest | ingest done: 20000 works, 29.0 MB gzip on disk

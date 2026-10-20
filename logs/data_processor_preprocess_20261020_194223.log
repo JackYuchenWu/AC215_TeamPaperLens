@@ -1,0 +1,3 @@
+2026-10-20 19:42:37,538 INFO paperlens_processor.preprocess | preprocess: 20000 raw -> 19549 papers (12.0% missing abstract); 681383 edges, 225663 in-corpus
+2026-10-20 19:42:38,836 INFO paperlens_processor | wrote /data/processed/openalex_nlp_v1/papers.parquet (19549 papers) and /data/processed/openalex_nlp_v1/citations.parquet (681383 edges)
+2026-10-20 19:42:38,836 INFO paperlens_processor | dataset manifest: /data/metadata/openalex_nlp_v1.json
