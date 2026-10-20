@@ -86,12 +86,24 @@ cp .env.example .env               # then set OPENALEX_API_KEY (free key, needed
 docker compose up --build -d       # chromadb, data-collector -> data-processor -> api-service -> frontend-app
 docker compose ps                  # wait until api-service is "healthy" (about 1-2 min on a warm run)
 ```
+Then open the web app at **http://localhost:3000**. `frontend-app` starts only after `api-service` is healthy.
+Port 8000 is the API (JSON only), not the web app.
 
 | Service | Address |
 |---|---|
 | Web app (`frontend-app`) | http://localhost:3000 |
 | API (`api-service`) | http://localhost:8000 (OpenAPI docs: `/docs`) |
 | ChromaDB (`chromadb`) | http://localhost:8001 |
+
+**Frontend dev server (hot reload):** with the stack running in Docker, run the Vite dev server against the same
+API and open http://localhost:5173:
+```bash
+cd src/frontend-app
+npm install
+npm run dev          # real API at http://localhost:8000; `npm run dev:mock` needs no backend
+```
+The Docker image bakes the API address in at build time from `PAPERLENS_API_BASE`, so rebuild `frontend-app`
+after changing it or `API_PORT`. More in [src/frontend-app/README.md](src/frontend-app/README.md).
 
 **Common commands:**
 ```bash
@@ -105,9 +117,23 @@ docker compose down -v                                            # stop and del
 
 **Cold vs warm runs:**
 - **Cold run:** a fresh clone with an empty `data/` pulls about 20k works (needs `OPENALEX_API_KEY`) and encodes
-  them with SPECTER2 on CPU, about 16 minutes in total.
+  them with SPECTER2 on CPU. The encoding takes 15 minutes to over an hour depending on the CPU (the log prints
+  `encoded N/19549` every 3,200 papers). Use a GPU to cut this to a few minutes (below).
 - **Warm run:** every finished step is reused, so it takes seconds. Each step checks its outputs against their
   sha256 manifests.
+
+**Encoding on a GPU:** the Docker images ship CPU-only PyTorch, but the SPECTER2 index can be built on the host
+with an NVIDIA GPU, because `artifacts/` is a shared host folder. The data-processor reuses any index that
+matches the corpus. Needs [uv](https://docs.astral.sh/uv/) and an NVIDIA driver that supports CUDA 13.0.
+```bash
+docker compose up --build -d data-collector       # pull + wait for it to exit (skip if data/ is already pulled)
+docker compose stop data-processor                # if it is already encoding on CPU (nothing is lost)
+uv run --project src/data-processor --extra cu130 python -m paperlens_processor preprocess
+uv run --project src/data-processor --extra cu130 python -m paperlens_processor index --device cuda
+docker compose up --build -d                      # data-processor logs "up to date -- skipping", loads ChromaDB
+```
+Run these from the repo root: `data/` and `artifacts/` are resolved from the current folder. Check that the log
+says `SPECTER2 loaded on cuda`. The first `uv run` installs CUDA PyTorch (a few GB).
 
 ## Configuration
 All configuration comes from environment variables; `.env.example` documents each one. Compose reads `.env`.
