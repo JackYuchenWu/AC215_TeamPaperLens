@@ -145,6 +145,9 @@ def preprocess(raw_works: Iterable[dict], cfg: DatasetConfig) -> tuple[pd.DataFr
     # 1. normalize
     records = [normalize_work(w) for w in raw_works]
     stats["raw_records"] = len(records)
+    # write these counters even when 0, so the summary keeps the same keys (the frontend types it from the JSON)
+    stats.update(dict.fromkeys(["dropped_no_title", "dropped_front_matter", "dup_same_doi", "dup_same_title",
+                                "missing_abstract", "abstract_too_short"], 0))
 
     # 2. filter unusable records
     usable = []
