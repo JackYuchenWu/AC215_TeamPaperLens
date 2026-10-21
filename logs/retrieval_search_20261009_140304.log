@@ -1,5 +1,0 @@
-2026-10-09 14:03:05,148 INFO paperlens_retrieval.corpus | loaded corpus openalex_nlp_v1: 19082 papers
-2026-10-09 14:03:09,594 INFO paperlens_retrieval.specter2 | SPECTER2 loaded on cuda (revisions {'allenai/specter2_base': '3447645e', 'allenai/specter2': '20815596', 'allenai/specter2_adhoc_query': '3f444881'})
-2026-10-09 14:03:09,599 INFO paperlens_retrieval | bm25 | query='retrieval augmented generation for scientific literature' | 5 results in 4.7 ms
-2026-10-09 14:03:09,599 WARNING adapters.model_mixin | There are adapters available but none are activated for the forward pass.
-2026-10-09 14:03:09,884 INFO paperlens_retrieval | specter2 | query='retrieval augmented generation for scientific literature' | 5 results in 285.2 ms

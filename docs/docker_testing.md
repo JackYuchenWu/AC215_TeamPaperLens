@@ -117,6 +117,9 @@ The top 5 for each method should match `experiments/baseline_v1/sample_queries.m
 - Screenshots of `docker compose ps -a`, `docker images "paperlens/*"`, and the Docker Desktop *Containers* tab.
 - The new log files in `logs/` (`data_pipeline_all_*.log`, `retrieval_build_*.log`, `retrieval_evaluate_*.log`).
 
+Generated logs and Docker Desktop exports are git-ignored. Keep any required raw run evidence with
+the milestone submission; retain experiment reports, metrics and evaluation sets in the repository.
+
 ---
 
 ## Test B: cold run (clean copy, nothing precomputed)

@@ -18,6 +18,9 @@ models/
 
 # Local caches
 .cache/
+node_modules/
+dist/
+*.tsbuildinfo
 .env
 *.env
 
@@ -27,7 +30,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-logs/
+# Generated logs and Docker Desktop exports
+/logs/
+/docker_desktop_logs/
 *.log
-openalex.env
-docs/

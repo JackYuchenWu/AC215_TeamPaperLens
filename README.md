@@ -21,7 +21,8 @@ PaperLens is therefore content-first:
 - **Evaluation:** popularity-aware. The primary metric is **long-tail NDCG@10**, measured on relevant papers
   outside the 10% most cited, plus the share of famous papers in the top 10.
 
-Full reasoning: [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md).
+Evidence for the revised scope: [bias audit](experiments/bias_v1/report.md) and
+[content-first evaluation](experiments/content_v1/report.md).
 
 ## Status
 | Component | Location | Status |
@@ -45,12 +46,14 @@ docker compose run --rm evaluate       # baseline experiment
 - **Frontend:** [services/frontend/README.md](services/frontend/README.md)
 - **Local development without Docker (uv, GPU), versioning, schemas and results:**
   [docs/retrieval_core.md](docs/retrieval_core.md)
-- **Response to MS1 feedback (scope, updates, graph, evaluation, bias):**
-  [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md), with evidence in `experiments/bias_v1/` and
-  `experiments/content_v1/`
+- **Scope and evaluation:** [bias audit](experiments/bias_v1/report.md) and
+  [content-first evaluation](experiments/content_v1/report.md)
 - **API contract:** [docs/api_contract.md](docs/api_contract.md)
 - **API run, test and design notes:** [docs/api.md](docs/api.md)
 - **Step-by-step Docker test procedure:** [docs/docker_testing.md](docs/docker_testing.md)
+- **Project references:** [proposal](docs/proposal/PaperLens%20Proposal.pdf),
+  [course guidelines](docs/course/AC%20215%20Project%20Guidelines.md), and
+  [archived planning notes](docs/archive/Pre%20Project%20Outline.txt)
 
 ## Layout
 ```
@@ -61,6 +64,9 @@ services/frontend/        React + Vite web app                (package.json)
 data/metadata/            dataset version manifests (committed); data/raw + data/processed are git-ignored
 artifacts/*/manifest.json index version manifests (committed); index binaries are git-ignored
 experiments/              eval sets, metrics, reports, sample queries
-logs/                     pipeline and API run logs (MS2 evidence)
-docs/                     documentation
+logs/                     generated pipeline and API logs (git-ignored)
+docs/                     setup and API documentation, proposal, course references, archived planning
 ```
+
+Generated logs and Docker Desktop exports are kept out of Git. Committed experiment reports,
+metrics, evaluation sets and version manifests preserve the recorded results.
