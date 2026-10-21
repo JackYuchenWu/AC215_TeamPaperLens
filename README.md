@@ -6,26 +6,6 @@ PaperLens finds related NLP papers. You can give it a DOI, a paper title, or jus
 abstract or a rough idea. We care most about papers that are relevant but easy to miss with keyword search or
 when results are sorted by popularity.
 
-## Research question
-
-This was revised after the MS1 feedback:
-
-> Basseri, Protopapas et al. (2026) found that content-only hybrid retrieval works well for citation recommendation
-> in astrophysics. Does it also work for finding related NLP papers, in particular relevant papers outside the
-> most-cited 10%? And how far does each signal (BM25, dense embeddings, and their fusion) push the top results
-> toward papers that are already popular?
-
-In MS1 we planned to rank papers using citation-graph features. When we tested this (`experiments/bias_v1`),
-we found that the labels in a citation benchmark are much more popular than the corpus as a whole: 59% of them
-are in the top 10% by citations. Boosting SPECTER2's results by citation count raised NDCG@10 by 37% (0.142 to
-0.195) even though the content was no better, so a citation-based reranker can't be fairly validated on labels
-like these.
-
-We moved to a content-first design instead. Papers are ranked with hybrid BM25 + dense retrieval, and the
-citation graph is only used to check for bias. Our main metric is long-tail NDCG@10, computed on relevant papers
-outside the 10% most cited, and we report it alongside the share of the top 10 that are highly cited. More
-detail is in [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md), with the supporting results in
-`experiments/bias_v1/` and `experiments/content_v1/`.
 
 ## Status
 
@@ -53,7 +33,11 @@ won't page past the first page of results without one. Put `OPENALEX_API_KEY=...
 To run things without Docker (uv, GPU), see [docs/retrieval_core.md](docs/retrieval_core.md), which also covers
 versioning, schemas and results. The API is documented in [docs/api_contract.md](docs/api_contract.md) and
 [docs/api.md](docs/api.md), the frontend in [services/frontend/README.md](services/frontend/README.md), and
-[docs/docker_testing.md](docs/docker_testing.md) walks through testing the Docker setup step by step.
+[docs/docker_testing.md](docs/docker_testing.md) walks through testing the Docker setup step by step. The
+[bias audit](experiments/bias_v1/report.md) and [content-first evaluation](experiments/content_v1/report.md)
+explain why we changed scope after MS1. Our [proposal](docs/proposal/PaperLens%20Proposal.pdf), the
+[course guidelines](docs/course/AC%20215%20Project%20Guidelines.md) and some
+[old planning notes](docs/archive/Pre%20Project%20Outline.txt) are also in `docs/`.
 
 ## Layout
 
@@ -65,6 +49,9 @@ services/frontend/        React + Vite web app                  (package.json)
 data/metadata/            dataset version manifests (committed); data/raw and data/processed are git-ignored
 artifacts/*/manifest.json index version manifests (committed); index binaries are git-ignored
 experiments/              eval sets, metrics, reports, sample queries
-logs/                     pipeline and API run logs (MS2 evidence)
-docs/                     documentation
+logs/                     pipeline and API run logs (git-ignored)
+docs/                     setup and API docs, proposal, course guidelines, old planning notes
 ```
+
+Logs and Docker Desktop exports aren't committed. The recorded results live in the experiment reports, metrics,
+eval sets and version manifests that are.
