@@ -20,21 +20,21 @@
   "pct_docs_truncated_sample2000": 0.1,
   "batch_size": 32,
   "dtype": "float32",
-  "device": "cuda",
-  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
-  "torch_version": "2.14.1+cu130",
+  "device": "cpu",
+  "device_name": "cpu",
+  "torch_version": "2.14.1+cpu",
   "vector_index": {
     "type": "faiss.IndexFlatIP",
     "metric": "cosine (inner product on L2-normalized)",
     "faiss_version": "1.15.1",
-    "ntotal": 19082
+    "ntotal": 19549
   },
   "dataset_version": "openalex_nlp_v1",
-  "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
-  "num_docs": 19082,
-  "encode_seconds": 111.9,
-  "docs_per_second": 170.5,
-  "embeddings_bytes": 58619904,
-  "built_at": "2026-10-09T18:05:19+00:00",
-  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
+  "dataset_papers_sha256": "4d035d0b39d5357d5fb0d956a72d3f654cdfebaad57e9f19f78711edc5383b2f",
+  "num_docs": 19549,
+  "encode_seconds": 932.6,
+  "docs_per_second": 21.0,
+  "embeddings_bytes": 60054528,
+  "built_at": "2026-10-20T23:34:01+00:00",
+  "code_git_commit": null
 }
