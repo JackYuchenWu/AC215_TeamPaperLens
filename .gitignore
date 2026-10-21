@@ -40,9 +40,10 @@ artifacts/*/*
 # Downloaded model weights (exact commits recorded in artifacts/*/manifest.json)
 models/
 
-# Logs: run logs that serve as MS2 evidence are force-added (git add -f)
-docs/
-docs/*.md
+# Generated logs; committed milestone evidence is retained
+/logs/
+/docker_desktop_logs/
+*.log
 
 # Node (frontend-app)
 node_modules/
@@ -63,6 +64,3 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-
-
-openalex.env
