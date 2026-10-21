@@ -54,11 +54,11 @@ docker compose run --rm data-processor search "retrieval augmented generation fo
 Containers have fixed names, so first remove the main repo's stack, then clone into a separate folder and copy `.env`:
 ```bash
 docker compose --profile eval down -v --rmi all --remove-orphans
-git clone -b milestone2 https://github.com/JackYuchenWu/ac215-project.git paperlens-test && cd paperlens-test   # then copy .env here
+git clone -b milestone2 https://github.com/JackYuchenWu/AC215_TeamPaperLens.git paperlens-test && cd paperlens-test   # then copy .env here
 docker compose up --build -d
 ```
 The pull is ~20k works (~2 min). SPECTER2 encoding of ~19.5k papers on CPU takes 15-60+ min depending on the
-machine (`encoded N/...` is logged every 3,200 papers). The README has GPU steps that cut this to a few minutes.
+machine (`encoded N/...` is logged every 3,200 papers). See [local setup](retrieval_core.md) for GPU indexing.
 A second `docker compose up` should skip everything in seconds.
 
 Keep the committed `experiments/eval_sets/`. On 2026-10-09 a re-pull differed in 3 of 19,082 papers (citation
@@ -82,6 +82,8 @@ PAPERLENS_API_BASE=http://my-vm:8000 docker compose build frontend-app
 ```
 
 ## Evidence to capture
+
+New logs and Docker Desktop exports are git-ignored. Existing milestone evidence remains committed.
 
 `docker compose ps -a`, smoke-test output, `docker images "paperlens/*"`, and screenshots of the UI, saved in
 `docs/screenshots/`, plus the new `logs/*.log` files.
