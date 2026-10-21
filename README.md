@@ -21,7 +21,7 @@ are in the top 10% by citations. Boosting SPECTER2's results by citation count r
 0.195) even though the content was no better, so a citation-based reranker can't be fairly validated on labels
 like these.
 
-So we switched to a content-first design. Papers are ranked with hybrid BM25 + dense retrieval, and the
+We moved to a content-first design instead. Papers are ranked with hybrid BM25 + dense retrieval, and the
 citation graph is only used to check for bias. Our main metric is long-tail NDCG@10, computed on relevant papers
 outside the 10% most cited, and we report it alongside the share of the top 10 that are highly cited. More
 detail is in [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md), with the supporting results in
@@ -31,12 +31,12 @@ detail is in [docs/ms1_feedback_response.md](docs/ms1_feedback_response.md), wit
 
 | Component | Location | Status |
 |---|---|---|
-| OpenAlex ingestion and preprocessing | `services/data_pipeline` | `openalex_nlp_v1` has 19,082 papers and 734k citation edges. The `openalex_nlp_v2` profile is ready: all NLP-topic works, works with missing language kept, PDF links and DOI aliases. |
+| OpenAlex ingestion and preprocessing | `services/data_pipeline` | `openalex_nlp_v1` has 19,082 papers and 734k citation edges. `openalex_nlp_v2` is set up but not pulled yet; it covers all NLP-topic works, keeps works with no language tag, and adds PDF links and DOI aliases. |
 | Retrieval | `services/retrieval` | BM25, SPECTER2, general dense encoders (bge-large, Qwen3-Embedding-0.6B) and hybrid rank fusion |
-| Evaluation | `services/retrieval`, `experiments/` | `content_v1` uses a survey benchmark (expert-curated) and a citation benchmark, with time-aware splits, long-tail and exposure metrics and a popularity control. Qwen3-Embedding-0.6B is currently best, on its own or fused with BM25, at +0.027 long-tail NDCG@10 over SPECTER2. Older runs: `baseline_v1` (MS2) and `bias_v1` (evidence for the feedback response). |
-| API (FastAPI) | `services/api` | Implements `docs/api_contract.md`. Ranking policy `retrieval_policy_v2` is the hybrid. |
+| Evaluation | `services/retrieval`, `experiments/` | `content_v1` is the current evaluation, on a survey benchmark and a citation benchmark. Qwen3-Embedding-0.6B does best so far (+0.027 long-tail NDCG@10 over SPECTER2). `baseline_v1` is from MS2 and `bias_v1` backs up the feedback response. |
+| API (FastAPI) | `services/api` | Implements `docs/api_contract.md` and ranks with the hybrid (`retrieval_policy_v2`). |
 | Frontend (React + Vite) | `services/frontend` | Runs against the API (`npm run dev`) or a mock (`npm run dev:mock`) |
-| Docker Compose pipeline | `docker-compose.yml` | data-pipeline → indexer → api (→ evaluate). Frontend container not added yet. |
+| Docker Compose pipeline | `docker-compose.yml` | data-pipeline -> indexer -> api, plus an optional evaluate step. No frontend container yet. |
 
 ## Running it
 
