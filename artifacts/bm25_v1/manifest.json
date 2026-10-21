@@ -11,11 +11,11 @@
   },
   "indexed_field": "title + '. ' + abstract (title only if abstract missing)",
   "dataset_version": "openalex_nlp_v1",
-  "dataset_papers_sha256": "4d035d0b39d5357d5fb0d956a72d3f654cdfebaad57e9f19f78711edc5383b2f",
-  "num_docs": 19549,
-  "vocab_size": 34340,
-  "mean_doc_tokens": 99.9,
-  "build_seconds": 0.82,
-  "built_at": "2026-10-20T23:18:21+00:00",
-  "code_git_commit": null
+  "dataset_papers_sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+  "num_docs": 19082,
+  "vocab_size": 33750,
+  "mean_doc_tokens": 99.2,
+  "build_seconds": 1.19,
+  "built_at": "2026-10-09T18:03:22+00:00",
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
 }

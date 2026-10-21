@@ -1,7 +1,7 @@
 {
   "dataset_name": "openalex_nlp",
   "dataset_version": "openalex_nlp_v1",
-  "created_at": "2026-10-20T23:18:19+00:00",
+  "created_at": "2026-10-09T17:48:27+00:00",
   "source": "OpenAlex REST API (https://api.openalex.org/works)",
   "config": {
     "version": "openalex_nlp_v1",
@@ -32,67 +32,68 @@
   "ingest": {
     "dataset_version": "openalex_nlp_v1",
     "status": "complete",
-    "pulled_at": "2026-10-20T23:18:17+00:00",
+    "pulled_at": "2026-10-09T17:48:22+00:00",
     "n_works": 20000,
     "n_pages": 200,
-    "total_matching_in_openalex": 131110,
-    "download_seconds_this_run": 93.3,
+    "total_matching_in_openalex": 141251,
+    "download_seconds_this_run": 104.2,
     "api_cost_usd_this_run": 0.02,
-    "raw_bytes_gzip": 28954725
+    "raw_bytes_gzip": 29181395
   },
-  "preprocess_seconds": 2.2,
+  "preprocess_seconds": 4.6,
   "stats": {
     "raw_records": 20000,
-    "dropped_front_matter": 29,
+    "dropped_front_matter": 32,
+    "dropped_no_title": 2,
     "dup_same_doi": 24,
-    "dup_same_title": 398,
-    "missing_abstract": 2349,
-    "abstract_too_short": 97,
-    "final_papers": 19549,
-    "citation_edges_total": 681383,
-    "citation_edges_in_corpus": 225663,
-    "pct_missing_abstract": 12.02,
-    "mean_references_per_paper": 34.86,
-    "mean_in_corpus_references_per_paper": 11.54,
-    "papers_with_ge5_in_corpus_references": 12387,
-    "papers_with_zero_in_corpus_links": 869,
+    "dup_same_title": 860,
+    "missing_abstract": 2333,
+    "abstract_too_short": 95,
+    "final_papers": 19082,
+    "citation_edges_total": 734563,
+    "citation_edges_in_corpus": 206365,
+    "pct_missing_abstract": 12.23,
+    "mean_references_per_paper": 38.5,
+    "mean_in_corpus_references_per_paper": 10.81,
+    "papers_with_ge5_in_corpus_references": 11939,
+    "papers_with_zero_in_corpus_links": 820,
     "year_distribution": {
-      "2015": 1204,
-      "2016": 1589,
-      "2017": 1631,
-      "2018": 2235,
-      "2019": 2503,
-      "2020": 2625,
-      "2021": 2294,
-      "2022": 1789,
-      "2023": 1702,
-      "2024": 1478,
-      "2025": 470,
-      "2026": 29
+      "2015": 1237,
+      "2016": 1600,
+      "2017": 1642,
+      "2018": 2218,
+      "2019": 2482,
+      "2020": 2530,
+      "2021": 2224,
+      "2022": 1753,
+      "2023": 1626,
+      "2024": 1330,
+      "2025": 419,
+      "2026": 21
     },
     "type_distribution": {
-      "conference-paper": 12131,
-      "article": 5223,
-      "preprint": 2195
+      "conference-paper": 11730,
+      "article": 5238,
+      "preprint": 2114
     },
     "topic_distribution": {
-      "Topic Modeling": 12827,
-      "Natural Language Processing Techniques": 6722
+      "Topic Modeling": 12415,
+      "Natural Language Processing Techniques": 6667
     },
-    "open_access_pct": 82.23
+    "open_access_pct": 79.71
   },
   "files": {
     "papers": {
-      "path": "/data/processed/openalex_nlp_v1/papers.parquet",
-      "bytes": 21396390,
-      "sha256": "4d035d0b39d5357d5fb0d956a72d3f654cdfebaad57e9f19f78711edc5383b2f",
-      "rows": 19549
+      "path": "data/processed/openalex_nlp_v1/papers.parquet",
+      "bytes": 20735539,
+      "sha256": "0a95beeb676913e3f6241b6091184d3aeec3db2150bc85a55a6cb8cd45b5bc89",
+      "rows": 19082
     },
     "citations": {
-      "path": "/data/processed/openalex_nlp_v1/citations.parquet",
-      "bytes": 4929150,
-      "sha256": "cf7d58ed29375e92378dc45b103c6e28ea513464689a01269b3d15f8c4aedc27",
-      "rows": 681383
+      "path": "data/processed/openalex_nlp_v1/citations.parquet",
+      "bytes": 5600452,
+      "sha256": "62720fa872e30ad19b8fc2933526de6b3afa6a3349915ef2c3f6097f767df859",
+      "rows": 734563
     }
   },
   "schema": {
@@ -125,5 +126,5 @@
       "cited_in_corpus": "bool"
     }
   },
-  "code_git_commit": null
+  "code_git_commit": "38c3804561f9db129791a65b536759027d342323"
 }
