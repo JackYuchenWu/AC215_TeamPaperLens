@@ -1,0 +1,140 @@
+{
+  "menu_id": "menu_000",
+  "restaurant": "Casa Luna",
+  "sections": [
+    {
+      "header": "From the Kitchen",
+      "items": [
+        {
+          "name": "Makeahead Pork Dumplings",
+          "price": "23.00",
+          "description": "topped with aged parmesan"
+        },
+        {
+          "name": "Ginger Chicken and Broccoli",
+          "price": "9.00",
+          "description": ""
+        },
+        {
+          "name": "Mongolian Hot Pot",
+          "price": "19.00",
+          "description": "drizzled with olive oil and sea salt"
+        },
+        {
+          "name": "Chicken Wonton Soup",
+          "price": "19.50",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "header": "Starters",
+      "items": [
+        {
+          "name": "Chicken Stirfry with Mixed Peppers",
+          "price": "24.00",
+          "description": "finished with fresh herbs"
+        },
+        {
+          "name": "Chinese Fivespice Noodles with Broccoli",
+          "price": "26.99",
+          "description": ""
+        },
+        {
+          "name": "Chinese Barbecued Lamb Chops with Fried",
+          "price": "15.95",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "header": "Small Plates",
+      "items": [
+        {
+          "name": "Stirfried Shrimp with Garlic and Chile",
+          "price": "13.00",
+          "description": "finished with fresh herbs"
+        },
+        {
+          "name": "Asian Lettuce Wraps",
+          "price": "18.99",
+          "description": ""
+        },
+        {
+          "name": "Soba Noodles with Vegetables and Mint",
+          "price": "32.50",
+          "description": "with crispy shallots and lemon"
+        }
+      ]
+    }
+  ],
+  "style": {
+    "font_size": 28,
+    "background": "#F7F7F7",
+    "ink": "#1E1E1E",
+    "uppercase_headers": false,
+    "uppercase_names": false,
+    "price_style": "leader",
+    "blur": false,
+    "rotate_deg": -1.14,
+    "footer_lines": [
+      "Thank you for dining with us",
+      "All prices include tax"
+    ],
+    "font": "LiberationSerif-Regular.ttf"
+  },
+  "dish_names": [
+    "Makeahead Pork Dumplings",
+    "Ginger Chicken and Broccoli",
+    "Mongolian Hot Pot",
+    "Chicken Wonton Soup",
+    "Chicken Stirfry with Mixed Peppers",
+    "Chinese Fivespice Noodles with Broccoli",
+    "Chinese Barbecued Lamb Chops with Fried",
+    "Stirfried Shrimp with Garlic and Chile",
+    "Asian Lettuce Wraps",
+    "Soba Noodles with Vegetables and Mint"
+  ],
+  "items": [
+    {
+      "image_id": "img_0394",
+      "dish_name": "Ginger Chicken and Broccoli"
+    },
+    {
+      "image_id": "img_0593",
+      "dish_name": "Soba Noodles with Vegetables and Mint"
+    },
+    {
+      "image_id": "img_0468",
+      "dish_name": "Mongolian Hot Pot"
+    },
+    {
+      "image_id": "img_0451",
+      "dish_name": "Makeahead Pork Dumplings"
+    },
+    {
+      "image_id": "img_0008",
+      "dish_name": "Asian Lettuce Wraps"
+    },
+    {
+      "image_id": "img_0091",
+      "dish_name": "Chicken Stirfry with Mixed Peppers"
+    },
+    {
+      "image_id": "img_0093",
+      "dish_name": "Chicken Wonton Soup"
+    },
+    {
+      "image_id": "img_0189",
+      "dish_name": "Chinese Fivespice Noodles with Broccoli"
+    },
+    {
+      "image_id": "img_0644",
+      "dish_name": "Stirfried Shrimp with Garlic and Chile"
+    },
+    {
+      "image_id": "img_0105",
+      "dish_name": "Chinese Barbecued Lamb Chops with Fried"
+    }
+  ]
+}

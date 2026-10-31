@@ -1,0 +1,23 @@
+[project]
+name = "data-processor"
+version = "0.1.0"
+description = "Image preprocessing, synthetic menu rendering, OCR and dish-name extraction."
+requires-python = ">=3.11"
+dependencies = [
+    "dishmatch-core[ocr,llm]",
+    "pillow>=10.0",
+    "torch>=2.2",
+    "transformers>=4.51,<5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dishmatch-core = { path = "../dishmatch-core" }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

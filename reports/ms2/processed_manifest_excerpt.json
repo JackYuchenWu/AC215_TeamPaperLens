@@ -1,0 +1,42 @@
+{
+  "config_hash": "1033fba28dc8e3ee",
+  "created_at": "2026-10-31T19:18:47+00:00",
+  "data_version": "v1",
+  "dishes_per_menu": 10,
+  "files": {
+    "_count": 1009,
+    "_example": {
+      "dishes/menu_000.json": "0f1830b84c13a77f3eace28fb49d9a58640a7a8cfacedd306aa4ac0f51a3f720",
+      "dishes/menu_001.json": "45aef0dc6eb4c40d94bfaa65dec2f23f7fa4958026276eca7f535eb366d0078a"
+    }
+  },
+  "image_size": 224,
+  "menu_parser": "rules",
+  "metrics": {
+    "extraction": {
+      "rules": {
+        "mean_precision": 0.9828,
+        "mean_recall": 0.9819,
+        "mean_seconds": 0.0
+      },
+      "rules_on_perfect_ocr": {
+        "mean_recall": 1.0
+      }
+    },
+    "ocr_mean_seconds_per_menu": 3.999
+  },
+  "n_images": 720,
+  "n_menus": 72,
+  "ocr_engine": "paddle",
+  "ocr_engine_used": "paddleocr",
+  "run_llm_parser_experiment": false,
+  "seed": 215,
+  "stage": "data-processor",
+  "upstream": {
+    "archive_sha256": "f5e241f9074f8b825bfbae31de68d084f4d25cec5662391b2eb02525c3f2a77b",
+    "dataset": "zmao/chinese_food_caption",
+    "manifest": "/data/raw/v1/manifest.json",
+    "stage": "data-collector"
+  },
+  "upstream_fingerprint": "da6943e95b7f177458d925db7552e0975c9cff222f3ae6269b5517eee3e8d1a1"
+}

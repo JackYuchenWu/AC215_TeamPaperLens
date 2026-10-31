@@ -1,0 +1,30 @@
+{
+  "candidate_sources": [
+    "oracle",
+    "ocr"
+  ],
+  "clip_models": [
+    "openai/clip-vit-base-patch32",
+    "openai/clip-vit-base-patch16"
+  ],
+  "config_hash": "697de7773ce00c9c",
+  "created_at": "2026-10-31T19:20:23+00:00",
+  "data_version": "v1",
+  "files": {
+    "_count": 5,
+    "_example": {
+      "embeddings/openai__clip-vit-base-patch16.npz": "3dee34e117970ee51af7df5a5b46ce13f647ef7b8f6060a2f5423487a5d5dc39",
+      "embeddings/openai__clip-vit-base-patch32.npz": "16f9e4648a4a84c77167482d525833c9951068895c6d3ef17a2a08ec9409658c"
+    }
+  },
+  "max_eval_samples": 0,
+  "model_version": "v1",
+  "primary_clip_model": "openai/clip-vit-base-patch32",
+  "prompt_templates": [
+    "plain",
+    "food",
+    "menu"
+  ],
+  "stage": "model-training",
+  "upstream_fingerprint": "48b985a789fba6b69f3acf2b199466ed58e7a78602253f7be5d4c47acbe17185"
+}

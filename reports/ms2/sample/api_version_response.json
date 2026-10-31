@@ -1,0 +1,44 @@
+{
+    "data_version": "v1",
+    "model_version": "v1",
+    "model": "openai/clip-vit-base-patch32",
+    "prompt_template": "menu",
+    "ocr_engine": "paddleocr",
+    "menu_parser": "rules",
+    "raw_manifest": {
+        "archive_sha256": "f5e241f9074f8b825bfbae31de68d084f4d25cec5662391b2eb02525c3f2a77b",
+        "config_hash": "73cfb6b73e4f0e77",
+        "created_at": "2026-10-31T19:06:25+00:00",
+        "dataset": "zmao/chinese_food_caption",
+        "n_images": 720
+    },
+    "processed_manifest": {
+        "config_hash": "1033fba28dc8e3ee",
+        "created_at": "2026-10-31T19:18:47+00:00",
+        "n_menus": 72,
+        "ocr_engine_used": "paddleocr",
+        "upstream_fingerprint": "da6943e95b7f177458d925db7552e0975c9cff222f3ae6269b5517eee3e8d1a1"
+    },
+    "model_card": {
+        "model_version": "v1",
+        "data_version": "v1",
+        "created_at": "2026-10-31T19:20:23+00:00",
+        "task": "rank menu dish names against a dish photo (zero-shot CLIP)",
+        "model": "openai/clip-vit-base-patch32",
+        "prompt_template": "menu",
+        "prompt": "a photo of the dish {} served at a restaurant.",
+        "ocr_engine": "paddleocr",
+        "menu_parser": "rules",
+        "metrics": {
+            "menu_top1_acc": 0.6861,
+            "menu_top3_acc": 0.8889,
+            "menu_top5_acc": 0.9375,
+            "menu_mrr": 0.7959,
+            "global_text2img_recall1": 0.0583,
+            "global_text2img_recall5": 0.2292,
+            "global_text2img_recall10": 0.3417,
+            "global_text2img_mrr": 0.1528
+        },
+        "processed_fingerprint": "48b985a789fba6b69f3acf2b199466ed58e7a78602253f7be5d4c47acbe17185"
+    }
+}

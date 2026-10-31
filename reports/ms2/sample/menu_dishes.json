@@ -1,0 +1,49 @@
+{
+  "menu_id": "menu_000",
+  "truth": [
+    "Makeahead Pork Dumplings",
+    "Ginger Chicken and Broccoli",
+    "Mongolian Hot Pot",
+    "Chicken Wonton Soup",
+    "Chicken Stirfry with Mixed Peppers",
+    "Chinese Fivespice Noodles with Broccoli",
+    "Chinese Barbecued Lamb Chops with Fried",
+    "Stirfried Shrimp with Garlic and Chile",
+    "Asian Lettuce Wraps",
+    "Soba Noodles with Vegetables and Mint"
+  ],
+  "primary_parser": "rules",
+  "parsers": {
+    "rules": {
+      "dish_names": [
+        "Makeahead Pork Dumplings",
+        "Ginger Chicken and Broccoli",
+        "Mongolian Hot Pot",
+        "Chicken Wonton Soup",
+        "Chicken Stirfry with Mixed Peppers",
+        "Chinese Fivespice Noodles with Broccoli",
+        "Chinese Barbecued Lamb Chops with Fried",
+        "Stirfried Shrimp with Garlic and Chile",
+        "Asian Lettuce Wraps",
+        "Soba Noodles with Vegetables and Mint"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "misses": [],
+      "extras": [],
+      "seconds": 0.001
+    }
+  },
+  "dish_names": [
+    "Makeahead Pork Dumplings",
+    "Ginger Chicken and Broccoli",
+    "Mongolian Hot Pot",
+    "Chicken Wonton Soup",
+    "Chicken Stirfry with Mixed Peppers",
+    "Chinese Fivespice Noodles with Broccoli",
+    "Chinese Barbecued Lamb Chops with Fried",
+    "Stirfried Shrimp with Garlic and Chile",
+    "Asian Lettuce Wraps",
+    "Soba Noodles with Vegetables and Mint"
+  ]
+}

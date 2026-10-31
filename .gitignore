@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+.uv/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+service-account*.json
+credentials*.json
+
+# Pipeline artifacts (bind-mounted into the containers)
+data/
+!data/.gitkeep
+.cache/
+
+# ML
+*.pt
+*.pth
+*.safetensors
+wandb/
+mlruns/
+
+# Logs
+*.log
+logs/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Node (frontend)
+node_modules/

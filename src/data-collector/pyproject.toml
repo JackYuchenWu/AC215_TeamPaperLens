@@ -1,0 +1,15 @@
+[project]
+name = "data-collector"
+version = "0.1.0"
+description = "Ingests the Chinese Food Caption dataset into a versioned raw snapshot."
+requires-python = ">=3.11"
+dependencies = [
+    "dishmatch-core",
+    "pillow>=10.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dishmatch-core = { path = "../dishmatch-core" }
