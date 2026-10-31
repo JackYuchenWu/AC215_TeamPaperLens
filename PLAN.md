@@ -11,7 +11,7 @@ template placeholder.
 
 | Requirement | How we meet it |
 |---|---|
-| Reproducible containerized pipeline, one command | `docker compose up` / `make run` runs collect → process → train → serve |
+| Reproducible containerized pipeline, one command | `docker compose --profile pipeline up` / `make all` runs collect → process → train → serve; plain `docker compose up` serves the API only (no re-evaluation) |
 | Dockerfile + `pyproject.toml` (uv) per container | every service under `src/` has both |
 | Data/version tracking | `DATA_VERSION`, `MODEL_VERSION`; every stage writes a `manifest.json` with dataset snapshot id (HF revision), seed, SHA-256 of files, and the hash of the upstream manifest it consumed |
 | Robust ingestion + preprocessing | `data-collector` (Chinese Food Caption dataset, 720 captioned dish photos, evaluation only for now), `data-processor` (resize, synthetic menus, OCR, dish-name extraction) |
@@ -81,8 +81,8 @@ MCP server (not in scope). Their folders keep the template README so they can be
 
 ```bash
 cp .env.example .env
-make run            # == docker compose up --build
-make api            # only start chromadb + api-service (pipeline already ran)
+make run / make api # == docker compose up --build  (chromadb + api-service; pipeline is NOT run)
+make all            # == docker compose --profile pipeline up --build  (collect -> process -> train, then API)
 make test           # unit tests for the shared package
 ```
 

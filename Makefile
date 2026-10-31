@@ -3,14 +3,14 @@
 
 COMPOSE ?= docker compose
 
-.PHONY: help env build run pipeline api down clean logs test collect process train
+.PHONY: help env build run all pipeline api down clean logs test collect process train
 
 help:
 	@echo "make env       copy .env.example to .env (if missing)"
 	@echo "make build     build every image"
-	@echo "make run       run the whole pipeline then serve the API (docker compose up)"
+	@echo "make run | api start chromadb + api-service (default: no pipeline run)"
+	@echo "make all       run collect -> process -> train, then serve the API"
 	@echo "make pipeline  run collect -> process -> train only"
-	@echo "make api       start chromadb + api-service only"
 	@echo "make collect | process | train   run a single stage"
 	@echo "make test      run unit tests inside the api-service image"
 	@echo "make logs      follow container logs"
@@ -21,22 +21,25 @@ env:
 	@test -f .env || cp .env.example .env
 
 build: env
-	$(COMPOSE) build
+	$(COMPOSE) --profile pipeline build
 
 run: env
 	$(COMPOSE) up --build
 
+all: env
+	$(COMPOSE) --profile pipeline up --build
+
 pipeline: env
-	$(COMPOSE) up --build --abort-on-container-exit --exit-code-from model-training data-collector data-processor model-training
+	$(COMPOSE) --profile pipeline up --build --abort-on-container-exit --exit-code-from model-training data-collector data-processor model-training
 
 collect: env
-	$(COMPOSE) run --rm --build data-collector
+	$(COMPOSE) --profile pipeline run --rm --build data-collector
 
 process: env
-	$(COMPOSE) run --rm --build data-processor
+	$(COMPOSE) --profile pipeline run --rm --build data-processor
 
 train: env
-	$(COMPOSE) run --rm --build model-training
+	$(COMPOSE) --profile pipeline run --rm --build model-training
 
 api: env
 	$(COMPOSE) up --build chromadb api-service

@@ -61,8 +61,11 @@ def load_components() -> Components:
     c = Components()
     models_dir = paths.models_dir()
     c.model_card = _read_json(models_dir / "model_card.json")
+    if not c.model_card:
+        log.warning("No model card at %s (pipeline not run?); using PRIMARY_CLIP_MODEL/PROMPT_TEMPLATE from env", models_dir)
     model_name = c.model_card.get("model") or os.environ.get("PRIMARY_CLIP_MODEL", "openai/clip-vit-base-patch32")
-    c.prompt_template = os.environ.get("PROMPT_TEMPLATE") or c.model_card.get("prompt_template", "food")
+    # Order: explicit env > model card written by model-training > "menu" (best template for B/32 in MS2)
+    c.prompt_template = os.environ.get("PROMPT_TEMPLATE") or c.model_card.get("prompt_template", "menu")
     c.matcher = ClipMatcher(model_name)
     c.ocr = get_ocr_engine()
     c.parser = get_menu_parser()

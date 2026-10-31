@@ -12,8 +12,8 @@ frontend will call. See [PLAN.md](PLAN.md) for the design rationale.
 
 ```
 .
-├── docker-compose.yml          one-command pipeline + API (ChromaDB as vector store)
-├── Makefile                    make run | pipeline | api | test | down
+├── docker-compose.yml          API + ChromaDB; pipeline stages behind the `pipeline` profile
+├── Makefile                    make run | all | pipeline | api | test | down
 ├── .env.example                configuration template (copy to .env)
 ├── PLAN.md                     MS2 plan, architecture, versioning scheme, next steps
 ├── data/                       bind-mounted artifacts (git-ignored); the dataset archive lives here
@@ -61,27 +61,40 @@ Prerequisites: Docker Desktop with Compose v2 (no GPU needed). The dataset archi
 
 ```bash
 cp .env.example .env        # or: make env
-docker compose up --build   # or: make run
+docker compose up --build   # or: make run  -> ChromaDB + API only
 ```
 
-This builds the four images, runs collect -> process -> train in order (each stage waits for the
-previous one to finish successfully), indexes embeddings in ChromaDB, then starts the API on
-<http://localhost:8000> (interactive docs at `/docs`). On a laptop CPU the first run takes
-roughly 10 to 15 minutes including model downloads; later runs skip stages whose `manifest.json`
-already matches the configuration (`docker compose run --rm -e FORCE=true <stage>` to redo one).
+This builds the API image and starts ChromaDB and the API on <http://localhost:8000>
+(interactive docs at `/docs`). **It does not run the data pipeline or re-evaluate the model**:
+the collect/process/train stages are behind the Compose profile `pipeline`, so they only run
+when you ask for them:
+
+```bash
+docker compose --profile pipeline up --build   # or: make all  -> collect -> process -> train, then API
+make pipeline                                  # the three stages only, no API
+make collect | make process | make train       # a single stage
+```
+
+Stages run in order (each waits for the previous one to finish successfully) and index the
+embeddings in ChromaDB. On a laptop CPU the first run takes roughly 10 to 15 minutes including
+model downloads; later runs skip stages whose `manifest.json` already matches the configuration
+(`docker compose --profile pipeline run --rm -e FORCE=true <stage>` to redo one).
+
+Without a pipeline run (for example on a fresh clone, since `data/` is git-ignored) the API still
+serves `/api/match`, `/api/menu/parse` and `/api/match/text` using `PRIMARY_CLIP_MODEL` and
+`PROMPT_TEMPLATE` from `.env`; only `/api/similar` (ChromaDB index) and the manifest lineage in
+`/api/version` need the pipeline outputs.
 If ports 8000 or 8011 are busy on your machine, change `API_PORT` / `CHROMA_EXTERNAL_PORT` in `.env`.
 
 Other commands:
 
 ```bash
-make pipeline     # collect -> process -> train only
-make api          # chromadb + api-service only (pipeline already ran)
-make collect      # one stage; also: make process, make train
+make api          # same as make run
 make test         # unit tests (core package + API contract tests, no downloads)
 make down         # stop; make clean also removes the Chroma/model-cache volumes
 ```
 
-Try the API once it is up (sample files are produced by the pipeline):
+Try the API once it is up (these sample files are produced by the pipeline; `reports/ms2/sample/` has a committed pair):
 
 ```bash
 curl -s -F dish_image=@data/processed/v1/images224/img_0000.jpg -F menu_image=@data/processed/v1/menus/menu_000.png -F top_k=3 http://localhost:8000/api/match

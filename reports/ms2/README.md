@@ -1,6 +1,6 @@
 # Milestone 2 evidence
 
-Everything here was produced by `docker compose up --build` on a laptop (Windows 11, Docker
+Everything here was produced by `docker compose --profile pipeline up --build` (`make all`) on a laptop (Windows 11, Docker
 Desktop, CPU only) on 2026-10-31. Paths under `data/` are git-ignored; this folder keeps the
 small artifacts that show the pipeline works end to end.
 
