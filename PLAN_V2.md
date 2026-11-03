@@ -584,3 +584,33 @@ contract tests ship a sample `MatchResponse` JSON the frontend can use as a mock
 | Menu with 80+ items across several menus | two-pass stage 2; `MAX_MENU_IMAGES=5` |
 | Cost overrun | nightly auto-stop; `make vm-stop` in the daily routine; billing alert at $50 and $100 on the project |
 | Real multilingual menus score below MS2 synthetic numbers | report top-3 in the UI; per-language table in the report |
+
+## 11. Status (2026-11-03)
+
+Deployed and verified end to end: frontend and backend run locally (`make up`), the GPU VM
+`dishmatch-gpu` (us-west1-c, static IP 136.118.16.123) serves vLLM + d1-server, the SSH tunnel
+(`make tunnel`) connects them, and `src/deployment/smoke.sh` matches the MS2 sample dish to
+"Ginger Chicken and Broccoli" with confidence 0.87 (P(none) 0.06). Milestones M0, M1, M2, M3
+are done on branch `v2`; M4 (lite mode), M5 (data v2 + evaluation + calibration) and M6 (demo
+deployment + report) remain.
+
+First measurements on the L4 (one 10-item synthetic menu, 224 px dish photo):
+
+| Stage | Time | Note |
+|---|---|---|
+| gate (2 images) | 0.6 s | d1-2B |
+| read (1 menu) | 36 s | Qwen3.5-4B generates about 1,500 JSON tokens; this is the bottleneck |
+| decide (10 candidates, one pass) | 0.4 s | d1-2B |
+| explain | 2.1 s | optional |
+
+Known issues and the next engineering steps, in order:
+
+1. **Menu reading latency.** Cut output tokens (shorter `description_visual`, drop null fields),
+   try vLLM n-gram speculative decoding and FP8 weights on the L4, and raise `--max-num-seqs` so
+   several menus overlap. Target: under 10 s per menu.
+2. **Language and cuisine fields** came back `und` / null on an English synthetic menu; tighten
+   the prompt (give examples) and evaluate on MOTBench (M5).
+3. **torch.compile for d1** is off (needs gcc and recompiles per input shape); measure whether it
+   pays off with fixed image sizes before enabling.
+4. **Model server auth on the VM**: ports are loopback-only and key-protected; the demo on
+   port 80 still serves plain HTTP.

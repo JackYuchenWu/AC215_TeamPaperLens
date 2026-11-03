@@ -11,7 +11,7 @@ curl -sS -w '\nHTTP %{http_code} in %{time_total}s\n' \
   -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
   -F top_k=3 -F explain=true "$API/api/match" | python -c "
 import json,sys
-raw=sys.stdin.read(); body, _, tail = raw.rpartition('\n')
+raw=sys.stdin.read().rstrip('\n'); body, _, tail = raw.rpartition('\n')
 try:
     d=json.loads(body)
 except json.JSONDecodeError:
