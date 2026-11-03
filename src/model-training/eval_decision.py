@@ -127,6 +127,9 @@ class SiglipScorer:
         return f / f.norm(dim=-1, keepdim=True)
 
     def texts(self, texts: list[str]):
+        # SigLIP's text tower was trained on lower-cased text: Title Case names score near chance.
+        # The template is the usual zero-shot prompt for food classes.
+        texts = [f"a photo of {t.strip().lower()}, a type of food." for t in texts]
         key = tuple(texts)
         if key not in self._text_cache:
             with self.torch.no_grad():
