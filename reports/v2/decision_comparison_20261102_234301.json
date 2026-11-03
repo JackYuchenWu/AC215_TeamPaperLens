@@ -1,0 +1,59 @@
+{
+ "when": "20261102_234301",
+ "menus": 20,
+ "per_menu": 10,
+ "samples": 197,
+ "missing_after_stage1": 3,
+ "prompt_version": "2.1",
+ "vlm_model": "qwen3.5-4b",
+ "rows": [
+  {
+   "decider": "siglip siglip2-base-patch16-256 [name]",
+   "n": 197,
+   "top1": 0.817,
+   "top3": 0.944,
+   "mrr": 0.883,
+   "latency_s": 0.26
+  },
+  {
+   "decider": "siglip siglip2-base-patch16-256 [oracle names]",
+   "n": 197,
+   "top1": 0.812,
+   "top3": 0.944,
+   "mrr": 0.881,
+   "latency_s": null
+  },
+  {
+   "decider": "siglip siglip2-base-patch16-256 [name+desc]",
+   "n": 197,
+   "top1": 0.782,
+   "top3": 0.939,
+   "mrr": 0.865,
+   "latency_s": null
+  },
+  {
+   "decider": "qwen judge (logprobs)",
+   "n": 197,
+   "top1": 0.701,
+   "top3": 0.853,
+   "mrr": 0.796,
+   "latency_s": 0.27
+  },
+  {
+   "decider": "d1 (choice)",
+   "n": 197,
+   "top1": 0.579,
+   "top3": 0.822,
+   "mrr": 0.722,
+   "latency_s": 0.27
+  },
+  {
+   "decider": "d1 (yes/no)",
+   "n": 197,
+   "top1": 0.569,
+   "top3": 0.822,
+   "mrr": 0.712,
+   "latency_s": null
+  }
+ ]
+}
