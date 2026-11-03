@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import { badgeFromHealth, fetchHealth, matchDish } from './api';
+import DishPicker from './components/DishPicker';
+import MenuPicker from './components/MenuPicker';
+import MenuSheet from './components/MenuSheet';
+import PrimaryButton, { workingStage } from './components/PrimaryButton';
+import ResultCard from './components/ResultCard';
+import StatusLine from './components/StatusLine';
+import type { Badge, MatchResponse, Status } from './types';
+
+const MAX_MENUS = 5;
+const ESTIMATE_MS = 6000;
+const TICK_MS = 250;
+
+export default function App() {
+  const [dish, setDish] = useState<File | null>(null);
+  const [menus, setMenus] = useState<File[]>([]);
+  const [badge, setBadge] = useState<Badge | null>(null);
+  const [working, setWorking] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [result, setResult] = useState<MatchResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+
+  // Mode badge from /health, once.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchHealth(ctrl.signal)
+      .then((h) => setBadge(badgeFromHealth(h)))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setBadge('lite');
+      });
+    return () => ctrl.abort();
+  }, []);
+
+  // Clock for the stage shown on the button while a request runs.
+  useEffect(() => {
+    if (!working) return;
+    const start = Date.now();
+    setElapsed(0);
+    const id = window.setInterval(() => setElapsed(Date.now() - start), TICK_MS);
+    return () => window.clearInterval(id);
+  }, [working]);
+
+  // Drop an in-flight request if the page goes away.
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  const changeDish = (file: File | null) => {
+    setDish(file);
+    setResult(null);
+    setError(null);
+  };
+  const changeMenus = (files: File[]) => {
+    setMenus(files);
+    setResult(null);
+    setError(null);
+  };
+
+  const filled = dish !== null && menus.length > 0;
+
+  const submit = async () => {
+    if (!dish || menus.length === 0 || working) return;
+    const ctrl = new AbortController();
+    requestRef.current = ctrl;
+    setWorking(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await matchDish(dish, menus, { topK: 5, explain: true, signal: ctrl.signal });
+      if (ctrl.signal.aborted) return;
+      setResult(res);
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      setError(err instanceof Error && err.message ? err.message : 'Something went wrong.');
+    } finally {
+      if (!ctrl.signal.aborted) setWorking(false);
+    }
+  };
+
+  const stage = working ? workingStage(elapsed, menus.length, ESTIMATE_MS) : null;
+  const status: Status = stage
+    ? stage.status
+    : error
+      ? 'error'
+      : result
+        ? result.decision.abstained
+          ? 'abstained'
+          : 'result'
+        : filled
+          ? 'ready'
+          : 'idle';
+
+  const winnerId = result && !result.decision.abstained ? result.decision.winner_id : null;
+  const winnerMenuIndex =
+    winnerId && result ? (result.ranking.find((r) => r.id === winnerId)?.menu_index ?? null) : null;
+
+  return (
+    <main className="app" data-status={status}>
+      <header className="header">
+        <h1>Dish Match</h1>
+        {badge && (
+          <span
+            className={badge === 'live' ? 'badge badge--live' : 'badge'}
+            title={badge === 'live' ? 'All models reachable' : 'Reduced mode'}
+          >
+            {badge}
+          </span>
+        )}
+      </header>
+
+      <DishPicker file={dish} onChange={changeDish} />
+      <MenuPicker files={menus} onChange={changeMenus} max={MAX_MENUS} />
+
+      <PrimaryButton
+        label={stage ? stage.label : 'Find my dish'}
+        disabled={!filled}
+        busy={working}
+        onClick={submit}
+      />
+      <StatusLine message={error} tone="error" />
+      {result && result.warnings.length > 0 && (
+        <StatusLine message={result.warnings.join(' ')} tone="muted" />
+      )}
+
+      {result && <ResultCard response={result} />}
+      {result && (
+        <MenuSheet menus={result.menus} winnerId={winnerId} winnerMenuIndex={winnerMenuIndex} />
+      )}
+    </main>
+  );
+}

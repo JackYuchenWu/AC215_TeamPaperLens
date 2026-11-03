@@ -1,0 +1,77 @@
+// Mirrors the backend schemas (PLAN_V2.md section 2.5). Keep field names identical.
+
+export interface MenuItem {
+  id: string;
+  section: string | null;
+  name_original: string;
+  name_english: string;
+  description_visual: string;
+  price: number | null;
+  currency: string | null;
+  is_food: boolean;
+}
+
+export interface MenuDoc {
+  menu_index: number;
+  menu_language: string;
+  currency: string | null;
+  cuisine_hint: string | null;
+  items: MenuItem[];
+}
+
+export interface RankedItem {
+  id: string;
+  menu_index: number;
+  name_original: string;
+  name_english: string;
+  description_visual: string;
+  section: string | null;
+  price: number | null;
+  currency: string | null;
+  p_match: number;
+  p_choice: number;
+  rank: number;
+}
+
+export interface Decision {
+  winner_id: string | null;
+  confidence: number;
+  abstained: boolean;
+  p_none: number;
+  reason: string | null;
+}
+
+export interface MatchResponse {
+  mode: string;
+  menus: MenuDoc[];
+  ranking: RankedItem[];
+  decision: Decision;
+  timings_ms: Record<string, number>;
+  versions: Record<string, string>;
+  warnings: string[];
+}
+
+export type BackendMode = 'remote' | 'lite';
+
+export interface HealthResponse {
+  status: string;
+  mode: BackendMode;
+  stages: {
+    gate: boolean;
+    read: boolean;
+    decide: boolean;
+    explain: boolean;
+  };
+}
+
+export interface ApiErrorBody {
+  error: string;
+  detail: Record<string, unknown>;
+}
+
+/** What the header badge shows. */
+export type Badge = 'live' | 'lite';
+
+/** Screen states from PLAN_V2.md section 4.2. */
+export type Status =
+  'idle' | 'ready' | 'gating' | 'reading' | 'matching' | 'result' | 'abstained' | 'error';
