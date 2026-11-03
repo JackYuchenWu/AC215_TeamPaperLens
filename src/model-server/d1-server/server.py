@@ -32,6 +32,9 @@ log = logging.getLogger("d1-server")
 MODEL_ID = os.environ.get("D1_MODEL", "LiquidAI/d1-2B")
 REVISION = os.environ.get("D1_REVISION") or None
 API_KEY = os.environ.get("MODEL_API_KEY", "")
+# torch.compile needs a C compiler + Triton build at first call and recompiles when input shapes
+# change; it is off by default and can be switched on for throughput experiments (D1_COMPILE=true).
+COMPILE = os.environ.get("D1_COMPILE", "false").lower() == "true"
 
 _state: dict[str, Any] = {"model": None, "device": None}
 _lock = threading.Lock()
@@ -49,12 +52,14 @@ def _load_model():
     device, dtype = _pick_device()
     t0 = time.perf_counter()
     model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION, trust_remote_code=True, dtype=dtype).to(device).eval()
-    if hasattr(model, "compile") and device == "cuda":
+    if COMPILE and hasattr(model, "compile") and device == "cuda":
         try:
             model.compile()
+            log.info("model.compile() enabled; the first request will be slow while kernels build")
         except Exception as exc:  # noqa: BLE001 - compile is an optimization only
             log.warning("model.compile() failed, continuing without it: %s", exc)
-    log.info("loaded %s (%s) on %s in %.1fs", MODEL_ID, REVISION or "default revision", device, time.perf_counter() - t0)
+    log.info("loaded %s (%s) on %s in %.1fs (compile=%s)", MODEL_ID, REVISION or "default revision", device,
+             time.perf_counter() - t0, COMPILE)
     _state["model"], _state["device"] = model, device
 
 

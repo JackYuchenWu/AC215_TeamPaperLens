@@ -60,6 +60,7 @@ services:
       MODEL_API_KEY: ${MODEL_API_KEY}
       D1_MODEL: ${D1_MODEL_ID:-LiquidAI/d1-2B}
       D1_REVISION: ${D1_MODEL_REVISION:-10e7671d44e4b37700020b1eed3f594c5f2af0b4}
+      D1_COMPILE: ${D1_COMPILE:-false}
       HF_HOME: /root/.cache/huggingface
     ports:
       - "127.0.0.1:8002:8000"

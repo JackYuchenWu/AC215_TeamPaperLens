@@ -7,6 +7,10 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     HF_HOME=/root/.cache/huggingface
 
+# gcc is only needed when D1_COMPILE=true (torch.compile builds Triton kernels at runtime)
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY pyproject.toml ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-dev
