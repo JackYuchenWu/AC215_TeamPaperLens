@@ -1,0 +1,35 @@
+{
+ "when": "20261102_235955",
+ "menus": 20,
+ "per_menu": 10,
+ "samples": 197,
+ "missing_after_stage1": 3,
+ "prompt_version": "2.1",
+ "vlm_model": "qwen3.5-4b",
+ "rows": [
+  {
+   "decider": "siglip siglip-so400m-patch14-384 [name]",
+   "n": 197,
+   "top1": 0.838,
+   "top3": 0.934,
+   "mrr": 0.894,
+   "latency_s": 2.58
+  },
+  {
+   "decider": "siglip siglip-so400m-patch14-384 [name+desc]",
+   "n": 197,
+   "top1": 0.838,
+   "top3": 0.944,
+   "mrr": 0.898,
+   "latency_s": null
+  },
+  {
+   "decider": "siglip siglip-so400m-patch14-384 [oracle names]",
+   "n": 197,
+   "top1": 0.838,
+   "top3": 0.939,
+   "mrr": 0.895,
+   "latency_s": null
+  }
+ ]
+}
