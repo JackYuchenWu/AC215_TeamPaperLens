@@ -594,22 +594,31 @@ Deployed and verified end to end: frontend and backend run locally (`make up`), 
 are done on branch `v2`; M4 (lite mode), M5 (data v2 + evaluation + calibration) and M6 (demo
 deployment + report) remain.
 
-First measurements on the L4 (one 10-item synthetic menu, 224 px dish photo):
+Measurements on the L4 (one 10-item synthetic menu, 224 px dish photo), after the first round of
+speed work (FP8 weights, whitespace-free JSON, 12-word descriptions, n-gram speculative decoding):
 
-| Stage | Time | Note |
-|---|---|---|
-| gate (2 images) | 0.6 s | d1-2B |
-| read (1 menu) | 36 s | Qwen3.5-4B generates about 1,500 JSON tokens; this is the bottleneck |
-| decide (10 candidates, one pass) | 0.4 s | d1-2B |
-| explain | 2.1 s | optional |
+| Stage | Before | Now | Note |
+|---|---|---|---|
+| gate (2 images) | 0.6 s | 0.6 s | d1-2B |
+| read (1 menu) | 36 s | 10.6 s | 1,707 prompt tokens (image), 616 output tokens; 7.6 s when the menu is read as two overlapping halves in parallel |
+| decide (10 candidates, one pass) | 0.4 s | 0.6 s | d1-2B |
+| explain | 2.1 s | 1.3 s | optional, plain-text completion |
+
+Further options for stage 1, with expected effect on this menu: read menus as two tiles in
+parallel (7.6 s measured, all items recovered after merge); drop `description_visual` at read time
+(about half the output tokens, so about 6 s, at a cost in cross-language matching that the M5
+ablation must measure); a smaller reader (Qwen3.5-2B, roughly 2x faster decode, weaker on dense or
+non-Latin menus); a draft-model speculator (Qwen3.5-0.8B drafting for the 4B). OCR plus a text
+LLM does not help: the cost is the output tokens, not the image, and OCR is weaker than the VLM on
+non-Latin scripts.
 
 Known issues and the next engineering steps, in order:
 
-1. **Menu reading latency.** Cut output tokens (shorter `description_visual`, drop null fields),
-   try vLLM n-gram speculative decoding and FP8 weights on the L4, and raise `--max-num-seqs` so
-   several menus overlap. Target: under 10 s per menu.
-2. **Language and cuisine fields** came back `und` / null on an English synthetic menu; tighten
-   the prompt (give examples) and evaluate on MOTBench (M5).
+1. **Menu reading latency.** Done: FP8, compact JSON, short descriptions, n-gram speculation (36 s
+   to 10.6 s). Next lever if needed: parallel tiles (7.6 s measured). Target: under 10 s per menu.
+2. **Language, cuisine and section fields** were skipped by the constrained decoder while they were
+   optional in the schema; every key is now required and they come back (en / Chinese / sections).
+   Evaluate on MOTBench (M5).
 3. **torch.compile for d1** is off (needs gcc and recompiles per input shape); measure whether it
    pays off with fixed image sizes before enabling.
 4. **Model server auth on the VM**: ports are loopback-only and key-protected; the demo on
