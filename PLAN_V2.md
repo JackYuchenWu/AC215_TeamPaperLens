@@ -456,16 +456,19 @@ as the fallback plan if d1 cannot reach the target.
 
 ### 7.1 Device and cost
 
-Recommendation: **`g2-standard-4` with one NVIDIA L4 (24 GB), on-demand, zone `us-east1-b`,
-Ubuntu 24.04, 100 GB pd-balanced boot disk, one static external IP.** Rates from the Cloud
+Recommendation: **`g2-standard-4` with one NVIDIA L4 (24 GB), on-demand, Ubuntu 24.04 (Deep Learning VM
+image with the NVIDIA driver preinstalled), 150 GB pd-balanced boot disk, one static external IP.**
+The zone is decided by L4 stock: `create_vm.sh` tries the us-east1 zones first, then the other US
+zones. The VM currently lives in `us-west1-c` (all us-east1 zones were sold out on 2026-11-03);
+`GCP_ZONE` in `.env` records where it is. Rates from the Cloud
 Billing catalog for us-east1 (November 2026):
 
 | Item | Rate | Note |
 |---|---|---|
 | g2-standard-4 + 1 L4, on-demand | $0.71 / hour | 4 vCPU, 16 GB RAM, 24 GB VRAM |
 | Same, Spot | $0.42 / hour | can be stopped by Google at any time; not for demos |
-| Boot disk 100 GB pd-balanced | $10 / month | charged also while the VM is stopped |
-| Static external IPv4 | about $4 / month | keeps the demo URL stable |
+| Boot disk 150 GB pd-balanced | $15 / month | charged also while the VM is stopped |
+| Static external IPv4 | about $4 / month | keeps the demo URL stable (currently 136.118.16.123) |
 
 Budget at the planned usage (VM on only during work sessions and grading):
 

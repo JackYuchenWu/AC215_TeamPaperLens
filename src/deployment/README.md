@@ -12,9 +12,9 @@ The full runbook with costs is PLAN_V2.md section 7. This folder holds the scrip
 ## First deployment of the model server
 
 ```bash
-# laptop: copy the model server to the VM (the repo is private, so no git clone on the VM)
-gcloud compute scp --recurse src/model-server dishmatch-gpu:~/ --zone us-east1-b
-gcloud compute ssh dishmatch-gpu --zone us-east1-b
+# laptop: copy the model server to the VM (the repo is private, so no git clone on the VM); GCP_ZONE from .env
+gcloud compute scp --recurse src/model-server dishmatch-gpu:~/ --zone "$GCP_ZONE"
+gcloud compute ssh dishmatch-gpu --zone "$GCP_ZONE"
 # on the VM
 sudo mkdir -p /opt/dishmatch/src && sudo mv ~/model-server /opt/dishmatch/src/ && cd /opt/dishmatch
 sudo cp src/model-server/.env.example src/model-server/.env     # then set MODEL_API_KEY
