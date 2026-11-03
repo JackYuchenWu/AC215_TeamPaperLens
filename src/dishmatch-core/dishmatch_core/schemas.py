@@ -19,18 +19,31 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 _PRICE_RE = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 
 
+def _require_all(schema: dict, _model: type) -> None:
+    """Mark every property as required in the JSON schema handed to the constrained decoder.
+
+    With a grammar-constrained decoder an optional key is simply skipped by the model (that is how
+    section, menu_language and cuisine_hint went missing). In Python the fields keep defaults so the
+    backend and tests can build documents conveniently; only the schema is strict.
+    """
+    schema["required"] = list(schema["properties"])
+    schema.pop("default", None)
+    for prop in schema["properties"].values():
+        prop.pop("default", None)
+
+
 class MenuItemLLM(BaseModel):
     """One dish line as the menu-reading model returns it (no ids; the backend assigns them)."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", json_schema_extra=_require_all)
 
-    section: str | None = None
+    section: str | None = Field(None, description="Heading the item sits under, or null")
     name_original: str = Field(description="Exact spelling as printed on the menu")
     name_english: str = Field(description="English translation or transliteration")
-    description_visual: str = Field(description="One short sentence: how the dish looks when served")
-    price: float | None = None
-    currency: str | None = None
-    is_food: bool = True
+    description_visual: str = Field(description="At most 12 words: how the dish looks when served")
+    price: float | None = Field(None, description="Printed number, or null")
+    currency: str | None = Field(None, description="ISO 4217 code, or null")
+    is_food: bool = Field(True, description="false for drinks")
 
     @field_validator("price", mode="before")
     @classmethod
@@ -56,17 +69,23 @@ class MenuItemLLM(BaseModel):
 class MenuDocLLM(BaseModel):
     """A whole menu image as the menu-reading model returns it."""
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", json_schema_extra=_require_all)
 
-    menu_language: str = Field("und", description="ISO 639-1 code of the menu text, or 'und'")
-    currency: str | None = Field(None, description="ISO 4217 code if printed or inferable")
-    cuisine_hint: str | None = Field(None, description="e.g. Thai, Sichuan, Italian")
+    menu_language: str = Field("und", description="ISO 639-1 code of the menu text, e.g. en, zh, th")
+    currency: str | None = Field(None, description="ISO 4217 code if printed or inferable, else null")
+    cuisine_hint: str | None = Field(None, description="e.g. Thai, Sichuan, Italian; null if unclear")
     items: list[MenuItemLLM] = Field(default_factory=list)
 
     @field_validator("items")
     @classmethod
     def _drop_empty(cls, v: list[MenuItemLLM]) -> list[MenuItemLLM]:
         return [i for i in v if i.name_original]
+
+    @field_validator("menu_language", mode="before")
+    @classmethod
+    def _lang(cls, v: Any) -> str:
+        v = (v or "und") if isinstance(v, str) else "und"
+        return v.strip().lower()[:3] or "und"
 
 
 class MenuItem(MenuItemLLM):

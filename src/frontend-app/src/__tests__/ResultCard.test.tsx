@@ -19,13 +19,13 @@ describe('ResultCard', () => {
     expect(screen.queryByText(ABSTAIN_MESSAGE)).toBeNull();
   });
 
-  it('lists the next two items under "Also possible" with p_match', () => {
+  it('lists the next two items under "Also possible" with p_choice', () => {
     render(<ResultCard response={base} />);
     expect(screen.getByText('Also possible')).toBeTruthy();
     expect(screen.getByText('Shrimp fried rice')).toBeTruthy();
-    expect(screen.getByText('34%')).toBeTruthy();
+    expect(screen.getByText('15%')).toBeTruthy();
     expect(screen.getByText('Rad Na with pork')).toBeTruthy();
-    expect(screen.getByText('12%')).toBeTruthy();
+    expect(screen.getByText('5%')).toBeTruthy();
     expect(screen.queryByText('Closest items')).toBeNull();
   });
 
@@ -38,7 +38,7 @@ describe('ResultCard', () => {
     expect(screen.getByText(ABSTAIN_MESSAGE)).toBeTruthy();
     expect(screen.getByText('Closest items')).toBeTruthy();
     expect(screen.getByText('Pad Thai with fresh shrimp')).toBeTruthy();
-    expect(screen.getByText('91%')).toBeTruthy();
+    expect(screen.getByText('78%')).toBeTruthy();
     expect(screen.queryByText('Also possible')).toBeNull();
     expect(screen.queryByRole('meter')).toBeNull();
     expect(screen.queryByText(base.decision.reason as string)).toBeNull();

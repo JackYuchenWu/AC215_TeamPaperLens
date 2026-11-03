@@ -19,11 +19,18 @@ def test_schema_coerces_price_and_assigns_ids():
     assert m.items[0].price == 12.5
 
 
-def test_llm_schema_has_no_ids():
+def test_llm_schema_has_no_ids_and_requires_every_field():
     schema = MenuDocLLM.model_json_schema()
-    item_props = schema["$defs"]["MenuItemLLM"]["properties"]
-    assert "id" not in item_props and "name_original" in item_props
+    item = schema["$defs"]["MenuItemLLM"]
+    assert "id" not in item["properties"] and "name_original" in item["properties"]
+    # a constrained decoder skips optional keys, so the grammar must demand all of them
+    assert set(schema["required"]) == set(schema["properties"])
+    assert set(item["required"]) == set(item["properties"])
+    assert "default" not in item["properties"]["section"]
     json.dumps(schema)  # serializable for the structured-output request
+    # Python-side construction still works without the optional keys
+    assert MenuDocLLM(items=[{"name_original": "a", "name_english": "a", "description_visual": "a"}]).items[0].is_food
+    assert MenuDocLLM(menu_language="EN", items=[]).menu_language == "en"
 
 
 def test_merge_dedupes_and_drops_drinks():
@@ -57,7 +64,8 @@ def test_rank_and_decide_pick_winner():
     p_match = decision.parse_match_answers(answers, ids)
     p_choice, choice, conf = decision.parse_choice_answer(answers, ids)
     ranked = decision.rank(cands, p_match, p_choice)
-    assert [r.id for r in ranked] == ["m0-02", "m0-03", "m0-01"] and ranked[0].rank == 1
+    # ordered by P(choice) (0.8, 0.1, 0.05), not by the looser yes/no P(match) (0.9, 0.2, 0.4)
+    assert [r.id for r in ranked] == ["m0-02", "m0-01", "m0-03"] and ranked[0].rank == 1
     d = decision.decide(ranked, p_choice, choice, conf, decision.Thresholds())
     assert d.winner_id == "m0-02" and not d.abstained and d.confidence == 0.8 and d.p_none == 0.05
 
@@ -73,7 +81,7 @@ def test_decide_abstains_on_none_or_low_match():
     ranked = decision.rank(cands, p_match, p_choice)
     d = decision.decide(ranked, p_choice, choice, conf, decision.Thresholds())
     assert d.abstained and d.winner_id is None and d.p_none == 0.7
-    assert [r.id for r in ranked] == ["m0-02", "m0-01"]  # closest items still ranked
+    assert [r.id for r in ranked] == ["m0-01", "m0-02"]  # closest items still ranked, by P(choice)
 
 
 def test_shortlist_keeps_top_k():

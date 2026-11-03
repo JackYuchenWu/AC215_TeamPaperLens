@@ -45,7 +45,12 @@ class VllmMenuReader:
         except (APIConnectionError, APIStatusError) as exc:
             raise ModelUnavailable(f"menu reader unavailable: {exc.__class__.__name__}", {"model": self.model}) from exc
         content = resp.choices[0].message.content or ""
-        log.debug("vllm %s: %d chars, finish=%s", name, len(content), resp.choices[0].finish_reason)
+        usage = getattr(resp, "usage", None)
+        self.last_usage = {"prompt_tokens": getattr(usage, "prompt_tokens", None),
+                           "completion_tokens": getattr(usage, "completion_tokens", None),
+                           "finish_reason": resp.choices[0].finish_reason}
+        log.info("vllm %s: prompt=%s completion=%s tokens, finish=%s", name, self.last_usage["prompt_tokens"],
+                 self.last_usage["completion_tokens"], self.last_usage["finish_reason"])
         return content
 
     async def read_menu(self, jpeg: bytes) -> MenuDocLLM:

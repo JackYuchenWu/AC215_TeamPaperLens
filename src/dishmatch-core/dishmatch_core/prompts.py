@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dishmatch_core.schemas import Candidate
 
-PROMPT_VERSION = "2.0"
+PROMPT_VERSION = "2.1"
 NONE_OPTION = "none_of_these"
 
 MENU_SYSTEM_PROMPT = (
@@ -20,12 +20,13 @@ MENU_SYSTEM_PROMPT = (
     "- name_original: the dish name exactly as printed, in its original script.\n"
     "- name_english: an English translation; if the name is a proper name (e.g. Pad Thai, Mapo Tofu) "
     "keep it and add a short gloss.\n"
-    "- description_visual: one short English sentence describing how the dish looks when served: main "
-    "ingredients, colour, shape, sauce, garnish. Do not describe taste or history.\n"
+    "- description_visual: at most 12 English words on how the dish looks when served: main "
+    "ingredients, colour, shape, sauce. No taste, no history, no full sentences.\n"
     "- price: the printed number, or null. currency: ISO 4217 code if printed or inferable, else null.\n"
-    "- section: the heading the item sits under, or null.\n"
-    "- menu_language: ISO 639-1 code of the menu text. cuisine_hint: the cuisine, if inferable.\n"
-    "Return JSON only."
+    "- section: the heading the item sits under (e.g. Starters), or null.\n"
+    "- menu_language: ISO 639-1 code of the menu text (en, zh, ja, th, ...). cuisine_hint: the cuisine "
+    "(e.g. Chinese, Thai), or null.\n"
+    "Return compact JSON only, no extra text."
 )
 MENU_USER_PROMPT = "Extract the menu."
 

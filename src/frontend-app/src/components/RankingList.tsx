@@ -20,7 +20,7 @@ export default function RankingList({ title, items }: Props) {
                 <small>{item.name_original}</small>
               )}
             </span>
-            <span className="ranking__pct">{pct(item.p_match)}</span>
+            <span className="ranking__pct">{pct(item.p_choice)}</span>
           </li>
         ))}
       </ul>

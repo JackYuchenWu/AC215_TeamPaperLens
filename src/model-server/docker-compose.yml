@@ -25,6 +25,15 @@ services:
       - ${MODEL_API_KEY}
       - --dtype
       - bfloat16
+      # FP8 weights: halves the memory traffic that bounds single-request decoding on the L4
+      - --quantization
+      - ${VLLM_QUANTIZATION:-fp8}
+      # JSON without pretty-printing: fewer tokens to generate
+      - --structured-outputs-config
+      - '{"disable_any_whitespace": true}'
+      # n-gram speculative decoding: repeated JSON keys are predicted from the prompt/output itself
+      - --speculative-config
+      - '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4, "prompt_lookup_min": 2}'
       - --max-model-len
       - "${VLLM_MAX_MODEL_LEN:-12288}"
       - --max-num-seqs

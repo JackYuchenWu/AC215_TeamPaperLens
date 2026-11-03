@@ -65,8 +65,13 @@ def shortlist(p_match: dict[str, float], k: int = SHORTLIST_SIZE) -> list[str]:
 
 
 def rank(cands: list[Candidate], p_match: dict[str, float], p_choice: dict[str, float]) -> list[RankedItem]:
-    """Sort by P(match) desc, ties by P(choice) desc; assign 1-based ranks."""
-    order = sorted(cands, key=lambda c: (p_match.get(c.id, 0.0), p_choice.get(c.id, 0.0)), reverse=True)
+    """Sort by P(choice) desc (the competition among candidates), ties by P(match) desc.
+
+    P(choice) is sharp and comparable across items; the independent yes/no P(match) is kept for
+    abstention and display but is not calibrated (visually similar dishes score 0.3-0.5).
+    Items outside the two-pass shortlist have P(choice)=0 and fall back to their P(match) order.
+    """
+    order = sorted(cands, key=lambda c: (p_choice.get(c.id, 0.0), p_match.get(c.id, 0.0)), reverse=True)
     return [
         RankedItem(id=c.id, menu_index=c.menu_index, name_original=c.name_original, name_english=c.name_english,
                    description_visual=c.description_visual, section=c.section, price=c.price, currency=c.currency,
