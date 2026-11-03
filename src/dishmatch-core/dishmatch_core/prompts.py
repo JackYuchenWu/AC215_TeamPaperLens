@@ -10,6 +10,15 @@ from dishmatch_core.schemas import Candidate
 
 PROMPT_VERSION = "2.1"
 NONE_OPTION = "none_of_these"
+NONE_TEXT = "None of these dishes is in the photo"
+
+# Two-option gates for the VLM judge (id, text): P("yes") is the gate probability.
+GATE_OPTIONS = {
+    "menu": [("yes", "a restaurant menu: a printed, displayed or handwritten list of dishes, usually with prices"),
+             ("no", "not a menu (food, people, a street, a document that is not a menu, anything else)")],
+    "dish": [("yes", "food, a dish or a meal"),
+             ("no", "not food (a menu, people, a place, an object, anything else)")],
+}
 
 MENU_SYSTEM_PROMPT = (
     "You read restaurant menus from photos and return them as JSON.\n"

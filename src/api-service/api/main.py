@@ -87,7 +87,7 @@ def create_app(components: Components | None = None) -> FastAPI:
         if cached is not None and time.monotonic() - ts < 10:
             return cached
         read_ok = await c.reader.healthy()
-        decide_ok = await c.decider.healthy()
+        decide_ok = read_ok if c.use_qwen_judge else await c.decider.healthy()
         stages = {"gate": decide_ok and c.settings.gate_enabled, "read": read_ok, "decide": decide_ok, "explain": read_ok}
         resp = HealthResponse(status="ok" if (read_ok and decide_ok) else "degraded", mode=c.settings.model_backend, stages=stages)
         app.state.health_cache = (time.monotonic(), resp)

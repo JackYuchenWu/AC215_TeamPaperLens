@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     vllm_model: str = Field("qwen3.5-4b", alias="VLLM_MODEL")
     d1_url: str = Field("http://host.docker.internal:8002", alias="D1_URL")
     model_api_key: str = Field("", alias="MODEL_API_KEY")
+    # d1: LiquidAI d1-2B through d1-server (gate + score + decide)
+    # qwen: the menu-reading VLM itself, lettered options and first-token log-probabilities (one model total)
+    decision_model: str = Field("d1", alias="DECISION_MODEL")
     decision_model_name: str = Field("LiquidAI/d1-2B", alias="DECISION_MODEL_NAME")
 
     top_k: int = Field(5, alias="TOP_K")

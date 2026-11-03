@@ -42,6 +42,16 @@ class FakeReader:
     async def explain(self, jpeg: bytes, user_prompt: str) -> Explanation:
         return Explanation(reason="Thin noodles with peanuts, not gravy.")
 
+    async def judge(self, jpeg: bytes, candidates: list[tuple[str, str]]) -> dict[str, float]:
+        """Gate: yes. Candidates: 0.8 to the option whose text contains 'Pad', the rest shared."""
+        self.judge_calls = getattr(self, "judge_calls", 0) + 1
+        ids = [cid for cid, _ in candidates]
+        if ids == ["yes", "no"]:
+            return {"yes": 0.97, "no": 0.03}
+        fav = next((cid for cid, text in candidates if "Pad" in text), ids[0])
+        rest = 0.2 / max(1, len(ids) - 1)
+        return {cid: (0.8 if cid == fav else rest) for cid in ids}
+
     async def healthy(self) -> bool:
         return True
 
@@ -180,6 +190,30 @@ def test_menu_parse_and_match_text():
     assert r.status_code == 200 and r.json()["menus"][0]["items"][0]["name_english"] == "Pad Thai"
     r = c.post("/api/match/text", files=[("dish_image", ("d.png", _png(), "image/png"))], data={"dish_names": "Pad See Ew, Green curry"})
     assert r.status_code == 200 and r.json()["ranking"][0]["name_english"] == "Pad See Ew"
+
+
+def test_qwen_judge_mode_uses_one_model():
+    reader = FakeReader()
+    c, comps = _client(reader=reader, DECISION_MODEL="qwen")
+    r = c.post("/api/match", files=_files(1), data={"top_k": 3})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["decision"]["winner_id"] == "m0-01" and not body["decision"]["abstained"]
+    assert body["ranking"][0]["p_choice"] == 0.8 and body["versions"]["decision_model"].endswith("judge)")
+    assert comps.decider.calls == []            # d1 never called
+    assert reader.judge_calls == 3              # 2 gates + 1 decision
+    assert c.get("/health").json()["stages"]["decide"] is True
+
+
+def test_qwen_judge_mode_groups_many_candidates():
+    many = {"menu_language": "en", "items": [{"name_original": f"Dish {i}", "name_english": f"Dish {i}" + (" Pad" if i == 25 else ""),
+                                              "description_visual": f"d{i}"} for i in range(30)]}
+    reader = FakeReader(docs=[many])
+    c, _ = _client(reader=reader, DECISION_MODEL="qwen")
+    r = c.post("/api/match", files=_files(1), data={"top_k": 5})
+    assert r.status_code == 200, r.text
+    assert r.json()["decision"]["winner_id"] == "m0-26"
+    assert reader.judge_calls == 2 + 2 + 1      # gates, two groups of <=19, final over the shortlist
 
 
 def test_openapi_lists_contract_models():

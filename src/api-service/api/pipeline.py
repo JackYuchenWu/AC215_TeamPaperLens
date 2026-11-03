@@ -30,9 +30,14 @@ class Components:
     def thresholds(self) -> decision.Thresholds:
         return decision.Thresholds(self.settings.tau_none, self.settings.tau_match)
 
+    @property
+    def use_qwen_judge(self) -> bool:
+        return self.settings.decision_model == "qwen"
+
     def versions(self) -> dict[str, str]:
         s = self.settings
-        return {"mode": s.model_backend, "vlm_model": s.vllm_model, "decision_model": s.decision_model_name,
+        decider = f"{s.vllm_model} (log-probability judge)" if self.use_qwen_judge else s.decision_model_name
+        return {"mode": s.model_backend, "vlm_model": s.vllm_model, "decision_model": decider,
                 "prompt_version": prompts.PROMPT_VERSION, "data_version": s.data_version, "model_version": s.model_version}
 
 
@@ -59,17 +64,28 @@ def _prep(data: bytes, what: str, max_side: int, max_bytes: int) -> bytes:
     return to_jpeg_bytes(resize_max_side(im, max_side))
 
 
-async def _gate(c: Components, dish: bytes, menus: list[bytes]) -> list[GateResult]:
-    s = c.settings
-    results: list[GateResult] = []
+async def _gate_probs(c: Components, dish: bytes, menus: list[bytes]) -> tuple[float, list[float]]:
+    """P(dish photo is food) and P(menu photo is a menu) per image, from whichever decider is configured."""
+    if c.use_qwen_judge:
+        answers = await asyncio.gather(
+            c.reader.judge(dish, prompts.GATE_OPTIONS["dish"]),
+            *[c.reader.judge(m, prompts.GATE_OPTIONS["menu"]) for m in menus],
+        )
+        return answers[0].get("yes", 0.0), [a.get("yes", 0.0) for a in answers[1:]]
     answers = await asyncio.gather(
         c.decider.ask(None, prompts.gate_question("dish"), dish),
         *[c.decider.ask(None, prompts.gate_question("menu"), m) for m in menus],
     )
     p_food = decision._prob((answers[0].get("is_food") or {}).get("noul", 0.0))
+    return p_food, [decision._prob((a.get("is_menu") or {}).get("noul", 0.0)) for a in answers[1:]]
+
+
+async def _gate(c: Components, dish: bytes, menus: list[bytes]) -> list[GateResult]:
+    s = c.settings
+    results: list[GateResult] = []
+    p_food, p_menus = await _gate_probs(c, dish, menus)
     results.append(GateResult(image="dish_image", p_food=p_food, passed=p_food >= s.gate_food_min))
-    for i, a in enumerate(answers[1:]):
-        p_menu = decision._prob((a.get("is_menu") or {}).get("noul", 0.0))
+    for i, p_menu in enumerate(p_menus):
         results.append(GateResult(image=f"menu_images[{i}]", p_menu=p_menu, passed=p_menu >= s.gate_menu_min))
     failed = [r for r in results if not r.passed]
     if failed:
@@ -94,8 +110,46 @@ async def _read_menu(c: Components, jpeg: bytes) -> tuple[MenuDocLLM, bool]:
     return doc, False
 
 
+JUDGE_GROUP = 19  # options per judge call: 20 letters minus the "none of these" option
+
+
+async def _decide_qwen(c: Components, dish: bytes, cands: list[Candidate]):
+    """Stage 2 with the VLM judge. One call for up to 19 candidates; larger lists are judged in
+    groups, the best 8 overall compete in a final call. Returns (p_match, p_choice, choice, conf)."""
+    ids = [x.id for x in cands]
+
+    async def round_(group: list[Candidate]) -> dict[str, float]:
+        opts = [(x.id, f"{x.name_english}: {x.description_visual}") for x in group]
+        opts.append((prompts.NONE_OPTION, prompts.NONE_TEXT))
+        return await c.reader.judge(dish, opts)
+
+    if len(cands) <= JUDGE_GROUP:
+        probs = await round_(cands)
+    else:
+        groups = [cands[i:i + JUDGE_GROUP] for i in range(0, len(cands), JUDGE_GROUP)]
+        rounds = await asyncio.gather(*[round_(g) for g in groups])
+        first = {k: v for r in rounds for k, v in r.items() if k != prompts.NONE_OPTION}
+        short_ids = decision.shortlist(first, decision.SHORTLIST_SIZE)
+        final = await round_([x for x in cands if x.id in short_ids])
+        probs = {**{k: 0.0 for k in ids}, **final}
+        # candidates outside the shortlist keep their group probability for ordering only
+        p_match = {k: first.get(k, 0.0) for k in ids}
+        for k in short_ids:
+            p_match[k] = final.get(k, 0.0)
+        choice = max(probs, key=probs.get)
+        return p_match, probs, choice, probs[choice]
+    for k in ids:
+        probs.setdefault(k, 0.0)
+    probs.setdefault(prompts.NONE_OPTION, 0.0)
+    choice = max(probs, key=probs.get)
+    p_match = {k: probs[k] for k in ids}
+    return p_match, probs, choice, probs[choice]
+
+
 async def _decide(c: Components, dish: bytes, cands: list[Candidate], cuisine: str | None, language: str | None):
     """Stage 2. Returns (p_match, p_choice, choice, confidence)."""
+    if c.use_qwen_judge:
+        return await _decide_qwen(c, dish, cands)
     ids = [x.id for x in cands]
     state = prompts.candidates_state(cands, cuisine, language)
     if len(cands) <= decision.SINGLE_PASS_MAX:
