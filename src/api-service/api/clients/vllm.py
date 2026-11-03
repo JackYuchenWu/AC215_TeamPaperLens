@@ -62,12 +62,30 @@ class VllmMenuReader:
             raise ModelUnavailable("menu reader returned an invalid document", {"errors": exc.errors()[:3]}) from exc
 
     async def explain(self, jpeg: bytes, user_prompt: str) -> Explanation:
-        content = await self._structured(prompts.EXPLAIN_SYSTEM_PROMPT, user_prompt, jpeg,
-                                         Explanation.model_json_schema(), "Explanation", 120)
+        """Plain-text completion: a one-sentence answer needs no grammar, and the whitespace-free
+        JSON grammar used for menus degrades free text."""
+        messages = [
+            {"role": "system", "content": prompts.EXPLAIN_SYSTEM_PROMPT},
+            {"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": to_data_url(jpeg)}},
+                {"type": "text", "text": user_prompt},
+            ]},
+        ]
         try:
-            return Explanation.model_validate_json(content)
-        except ValidationError:
-            return Explanation(reason=content.strip()[:300])
+            resp = await self._client.chat.completions.create(
+                model=self.model, messages=messages, temperature=0.0, max_tokens=80,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+            )
+        except APITimeoutError as exc:
+            raise ModelTimeout("explanation timed out", {"model": self.model}) from exc
+        except (APIConnectionError, APIStatusError) as exc:
+            raise ModelUnavailable(f"explanation unavailable: {exc.__class__.__name__}", {"model": self.model}) from exc
+        content = (resp.choices[0].message.content or "").strip().strip('"')
+        usage = getattr(resp, "usage", None)
+        self.last_usage = {"prompt_tokens": getattr(usage, "prompt_tokens", None),
+                           "completion_tokens": getattr(usage, "completion_tokens", None),
+                           "finish_reason": resp.choices[0].finish_reason}
+        return Explanation(reason=content[:400] or "No explanation available.")
 
     async def healthy(self) -> bool:
         try:

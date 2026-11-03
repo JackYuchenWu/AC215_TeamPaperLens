@@ -32,7 +32,8 @@ MENU_USER_PROMPT = "Extract the menu."
 
 EXPLAIN_SYSTEM_PROMPT = (
     "You compare a food photo with two menu items and explain in one sentence (at most 40 words) "
-    "which visual details make the first item the better match than the second. Return JSON only."
+    "which visual details make the first item the better match than the second. "
+    "Answer with the sentence only."
 )
 
 

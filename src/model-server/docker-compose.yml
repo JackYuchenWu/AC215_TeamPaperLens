@@ -30,7 +30,7 @@ services:
       - ${VLLM_QUANTIZATION:-fp8}
       # JSON without pretty-printing: fewer tokens to generate
       - --structured-outputs-config
-      - '{"disable_any_whitespace": true}'
+      - '{"backend": "xgrammar", "disable_any_whitespace": true}'
       # n-gram speculative decoding: repeated JSON keys are predicted from the prompt/output itself
       - --speculative-config
       - '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4, "prompt_lookup_min": 2}'

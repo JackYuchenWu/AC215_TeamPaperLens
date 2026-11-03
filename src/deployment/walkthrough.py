@@ -89,7 +89,9 @@ async def main() -> int:
                                        MenuDocLLM.model_json_schema(), "MenuDoc", s.menu_max_tokens)
         dt = time.perf_counter() - t
         doc = MenuDoc.from_llm(MenuDocLLM.model_validate_json(raw), i)
-        print(f"\n--- menu {i}: raw model output ({len(raw)} chars, {dt:.1f}s) ---\n{raw}")
+        usage = getattr(reader, "last_usage", {})
+        print(f"\n--- menu {i}: raw model output ({len(raw)} chars, {dt:.1f}s, prompt {usage.get('prompt_tokens')} tokens, "
+              f"completion {usage.get('completion_tokens')} tokens) ---\n{raw}")
         print(f"--- parsed: language={doc.menu_language} currency={doc.currency} cuisine={doc.cuisine_hint} items={len(doc.items)}")
         for it in doc.items:
             print(f"   {it.id} {'food ' if it.is_food else 'drink'} {it.name_original!r} -> {it.name_english!r} | {it.price} {it.currency or ''} | {it.description_visual}")
@@ -140,7 +142,7 @@ async def main() -> int:
 
     ranked = decision.rank(cands, p_match, p_choice)
     verdict = decision.decide(ranked, p_choice, choice, conf, decision.Thresholds(s.tau_none, s.tau_match))
-    print("\nranking (sorted by P(match), tie-break P(choice)):")
+    print("\nranking (sorted by P(choice), tie-break P(match)):")
     for r in ranked:
         flag = " <= winner" if r.id == verdict.winner_id else ""
         print(f"  {r.rank:2d}. {r.name_english:45s} P(match)={r.p_match:.3f}  P(choice)={r.p_choice:.3f}{flag}")
@@ -159,9 +161,10 @@ async def main() -> int:
         print("system prompt :", prompts.EXPLAIN_SYSTEM_PROMPT)
         print("user turn     : [dish image] + " + up)
         t = time.perf_counter()
-        raw = await reader._structured(prompts.EXPLAIN_SYSTEM_PROMPT, up, dish, Explanation.model_json_schema(), "Explanation", 120)
-        print(f"raw output    : {raw}   ({time.perf_counter() - t:.2f}s)")
-        trace["explanation"] = {"user_prompt": up, "raw": raw}
+        raw = (await reader.explain(dish, up)).reason
+        usage = getattr(reader, "last_usage", {})
+        print(f"output        : {raw}   ({time.perf_counter() - t:.2f}s, completion {usage.get('completion_tokens')} tokens)")
+        trace["explanation"] = {"user_prompt": up, "output": raw}
     else:
         print("abstained: no explanation requested")
 

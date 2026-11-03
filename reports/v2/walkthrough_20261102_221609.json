@@ -1,0 +1,528 @@
+{
+ "started": "2026-11-03T03:15:55+00:00",
+ "settings": {
+  "vllm_model": "qwen3.5-4b",
+  "decision_model": "LiquidAI/d1-2B",
+  "prompt_version": "2.1",
+  "tau_none": 0.5,
+  "tau_match": 0.3,
+  "gate_menu_min": 0.5,
+  "gate_food_min": 0.5
+ },
+ "stage0": {
+  "questions": {
+   "dish": {
+    "is_food": {
+     "type": "noul",
+     "instructions": "Is this a photo of food, a dish or a meal?"
+    }
+   },
+   "menu": {
+    "is_menu": {
+     "type": "noul",
+     "instructions": "Is this a photo of a restaurant menu: a printed, displayed or handwritten list of dishes, usually with prices?"
+    }
+   }
+  },
+  "answers": [
+   {
+    "is_food": {
+     "type": "noul",
+     "noul": 0.991563513221613
+    }
+   },
+   {
+    "is_menu": {
+     "type": "noul",
+     "noul": 0.9866050473968001
+    }
+   }
+  ]
+ },
+ "stage1": {
+  "system_prompt": "You read restaurant menus from photos and return them as JSON.\nRules:\n- Return every line that is a dish as one item. Do not include drinks as food (set is_food=false for drinks), and never include section headers, addresses, phone numbers, opening hours or marketing text as items.\n- name_original: the dish name exactly as printed, in its original script.\n- name_english: an English translation; if the name is a proper name (e.g. Pad Thai, Mapo Tofu) keep it and add a short gloss.\n- description_visual: at most 12 English words on how the dish looks when served: main ingredients, colour, shape, sauce. No taste, no history, no full sentences.\n- price: the printed number, or null. currency: ISO 4217 code if printed or inferable, else null.\n- section: the heading the item sits under (e.g. Starters), or null.\n- menu_language: ISO 639-1 code of the menu text (en, zh, ja, th, ...). cuisine_hint: the cuisine (e.g. Chinese, Thai), or null.\nReturn compact JSON only, no extra text.",
+  "user_prompt": "Extract the menu.",
+  "menus": [
+   {
+    "raw": "{\"menu_language\":\"en\",\"currency\":\"USD\",\"cuisine_hint\":\"Chinese\",\"items\":[{\"section\":\"From the Kitchen\",\"name_original\":\"Makeahead Pork Dumplings\",\"name_english\":\"Makeahead Pork Dumplings\",\"description_visual\":\"steamed dumplings, white dough, pork filling\",\"price\":23.00,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"From the Kitchen\",\"name_original\":\"Ginger Chicken and Broccoli\",\"name_english\":\"Ginger Chicken and Broccoli\",\"description_visual\":\"chicken pieces, green broccoli florets, ginger sauce\",\"price\":9.00,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"From the Kitchen\",\"name_original\":\"Mongolian Hot Pot\",\"name_english\":\"Mongolian Hot Pot\",\"description_visual\":\"meat and vegetables in dark soy-based sauce\",\"price\":19.00,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"From the Kitchen\",\"name_original\":\"Chicken Wonton Soup\",\"name_english\":\"Chicken Wonton Soup\",\"description_visual\":\"clear broth, wonton skins, shredded chicken\",\"price\":19.50,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Starters\",\"name_original\":\"Chicken Stirfry with Mixed Peppers\",\"name_english\":\"Chicken Stirfry with Mixed Peppers\",\"description_visual\":\"chicken strips, colorful bell peppers, stir-fry sauce\",\"price\":24.00,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Starters\",\"name_original\":\"Chinese Fivespice Noodles with Broccoli\",\"name_english\":\"Chinese Fivespice Noodles with Broccoli\",\"description_visual\":\"white noodles, green broccoli, five-spice powder\",\"price\":26.99,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Starters\",\"name_original\":\"Chinese Barbecued Lamb Chops with Fried\",\"name_english\":\"Chinese Barbecued Lamb Chops with Fried\",\"description_visual\":\"grilled lamb chops, fried garlic or onions\",\"price\":15.95,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Small Plates\",\"name_original\":\"Stirfried Shrimp with Garlic and Chile\",\"name_english\":\"Stirfried Shrimp with Garlic and Chile\",\"description_visual\":\"pink shrimp, minced garlic, red chile slices\",\"price\":13.00,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Small Plates\",\"name_original\":\"Asian Lettuce Wraps\",\"name_english\":\"Asian Lettuce Wraps\",\"description_visual\":\"green lettuce leaves, filling, dipping sauce\",\"price\":18.99,\"currency\":\"USD\",\"is_food\":true},{\"section\":\"Small Plates\",\"name_original\":\"Soba Noodles with Vegetables and Mint\",\"name_english\":\"Soba Noodles with Vegetables and Mint\",\"description_visual\":\"thin buckwheat noodles, green vegetables, mint leaves\",\"price\":32.50,\"currency\":\"USD\",\"is_food\":true}]}",
+    "seconds": 10.63,
+    "parsed": {
+     "menu_index": 0,
+     "menu_language": "en",
+     "currency": "USD",
+     "cuisine_hint": "Chinese",
+     "items": [
+      {
+       "section": "From the Kitchen",
+       "name_original": "Makeahead Pork Dumplings",
+       "name_english": "Makeahead Pork Dumplings",
+       "description_visual": "steamed dumplings, white dough, pork filling",
+       "price": 23.0,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-01"
+      },
+      {
+       "section": "From the Kitchen",
+       "name_original": "Ginger Chicken and Broccoli",
+       "name_english": "Ginger Chicken and Broccoli",
+       "description_visual": "chicken pieces, green broccoli florets, ginger sauce",
+       "price": 9.0,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-02"
+      },
+      {
+       "section": "From the Kitchen",
+       "name_original": "Mongolian Hot Pot",
+       "name_english": "Mongolian Hot Pot",
+       "description_visual": "meat and vegetables in dark soy-based sauce",
+       "price": 19.0,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-03"
+      },
+      {
+       "section": "From the Kitchen",
+       "name_original": "Chicken Wonton Soup",
+       "name_english": "Chicken Wonton Soup",
+       "description_visual": "clear broth, wonton skins, shredded chicken",
+       "price": 19.5,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-04"
+      },
+      {
+       "section": "Starters",
+       "name_original": "Chicken Stirfry with Mixed Peppers",
+       "name_english": "Chicken Stirfry with Mixed Peppers",
+       "description_visual": "chicken strips, colorful bell peppers, stir-fry sauce",
+       "price": 24.0,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-05"
+      },
+      {
+       "section": "Starters",
+       "name_original": "Chinese Fivespice Noodles with Broccoli",
+       "name_english": "Chinese Fivespice Noodles with Broccoli",
+       "description_visual": "white noodles, green broccoli, five-spice powder",
+       "price": 26.99,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-06"
+      },
+      {
+       "section": "Starters",
+       "name_original": "Chinese Barbecued Lamb Chops with Fried",
+       "name_english": "Chinese Barbecued Lamb Chops with Fried",
+       "description_visual": "grilled lamb chops, fried garlic or onions",
+       "price": 15.95,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-07"
+      },
+      {
+       "section": "Small Plates",
+       "name_original": "Stirfried Shrimp with Garlic and Chile",
+       "name_english": "Stirfried Shrimp with Garlic and Chile",
+       "description_visual": "pink shrimp, minced garlic, red chile slices",
+       "price": 13.0,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-08"
+      },
+      {
+       "section": "Small Plates",
+       "name_original": "Asian Lettuce Wraps",
+       "name_english": "Asian Lettuce Wraps",
+       "description_visual": "green lettuce leaves, filling, dipping sauce",
+       "price": 18.99,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-09"
+      },
+      {
+       "section": "Small Plates",
+       "name_original": "Soba Noodles with Vegetables and Mint",
+       "name_english": "Soba Noodles with Vegetables and Mint",
+       "description_visual": "thin buckwheat noodles, green vegetables, mint leaves",
+       "price": 32.5,
+       "currency": "USD",
+       "is_food": true,
+       "id": "m0-10"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "merge": {
+  "candidate_ids": [
+   "m0-01",
+   "m0-02",
+   "m0-03",
+   "m0-04",
+   "m0-05",
+   "m0-06",
+   "m0-07",
+   "m0-08",
+   "m0-09",
+   "m0-10"
+  ],
+  "cuisine_hint": "Chinese",
+  "menu_language": "en"
+ },
+ "stage2": {
+  "state": {
+   "task": "Identify which menu item the dish photo shows.",
+   "cuisine_hint": "Chinese",
+   "menu_language": "en",
+   "items": [
+    {
+     "id": "m0-01",
+     "name_original": "Makeahead Pork Dumplings",
+     "name_english": "Makeahead Pork Dumplings",
+     "description_visual": "steamed dumplings, white dough, pork filling",
+     "section": "From the Kitchen",
+     "price": 23.0
+    },
+    {
+     "id": "m0-02",
+     "name_original": "Ginger Chicken and Broccoli",
+     "name_english": "Ginger Chicken and Broccoli",
+     "description_visual": "chicken pieces, green broccoli florets, ginger sauce",
+     "section": "From the Kitchen",
+     "price": 9.0
+    },
+    {
+     "id": "m0-03",
+     "name_original": "Mongolian Hot Pot",
+     "name_english": "Mongolian Hot Pot",
+     "description_visual": "meat and vegetables in dark soy-based sauce",
+     "section": "From the Kitchen",
+     "price": 19.0
+    },
+    {
+     "id": "m0-04",
+     "name_original": "Chicken Wonton Soup",
+     "name_english": "Chicken Wonton Soup",
+     "description_visual": "clear broth, wonton skins, shredded chicken",
+     "section": "From the Kitchen",
+     "price": 19.5
+    },
+    {
+     "id": "m0-05",
+     "name_original": "Chicken Stirfry with Mixed Peppers",
+     "name_english": "Chicken Stirfry with Mixed Peppers",
+     "description_visual": "chicken strips, colorful bell peppers, stir-fry sauce",
+     "section": "Starters",
+     "price": 24.0
+    },
+    {
+     "id": "m0-06",
+     "name_original": "Chinese Fivespice Noodles with Broccoli",
+     "name_english": "Chinese Fivespice Noodles with Broccoli",
+     "description_visual": "white noodles, green broccoli, five-spice powder",
+     "section": "Starters",
+     "price": 26.99
+    },
+    {
+     "id": "m0-07",
+     "name_original": "Chinese Barbecued Lamb Chops with Fried",
+     "name_english": "Chinese Barbecued Lamb Chops with Fried",
+     "description_visual": "grilled lamb chops, fried garlic or onions",
+     "section": "Starters",
+     "price": 15.95
+    },
+    {
+     "id": "m0-08",
+     "name_original": "Stirfried Shrimp with Garlic and Chile",
+     "name_english": "Stirfried Shrimp with Garlic and Chile",
+     "description_visual": "pink shrimp, minced garlic, red chile slices",
+     "section": "Small Plates",
+     "price": 13.0
+    },
+    {
+     "id": "m0-09",
+     "name_original": "Asian Lettuce Wraps",
+     "name_english": "Asian Lettuce Wraps",
+     "description_visual": "green lettuce leaves, filling, dipping sauce",
+     "section": "Small Plates",
+     "price": 18.99
+    },
+    {
+     "id": "m0-10",
+     "name_original": "Soba Noodles with Vegetables and Mint",
+     "name_english": "Soba Noodles with Vegetables and Mint",
+     "description_visual": "thin buckwheat noodles, green vegetables, mint leaves",
+     "section": "Small Plates",
+     "price": 32.5
+    }
+   ]
+  },
+  "questions": {
+   "match_m0-01": {
+    "type": "noul",
+    "instructions": "Does the photo show Makeahead Pork Dumplings (steamed dumplings, white dough, pork filling)?"
+   },
+   "match_m0-02": {
+    "type": "noul",
+    "instructions": "Does the photo show Ginger Chicken and Broccoli (chicken pieces, green broccoli florets, ginger sauce)?"
+   },
+   "match_m0-03": {
+    "type": "noul",
+    "instructions": "Does the photo show Mongolian Hot Pot (meat and vegetables in dark soy-based sauce)?"
+   },
+   "match_m0-04": {
+    "type": "noul",
+    "instructions": "Does the photo show Chicken Wonton Soup (clear broth, wonton skins, shredded chicken)?"
+   },
+   "match_m0-05": {
+    "type": "noul",
+    "instructions": "Does the photo show Chicken Stirfry with Mixed Peppers (chicken strips, colorful bell peppers, stir-fry sauce)?"
+   },
+   "match_m0-06": {
+    "type": "noul",
+    "instructions": "Does the photo show Chinese Fivespice Noodles with Broccoli (white noodles, green broccoli, five-spice powder)?"
+   },
+   "match_m0-07": {
+    "type": "noul",
+    "instructions": "Does the photo show Chinese Barbecued Lamb Chops with Fried (grilled lamb chops, fried garlic or onions)?"
+   },
+   "match_m0-08": {
+    "type": "noul",
+    "instructions": "Does the photo show Stirfried Shrimp with Garlic and Chile (pink shrimp, minced garlic, red chile slices)?"
+   },
+   "match_m0-09": {
+    "type": "noul",
+    "instructions": "Does the photo show Asian Lettuce Wraps (green lettuce leaves, filling, dipping sauce)?"
+   },
+   "match_m0-10": {
+    "type": "noul",
+    "instructions": "Does the photo show Soba Noodles with Vegetables and Mint (thin buckwheat noodles, green vegetables, mint leaves)?"
+   },
+   "dish": {
+    "type": "choice",
+    "instructions": "Which menu item does the photo show?",
+    "criteria": {
+     "m0-01": "Makeahead Pork Dumplings: steamed dumplings, white dough, pork filling",
+     "m0-02": "Ginger Chicken and Broccoli: chicken pieces, green broccoli florets, ginger sauce",
+     "m0-03": "Mongolian Hot Pot: meat and vegetables in dark soy-based sauce",
+     "m0-04": "Chicken Wonton Soup: clear broth, wonton skins, shredded chicken",
+     "m0-05": "Chicken Stirfry with Mixed Peppers: chicken strips, colorful bell peppers, stir-fry sauce",
+     "m0-06": "Chinese Fivespice Noodles with Broccoli: white noodles, green broccoli, five-spice powder",
+     "m0-07": "Chinese Barbecued Lamb Chops with Fried: grilled lamb chops, fried garlic or onions",
+     "m0-08": "Stirfried Shrimp with Garlic and Chile: pink shrimp, minced garlic, red chile slices",
+     "m0-09": "Asian Lettuce Wraps: green lettuce leaves, filling, dipping sauce",
+     "m0-10": "Soba Noodles with Vegetables and Mint: thin buckwheat noodles, green vegetables, mint leaves",
+     "none_of_these": "None of these dishes is in the photo"
+    }
+   }
+  },
+  "answers": {
+   "match_m0-01": {
+    "type": "noul",
+    "noul": 0.10007167517526983
+   },
+   "match_m0-02": {
+    "type": "noul",
+    "noul": 0.9040589787951767
+   },
+   "match_m0-03": {
+    "type": "noul",
+    "noul": 0.12316803182821752
+   },
+   "match_m0-04": {
+    "type": "noul",
+    "noul": 0.30128519222155964
+   },
+   "match_m0-05": {
+    "type": "noul",
+    "noul": 0.22880952207337427
+   },
+   "match_m0-06": {
+    "type": "noul",
+    "noul": 0.37424278402473204
+   },
+   "match_m0-07": {
+    "type": "noul",
+    "noul": 0.11820925664965301
+   },
+   "match_m0-08": {
+    "type": "noul",
+    "noul": 0.10880912787587028
+   },
+   "match_m0-09": {
+    "type": "noul",
+    "noul": 0.038252468526105636
+   },
+   "match_m0-10": {
+    "type": "noul",
+    "noul": 0.038252468526105615
+   },
+   "dish": {
+    "type": "choice",
+    "choice": "m0-02",
+    "confidence": 0.853573499341236,
+    "probabilities": {
+     "m0-01": 0.005616371156063372,
+     "m0-02": 0.853573499341236,
+     "m0-03": 0.007609877949658548,
+     "m0-04": 0.00917403502111041,
+     "m0-05": 0.015702205710739842,
+     "m0-06": 0.014639193432601385,
+     "m0-07": 0.0037752225460872895,
+     "m0-08": 0.003688032336061584,
+     "m0-09": 0.004049357042476876,
+     "m0-10": 0.0034383588998816166,
+     "none_of_these": 0.07873384656408298
+    }
+   }
+  },
+  "seconds": 0.63
+ },
+ "ranking": [
+  {
+   "id": "m0-02",
+   "menu_index": 0,
+   "name_original": "Ginger Chicken and Broccoli",
+   "name_english": "Ginger Chicken and Broccoli",
+   "description_visual": "chicken pieces, green broccoli florets, ginger sauce",
+   "section": "From the Kitchen",
+   "price": 9.0,
+   "currency": "USD",
+   "p_match": 0.9040589787951767,
+   "p_choice": 0.853573499341236,
+   "rank": 1
+  },
+  {
+   "id": "m0-05",
+   "menu_index": 0,
+   "name_original": "Chicken Stirfry with Mixed Peppers",
+   "name_english": "Chicken Stirfry with Mixed Peppers",
+   "description_visual": "chicken strips, colorful bell peppers, stir-fry sauce",
+   "section": "Starters",
+   "price": 24.0,
+   "currency": "USD",
+   "p_match": 0.22880952207337427,
+   "p_choice": 0.015702205710739842,
+   "rank": 2
+  },
+  {
+   "id": "m0-06",
+   "menu_index": 0,
+   "name_original": "Chinese Fivespice Noodles with Broccoli",
+   "name_english": "Chinese Fivespice Noodles with Broccoli",
+   "description_visual": "white noodles, green broccoli, five-spice powder",
+   "section": "Starters",
+   "price": 26.99,
+   "currency": "USD",
+   "p_match": 0.37424278402473204,
+   "p_choice": 0.014639193432601385,
+   "rank": 3
+  },
+  {
+   "id": "m0-04",
+   "menu_index": 0,
+   "name_original": "Chicken Wonton Soup",
+   "name_english": "Chicken Wonton Soup",
+   "description_visual": "clear broth, wonton skins, shredded chicken",
+   "section": "From the Kitchen",
+   "price": 19.5,
+   "currency": "USD",
+   "p_match": 0.30128519222155964,
+   "p_choice": 0.00917403502111041,
+   "rank": 4
+  },
+  {
+   "id": "m0-03",
+   "menu_index": 0,
+   "name_original": "Mongolian Hot Pot",
+   "name_english": "Mongolian Hot Pot",
+   "description_visual": "meat and vegetables in dark soy-based sauce",
+   "section": "From the Kitchen",
+   "price": 19.0,
+   "currency": "USD",
+   "p_match": 0.12316803182821752,
+   "p_choice": 0.007609877949658548,
+   "rank": 5
+  },
+  {
+   "id": "m0-01",
+   "menu_index": 0,
+   "name_original": "Makeahead Pork Dumplings",
+   "name_english": "Makeahead Pork Dumplings",
+   "description_visual": "steamed dumplings, white dough, pork filling",
+   "section": "From the Kitchen",
+   "price": 23.0,
+   "currency": "USD",
+   "p_match": 0.10007167517526983,
+   "p_choice": 0.005616371156063372,
+   "rank": 6
+  },
+  {
+   "id": "m0-09",
+   "menu_index": 0,
+   "name_original": "Asian Lettuce Wraps",
+   "name_english": "Asian Lettuce Wraps",
+   "description_visual": "green lettuce leaves, filling, dipping sauce",
+   "section": "Small Plates",
+   "price": 18.99,
+   "currency": "USD",
+   "p_match": 0.038252468526105636,
+   "p_choice": 0.004049357042476876,
+   "rank": 7
+  },
+  {
+   "id": "m0-07",
+   "menu_index": 0,
+   "name_original": "Chinese Barbecued Lamb Chops with Fried",
+   "name_english": "Chinese Barbecued Lamb Chops with Fried",
+   "description_visual": "grilled lamb chops, fried garlic or onions",
+   "section": "Starters",
+   "price": 15.95,
+   "currency": "USD",
+   "p_match": 0.11820925664965301,
+   "p_choice": 0.0037752225460872895,
+   "rank": 8
+  },
+  {
+   "id": "m0-08",
+   "menu_index": 0,
+   "name_original": "Stirfried Shrimp with Garlic and Chile",
+   "name_english": "Stirfried Shrimp with Garlic and Chile",
+   "description_visual": "pink shrimp, minced garlic, red chile slices",
+   "section": "Small Plates",
+   "price": 13.0,
+   "currency": "USD",
+   "p_match": 0.10880912787587028,
+   "p_choice": 0.003688032336061584,
+   "rank": 9
+  },
+  {
+   "id": "m0-10",
+   "menu_index": 0,
+   "name_original": "Soba Noodles with Vegetables and Mint",
+   "name_english": "Soba Noodles with Vegetables and Mint",
+   "description_visual": "thin buckwheat noodles, green vegetables, mint leaves",
+   "section": "Small Plates",
+   "price": 32.5,
+   "currency": "USD",
+   "p_match": 0.038252468526105615,
+   "p_choice": 0.0034383588998816166,
+   "rank": 10
+  }
+ ],
+ "decision": {
+  "winner_id": "m0-02",
+  "confidence": 0.853573499341236,
+  "abstained": false,
+  "p_none": 0.07873384656408298,
+  "reason": null
+ },
+ "explanation": {
+  "user_prompt": "Winner: Ginger Chicken and Broccoli (chicken pieces, green broccoli florets, ginger sauce). Runner-up: Chicken Stirfry with Mixed Peppers (chicken strips, colorful bell peppers, stir-fry sauce). Why does the photo match the winner better?",
+  "output": "The photo matches the winner better because it clearly shows distinct green broccoli florets and pale chicken pieces, which aligns with the ginger chicken and broccoli description, whereas the runner-up's colorful bell peppers are absent."
+ }
+}
