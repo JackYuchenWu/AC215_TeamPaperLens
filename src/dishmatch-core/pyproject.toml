@@ -1,11 +1,12 @@
 [project]
 name = "dishmatch-core"
-version = "0.1.0"
-description = "Shared logic for the dish-to-menu matcher: OCR engines, menu parsing, CLIP ranking, versioning."
+version = "0.2.0"
+description = "Shared logic for the dish-to-menu matcher: schemas, prompts, candidate merge, decision rules, versioning; MS2 lite engines."
 requires-python = ">=3.11"
 dependencies = [
     "pillow>=10.0",
     "numpy>=1.26",
+    "pydantic>=2.7",
 ]
 
 [project.optional-dependencies]

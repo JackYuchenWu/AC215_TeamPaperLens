@@ -1,0 +1,97 @@
+# Offline data pipeline (MS2 stages, to be upgraded to v2 contents in milestone M5).
+#
+#   make pipeline                         collect -> process -> train
+#   docker compose -f docker-compose.pipeline.yml run --rm -e FORCE=true data-processor
+#
+# Stages run once, in order, and skip themselves when their manifest.json already matches
+# the configuration. ChromaDB is only used by the MS2 trainer and is kept here for that reason.
+
+x-pipeline-env: &pipeline-env
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATA_DIR: /data
+  DATA_VERSION: ${DATA_VERSION:-v1}
+  MODEL_VERSION: ${MODEL_VERSION:-v1}
+  SEED: ${SEED:-215}
+  FORCE: ${FORCE:-false}
+  HOME: /cache/home
+  HF_HOME: /cache/huggingface
+  PADDLE_PDX_CACHE_HOME: /cache/paddlex
+  PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: "True"
+  TORCH_HOME: /cache/torch
+  CHROMA_HOST: chromadb
+  CHROMA_PORT: "8000"
+
+services:
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    container_name: dishmatch-chromadb
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    volumes:
+      - chroma_data:/data
+
+  data-collector:
+    build:
+      context: ./src
+      dockerfile: data-collector/Dockerfile
+    container_name: dishmatch-data-collector
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *pipeline-env
+      MAX_IMAGES: ${MAX_IMAGES:-0}
+    volumes:
+      - ./data:/data
+
+  data-processor:
+    build:
+      context: ./src
+      dockerfile: data-processor/Dockerfile
+    container_name: dishmatch-data-processor
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *pipeline-env
+      IMAGE_SIZE: ${IMAGE_SIZE:-224}
+      DISHES_PER_MENU: ${DISHES_PER_MENU:-10}
+      OCR_ENGINE: ${OCR_ENGINE:-paddle}
+      MENU_PARSER: ${MENU_PARSER:-rules}
+      RUN_LLM_PARSER_EXPERIMENT: ${RUN_LLM_PARSER_EXPERIMENT:-false}
+    volumes:
+      - ./data:/data
+      - model_cache:/cache
+    depends_on:
+      data-collector:
+        condition: service_completed_successfully
+
+  model-training:
+    build:
+      context: ./src
+      dockerfile: model-training/Dockerfile
+    container_name: dishmatch-model-training
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *pipeline-env
+      CLIP_MODELS: ${CLIP_MODELS:-openai/clip-vit-base-patch32,openai/clip-vit-base-patch16}
+      PRIMARY_CLIP_MODEL: ${PRIMARY_CLIP_MODEL:-openai/clip-vit-base-patch32}
+      MAX_EVAL_SAMPLES: ${MAX_EVAL_SAMPLES:-0}
+    volumes:
+      - ./data:/data
+      - model_cache:/cache
+    depends_on:
+      data-processor:
+        condition: service_completed_successfully
+      chromadb:
+        condition: service_started
+
+volumes:
+  chroma_data:
+  model_cache:

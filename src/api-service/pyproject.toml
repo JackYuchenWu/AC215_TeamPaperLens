@@ -1,34 +1,34 @@
 [project]
 name = "api-service"
-version = "0.1.0"
-description = "FastAPI backend: menu OCR + dish-name extraction + CLIP ranking."
-requires-python = ">=3.11"
+version = "0.2.0"
+description = "FastAPI backend: orchestrates menu reading (vLLM) and the decision model (d1-server). No model weights."
+requires-python = ">=3.12"
 dependencies = [
-    "dishmatch-core[ocr,clip,chroma]",
+    "dishmatch-core",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
     "python-multipart>=0.0.9",
     "pillow>=10.0",
-    "numpy>=1.26",
-    "torch>=2.2",
-    "transformers>=4.51,<5",
-    "chromadb-client>=1.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "openai>=1.50",
+    "httpx>=0.27",
 ]
 
+[project.optional-dependencies]
+# MODEL_BACKEND=lite (milestone M4): local OCR + rule parser + SigLIP 2 scorer, CPU only
+lite = ["dishmatch-core[ocr,clip]"]
+
 [dependency-groups]
-dev = ["pytest>=8.0", "httpx>=0.27"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "httpx>=0.27"]
 
 [tool.uv]
 package = false
 
 [tool.uv.sources]
 dishmatch-core = { path = "../dishmatch-core" }
-torch = { index = "pytorch-cpu" }
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

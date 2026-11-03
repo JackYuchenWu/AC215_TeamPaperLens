@@ -1,0 +1,89 @@
+"""Prompts for the menu reader and question builders for the decision model.
+
+``PROMPT_VERSION`` is reported by ``/api/version``, used in cache keys and written to manifests;
+bump it whenever any text in this file changes.
+"""
+
+from __future__ import annotations
+
+from dishmatch_core.schemas import Candidate
+
+PROMPT_VERSION = "2.0"
+NONE_OPTION = "none_of_these"
+
+MENU_SYSTEM_PROMPT = (
+    "You read restaurant menus from photos and return them as JSON.\n"
+    "Rules:\n"
+    "- Return every line that is a dish as one item. Do not include drinks as food (set is_food=false "
+    "for drinks), and never include section headers, addresses, phone numbers, opening hours or "
+    "marketing text as items.\n"
+    "- name_original: the dish name exactly as printed, in its original script.\n"
+    "- name_english: an English translation; if the name is a proper name (e.g. Pad Thai, Mapo Tofu) "
+    "keep it and add a short gloss.\n"
+    "- description_visual: one short English sentence describing how the dish looks when served: main "
+    "ingredients, colour, shape, sauce, garnish. Do not describe taste or history.\n"
+    "- price: the printed number, or null. currency: ISO 4217 code if printed or inferable, else null.\n"
+    "- section: the heading the item sits under, or null.\n"
+    "- menu_language: ISO 639-1 code of the menu text. cuisine_hint: the cuisine, if inferable.\n"
+    "Return JSON only."
+)
+MENU_USER_PROMPT = "Extract the menu."
+
+EXPLAIN_SYSTEM_PROMPT = (
+    "You compare a food photo with two menu items and explain in one sentence (at most 40 words) "
+    "which visual details make the first item the better match than the second. Return JSON only."
+)
+
+
+def explain_user_prompt(winner: Candidate, runner_up: Candidate | None) -> str:
+    text = f"Winner: {winner.name_english} ({winner.description_visual})."
+    if runner_up is not None:
+        text += f" Runner-up: {runner_up.name_english} ({runner_up.description_visual})."
+    return text + " Why does the photo match the winner better?"
+
+
+# --- d1 questions ------------------------------------------------------------------------------
+
+def gate_question(kind: str) -> dict[str, dict]:
+    """Yes/no gate questions for stage 0. ``kind`` is 'menu' or 'dish'."""
+    if kind == "menu":
+        return {"is_menu": {"type": "noul",
+                            "instructions": "Is this a photo of a restaurant menu: a printed, displayed or "
+                                            "handwritten list of dishes, usually with prices?"}}
+    if kind == "dish":
+        return {"is_food": {"type": "noul", "instructions": "Is this a photo of food, a dish or a meal?"}}
+    raise ValueError(kind)
+
+
+def match_questions(cands: list[Candidate]) -> dict[str, dict]:
+    """One independent yes/no question per candidate: P(the photo shows this item)."""
+    return {
+        f"match_{c.id}": {
+            "type": "noul",
+            "instructions": f"Does the photo show {c.name_english} ({c.description_visual})?",
+        }
+        for c in cands
+    }
+
+
+def choice_question(cands: list[Candidate]) -> dict[str, dict]:
+    """One choice over the candidates plus a none-of-these option."""
+    criteria = {c.id: f"{c.name_english}: {c.description_visual}" for c in cands}
+    criteria[NONE_OPTION] = "None of these dishes is in the photo"
+    return {"dish": {"type": "choice",
+                     "instructions": "Which menu item does the photo show?",
+                     "criteria": criteria}}
+
+
+def candidates_state(cands: list[Candidate], cuisine_hint: str | None, menu_language: str | None) -> dict:
+    """The JSON state the decision model reads before the questions."""
+    return {
+        "task": "Identify which menu item the dish photo shows.",
+        "cuisine_hint": cuisine_hint,
+        "menu_language": menu_language,
+        "items": [
+            {"id": c.id, "name_original": c.name_original, "name_english": c.name_english,
+             "description_visual": c.description_visual, "section": c.section, "price": c.price}
+            for c in cands
+        ],
+    }
