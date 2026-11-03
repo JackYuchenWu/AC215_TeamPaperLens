@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 
 import httpx
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
@@ -14,6 +15,7 @@ from dishmatch_core.preprocess import to_data_url
 from dishmatch_core.schemas import Explanation, MenuDocLLM
 
 log = logging.getLogger("api.vllm")
+LETTERS = "ABCDEFGHIJKLMNOPQRST"
 
 
 class VllmMenuReader:
@@ -86,6 +88,55 @@ class VllmMenuReader:
                            "completion_tokens": getattr(usage, "completion_tokens", None),
                            "finish_reason": resp.choices[0].finish_reason}
         return Explanation(reason=content[:400] or "No explanation available.")
+
+    async def judge(self, jpeg: bytes, candidates: list[tuple[str, str]]) -> dict[str, float]:
+        """Decide among candidates with the VLM's own token probabilities.
+
+        The candidates are listed as lettered options; decoding is constrained to one letter and
+        the first-token log-probabilities over the letters give a proper distribution. No text is
+        generated, so the cost is one prefill of the image plus the list.
+        ``candidates`` is a list of (id, text); up to 20 options (the API's top_logprobs limit).
+        """
+        if not candidates:
+            return {}
+        if len(candidates) > 20:
+            raise ValueError("judge() supports at most 20 candidates; shortlist first")
+        labels = LETTERS[: len(candidates)]
+        listing = "\n".join(f"{letter}. {text}" for letter, (_, text) in zip(labels, candidates))
+        messages = [
+            {"role": "system", "content": "You identify which menu item a food photo shows. Answer with the single "
+                                          "letter of the best option."},
+            {"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": to_data_url(jpeg)}},
+                {"type": "text", "text": f"Menu items:\n{listing}\n\nWhich item does the photo show? Answer with one letter."},
+            ]},
+        ]
+        try:
+            resp = await self._client.chat.completions.create(
+                model=self.model, messages=messages, temperature=0.0, max_tokens=1,
+                logprobs=True, top_logprobs=20,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False},
+                            "structured_outputs": {"choice": list(labels)}},
+            )
+        except APITimeoutError as exc:
+            raise ModelTimeout("judge timed out", {"model": self.model}) from exc
+        except (APIConnectionError, APIStatusError) as exc:
+            raise ModelUnavailable(f"judge unavailable: {exc.__class__.__name__}", {"model": self.model}) from exc
+        usage = getattr(resp, "usage", None)
+        self.last_usage = {"prompt_tokens": getattr(usage, "prompt_tokens", None),
+                           "completion_tokens": getattr(usage, "completion_tokens", None)}
+        content = resp.choices[0].logprobs.content if resp.choices[0].logprobs else None
+        raw: dict[str, float] = {}
+        if content:
+            for alt in content[0].top_logprobs:
+                tok = alt.token.strip()
+                if tok in labels:
+                    raw[tok] = max(raw.get(tok, 0.0), math.exp(alt.logprob))
+        if not raw:  # no logprobs returned: fall back to the generated letter
+            tok = (resp.choices[0].message.content or "").strip()[:1]
+            raw = {tok: 1.0} if tok in labels else {}
+        total = sum(raw.values()) or 1.0
+        return {cid: raw.get(letter, 0.0) / total for letter, (cid, _) in zip(labels, candidates)}
 
     async def healthy(self) -> bool:
         try:
