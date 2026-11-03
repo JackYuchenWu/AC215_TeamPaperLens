@@ -73,7 +73,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
 export function badgeFromHealth(health: HealthResponse | null): Badge {
   if (!health || health.mode !== 'remote') return 'lite';
   const s = health.stages;
-  return s.gate && s.read && s.decide && s.explain ? 'live' : 'lite';
+  return s.gate && s.read && s.decide ? 'live' : 'lite';
 }
 
 /** Builds the multipart body exactly as the backend expects it. */
@@ -82,7 +82,8 @@ export function buildMatchForm(dish: File, menus: File[], opts: MatchOptions = {
   form.append('dish_image', dish, dish.name);
   for (const menu of menus) form.append('menu_images', menu, menu.name);
   form.append('top_k', String(opts.topK ?? 5));
-  form.append('explain', opts.explain === false ? 'false' : 'true');
+  // the explanation sentence is off by default: the app shows the top dish only
+  form.append('explain', opts.explain === true ? 'true' : 'false');
   return form;
 }
 

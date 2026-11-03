@@ -99,16 +99,16 @@ describe('matchDish', () => {
 });
 
 describe('buildMatchForm', () => {
-  it('uses the contract defaults', () => {
+  it('uses the contract defaults (no explanation)', () => {
     const fd = buildMatchForm(png('d.jpg'), [png('m.jpg')]);
     expect(fd.get('top_k')).toBe('5');
-    expect(fd.get('explain')).toBe('true');
+    expect(fd.get('explain')).toBe('false');
     expect(fd.getAll('menu_images')).toHaveLength(1);
   });
 
-  it('sends explain=false when asked', () => {
-    const fd = buildMatchForm(png('d.jpg'), [png('m.jpg')], { explain: false });
-    expect(fd.get('explain')).toBe('false');
+  it('sends explain=true only when asked', () => {
+    const fd = buildMatchForm(png('d.jpg'), [png('m.jpg')], { explain: true });
+    expect(fd.get('explain')).toBe('true');
   });
 });
 
@@ -126,9 +126,10 @@ describe('health', () => {
     expect(h.mode).toBe('remote');
   });
 
-  it('shows "live" only when remote and every stage is up', () => {
+  it('shows "live" only when remote and the gate, read and decide stages are up', () => {
     expect(badgeFromHealth(allUp)).toBe('live');
-    expect(badgeFromHealth({ ...allUp, stages: { ...allUp.stages, explain: false } })).toBe('lite');
+    expect(badgeFromHealth({ ...allUp, stages: { ...allUp.stages, explain: false } })).toBe('live');
+    expect(badgeFromHealth({ ...allUp, stages: { ...allUp.stages, decide: false } })).toBe('lite');
     expect(badgeFromHealth({ ...allUp, mode: 'lite' })).toBe('lite');
     expect(badgeFromHealth(null)).toBe('lite');
   });

@@ -66,7 +66,7 @@ export default function App() {
     setError(null);
     setResult(null);
     try {
-      const res = await matchDish(dish, menus, { topK: 5, explain: true, signal: ctrl.signal });
+      const res = await matchDish(dish, menus, { topK: 5, explain: false, signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
       setResult(res);
     } catch (err) {
