@@ -12,6 +12,24 @@ PROMPT_VERSION = "2.1"
 NONE_OPTION = "none_of_these"
 NONE_TEXT = "None of these dishes is in the photo"
 
+# --- SigLIP scorer texts ------------------------------------------------------------------------
+# SigLIP's text tower was trained on lower-cased captions; Title Case names score near chance.
+FOOD_TEMPLATE = "a photo of {}, a type of food."
+SCORER_GATE_PROMPTS = [
+    "a photo of a restaurant menu, a printed list of dishes with prices",   # index 0 -> p_menu
+    "a photo of a plate of food, a dish or a meal",                        # index 1 -> p_food
+    "a photo of something else",
+]
+
+
+def scorer_text(c: Candidate, variant: str = "name+desc") -> str:
+    """Candidate text for the scorer. 'name' or 'name+desc' (the latter won with So400m)."""
+    core = c.name_english.strip()
+    if variant == "name+desc" and c.description_visual:
+        core = f"{core}, {c.description_visual.strip()}"
+    return FOOD_TEMPLATE.format(core.lower())
+
+
 # Two-option gates for the VLM judge (id, text): P("yes") is the gate probability.
 GATE_OPTIONS = {
     "menu": [("yes", "a restaurant menu: a printed, displayed or handwritten list of dishes, usually with prices"),

@@ -37,12 +37,15 @@ def build_components(settings: Settings | None = None) -> Components:
     if settings.model_backend == "lite":
         raise RuntimeError("MODEL_BACKEND=lite is not built yet (milestone M4); use remote")
     from api.clients.d1 import D1Client
+    from api.clients.scorer import ScorerClient
     from api.clients.vllm import VllmMenuReader
 
     reader = VllmMenuReader(settings.vllm_url, settings.model_api_key, settings.vllm_model,
                             timeout_s=settings.read_timeout_s, max_tokens=settings.menu_max_tokens)
-    decider = D1Client(settings.d1_url, settings.model_api_key, timeout_s=settings.decide_timeout_s)
-    return Components(settings=settings, reader=reader, decider=decider, model_card=card)
+    scorer = ScorerClient(settings.scorer_url, settings.model_api_key, timeout_s=settings.decide_timeout_s)
+    decider = D1Client(settings.d1_url, settings.model_api_key, timeout_s=settings.decide_timeout_s) \
+        if settings.decision_model == "d1" else None
+    return Components(settings=settings, reader=reader, decider=decider, scorer=scorer, model_card=card)
 
 
 @asynccontextmanager
@@ -87,7 +90,12 @@ def create_app(components: Components | None = None) -> FastAPI:
         if cached is not None and time.monotonic() - ts < 10:
             return cached
         read_ok = await c.reader.healthy()
-        decide_ok = read_ok if c.use_qwen_judge else await c.decider.healthy()
+        if c.use_siglip:
+            decide_ok = await c.scorer.healthy() if c.scorer else False
+        elif c.use_qwen_judge:
+            decide_ok = read_ok
+        else:
+            decide_ok = await c.decider.healthy() if c.decider else False
         stages = {"gate": decide_ok and c.settings.gate_enabled, "read": read_ok, "decide": decide_ok, "explain": read_ok}
         resp = HealthResponse(status="ok" if (read_ok and decide_ok) else "degraded", mode=c.settings.model_backend, stages=stages)
         app.state.health_cache = (time.monotonic(), resp)

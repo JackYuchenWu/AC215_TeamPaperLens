@@ -20,6 +20,14 @@ class MenuReader(Protocol):
     async def healthy(self) -> bool: ...
 
 
+class Scorer(Protocol):
+    name: str
+
+    async def score(self, jpeg: bytes, texts: list[str]) -> dict[str, Any]: ...
+
+    async def healthy(self) -> bool: ...
+
+
 class DecisionClient(Protocol):
     name: str
 

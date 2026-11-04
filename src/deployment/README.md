@@ -6,7 +6,7 @@ The full runbook with costs is PLAN_V2.md section 7. This folder holds the scrip
 |---|---|---|
 | `create_vm.sh` | laptop | one-time: static IP, firewall rule for port 80, the L4 VM (tries us-east1 zones in order) |
 | `startup.sh` | VM, every boot | installs Docker and the NVIDIA container toolkit if missing, creates the `dishmatch` Docker network |
-| `tunnel.sh` | laptop | forwards the model server ports to `localhost:8001` (vLLM) and `localhost:8002` (d1-server) |
+| `tunnel.sh` | laptop | forwards the model server ports to `localhost:8001` (vLLM) and `localhost:8003` (scorer) |
 | `demo_up.sh` | VM | starts the model server and the app on port 80 for grading |
 
 ## First deployment of the model server
@@ -22,7 +22,7 @@ sudo docker network inspect dishmatch >/dev/null 2>&1 || sudo docker network cre
 sudo docker compose -f src/model-server/docker-compose.yml up -d --build
 # first start downloads about 12 GB of weights; watch with:
 sudo docker compose -f src/model-server/docker-compose.yml logs -f
-curl -s localhost:8001/health; curl -s localhost:8002/health
+curl -s localhost:8001/health; curl -s localhost:8003/health
 ```
 
 Later deployments: `make vm-start`, then the containers come back on their own.

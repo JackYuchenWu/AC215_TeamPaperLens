@@ -1,9 +1,10 @@
 # Model server: runs on the GPU VM only. Two services, both on the GPU.
-#   vllm       Qwen3.5-4B, OpenAI-compatible API   (host 127.0.0.1:8001)
-#   d1-server  LiquidAI/d1-2B decision model       (host 127.0.0.1:8002)
+#   vllm       Qwen3.5-4B, OpenAI-compatible API, reads menus      (host 127.0.0.1:8001)
+#   scorer     SigLIP 2 So400m, image-text matching + gate         (host 127.0.0.1:8003)
+#   d1-server  LiquidAI/d1-2B, experiments only (profile "experiments", host 127.0.0.1:8002)
 # Ports are bound to loopback: reach them through the SSH tunnel (src/deployment/tunnel.sh) or,
 # for the demo on the same VM, through the shared Docker network "dishmatch" (http://vllm:8000,
-# http://d1-server:8000).
+# http://scorer:8000).
 #
 #   cp .env.example .env   # set MODEL_API_KEY
 #   docker compose up -d
@@ -39,7 +40,7 @@ services:
       - --max-num-seqs
       - "${VLLM_MAX_NUM_SEQS:-4}"
       - --gpu-memory-utilization
-      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.6}"
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.75}"
       - --limit-mm-per-prompt
       - '{"image": 1}'
     ports:
@@ -61,10 +62,39 @@ services:
       start_period: 600s
       retries: 5
 
+  scorer:
+    build: ./scorer
+    container_name: dishmatch-scorer
+    restart: unless-stopped
+    environment:
+      MODEL_API_KEY: ${MODEL_API_KEY}
+      SCORER_MODEL: ${SCORER_MODEL_ID:-google/siglip2-so400m-patch16-384}
+      SCORER_REVISION: ${SCORER_MODEL_REVISION:-dd658faac399427308559e2c3ac1e99cbe43845d}
+      HF_HOME: /root/.cache/huggingface
+    ports:
+      - "127.0.0.1:8003:8000"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    networks: [dishmatch]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 5
+
   d1-server:
     build: ./d1-server
     container_name: dishmatch-d1
-    restart: unless-stopped
+    profiles: [experiments]
+    restart: "no"
     environment:
       MODEL_API_KEY: ${MODEL_API_KEY}
       D1_MODEL: ${D1_MODEL_ID:-LiquidAI/d1-2B}

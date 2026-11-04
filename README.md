@@ -5,15 +5,15 @@ One dish photo plus one or more menu photos go in; a ranked list with probabilit
 one-line explanation and an explicit "not on these menus" outcome come out.
 
 Two models do the work: **Qwen3.5-4B** reads each menu photo into structured JSON, and
-**LiquidAI d1-2B** checks the inputs and decides which item the photo shows. They run on one GPU VM
+**SigLIP 2 So400m** checks the inputs and matches the dish photo against the menu items. They run on one GPU VM
 on Google Cloud; the app itself is two containers that run anywhere. The full design, contracts and
 runbook are in [PLAN_V2.md](PLAN_V2.md) (the MS2 baseline is documented in [PLAN.md](PLAN.md)).
 
 ```
  laptop: docker compose                       GCP VM (1x NVIDIA L4): src/model-server
  ┌──────────────┐    ┌──────────────┐  SSH   ┌──────────────────┐  ┌──────────────────┐
- │ frontend-app │───►│ api-service  │ tunnel │ vllm  Qwen3.5-4B │  │ d1-server  d1-2B │
- │ nginx :3000  │    │ FastAPI :8000│───────►│ :8001            │  │ :8002            │
+ │ frontend-app │───►│ api-service  │ tunnel │ vllm  Qwen3.5-4B │  │ scorer  SigLIP 2 │
+ │ nginx :3000  │    │ FastAPI :8000│───────►│ :8001            │  │ :8003            │
  └──────────────┘    └──────────────┘        └──────────────────┘  └──────────────────┘
 ```
 
@@ -29,7 +29,7 @@ src/
   dishmatch-core/             shared package: Pydantic schemas, prompts, merge, decision rules, versioning
   api-service/                backend (no model weights): orchestrates the model server
   frontend-app/               single-page web app (Vite + React), served by nginx
-  model-server/               runs on the GPU VM: vLLM (Qwen3.5-4B) + d1-server (d1-2B)
+  model-server/               runs on the GPU VM: vLLM (Qwen3.5-4B) + scorer (SigLIP 2)
   deployment/                 gcloud scripts: create the VM, tunnel, demo
   data-collector/ data-processor/ model-training/   offline pipeline containers
 reports/                      milestone evidence

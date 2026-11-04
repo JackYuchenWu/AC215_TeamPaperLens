@@ -90,15 +90,52 @@ class FakeDecider:
         return True
 
 
+class FakeScorer:
+    """SigLIP-like: gate calls (3 prompts) favour food for the first image, menu for the rest;
+    candidate calls give the text containing 'pad' a high sigmoid and the top softmax."""
+
+    name = "fake-scorer"
+
+    def __init__(self, p_menu=0.9, p_food=0.9, fav_match=0.95, other_match=0.05):
+        self.p_menu, self.p_food, self.fav_match, self.other_match = p_menu, p_food, fav_match, other_match
+        self.calls: list[list[str]] = []
+        self._gate_calls = 0
+
+    async def score(self, jpeg: bytes, texts: list[str]) -> dict:
+        self.calls.append(texts)
+        if texts == FakeScorer.gate_prompts():
+            self._gate_calls += 1
+            p_food, p_menu = (self.p_food, 1 - self.p_food) if self._gate_calls == 1 else (1 - self.p_menu, self.p_menu)
+            rest = max(0.0, 1 - p_food - p_menu)
+            return {"cosine": [0, 0, 0], "p_match": [p_menu, p_food, rest], "p_choice": [p_menu, p_food, rest],
+                    "scale": 100.0, "bias": -16.0, "timing_ms": 1}
+        p_match = [self.fav_match if "pad" in t else self.other_match for t in texts]
+        n_fav = sum(1 for t in texts if "pad" in t) or 1
+        n_other = len(texts) - n_fav
+        p_choice = [(0.8 / n_fav) if "pad" in t else (0.2 / max(1, n_other)) for t in texts]
+        return {"cosine": [0.2 if "pad" in t else 0.1 for t in texts], "p_match": p_match, "p_choice": p_choice,
+                "scale": 100.0, "bias": -16.0, "timing_ms": 1}
+
+    @staticmethod
+    def gate_prompts() -> list[str]:
+        from dishmatch_core.prompts import SCORER_GATE_PROMPTS
+        return SCORER_GATE_PROMPTS
+
+    async def healthy(self) -> bool:
+        return True
+
+
 def _png() -> bytes:
     buf = io.BytesIO()
     Image.new("RGB", (64, 48), "white").save(buf, format="PNG")
     return buf.getvalue()
 
 
-def _client(reader=None, decider=None, **env) -> tuple[TestClient, Components]:
-    settings = Settings(**{"MODEL_BACKEND": "remote", **env})
-    comps = Components(settings=settings, reader=reader or FakeReader(), decider=decider or FakeDecider())
+def _client(reader=None, decider=None, scorer=None, **env) -> tuple[TestClient, Components]:
+    # the d1 tests below predate the scorer; they select DECISION_MODEL=d1 explicitly
+    settings = Settings(**{"MODEL_BACKEND": "remote", "DECISION_MODEL": "d1", **env})
+    comps = Components(settings=settings, reader=reader or FakeReader(), decider=decider or FakeDecider(),
+                       scorer=scorer or FakeScorer())
     return TestClient(create_app(comps)), comps
 
 
@@ -214,6 +251,37 @@ def test_qwen_judge_mode_groups_many_candidates():
     assert r.status_code == 200, r.text
     assert r.json()["decision"]["winner_id"] == "m0-26"
     assert reader.judge_calls == 2 + 2 + 1      # gates, two groups of <=19, final over the shortlist
+
+
+def test_siglip_mode_gate_and_match():
+    scorer = FakeScorer()
+    c, comps = _client(scorer=scorer, DECISION_MODEL="siglip")
+    r = c.post("/api/match", files=_files(1), data={"top_k": 3})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["decision"]["winner_id"] == "m0-01" and not body["decision"]["abstained"]
+    assert body["ranking"][0]["p_match"] == 0.95 and body["ranking"][0]["p_choice"] == 0.8
+    assert abs(body["decision"]["p_none"] - 0.05) < 1e-9
+    assert body["versions"]["decision_model"].startswith("google/siglip2")
+    assert comps.decider.calls == []                       # d1 never called
+    assert len(scorer.calls) == 3                          # 2 gates + 1 match
+    assert scorer.calls[-1][0].startswith("a photo of pad thai, thin rice noodles")   # lowercase name + description
+    assert c.get("/health").json()["stages"]["decide"] is True
+
+
+def test_siglip_mode_abstains_when_nothing_matches():
+    c, _ = _client(scorer=FakeScorer(fav_match=0.1, other_match=0.02), DECISION_MODEL="siglip")
+    r = c.post("/api/match", files=_files(1))
+    assert r.status_code == 200
+    d = r.json()["decision"]
+    assert d["abstained"] and d["winner_id"] is None and abs(d["p_none"] - 0.9) < 1e-9
+    assert len(r.json()["ranking"]) == 2                   # closest items still returned
+
+
+def test_siglip_mode_gate_rejects_non_menu():
+    c, _ = _client(scorer=FakeScorer(p_menu=0.2), DECISION_MODEL="siglip")
+    r = c.post("/api/match", files=_files(1))
+    assert r.status_code == 422 and r.json()["detail"]["image"] == "menu_images[0]"
 
 
 def test_openapi_lists_contract_models():

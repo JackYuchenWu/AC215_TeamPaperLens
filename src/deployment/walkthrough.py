@@ -65,13 +65,28 @@ async def main() -> int:
     print(f"dish: {args.dish} ({len(dish)} bytes after resize)  menus: {len(menus)}")
 
     # ---- stage 0 ----------------------------------------------------------------------------
-    hr("STAGE 0  gate (d1-2B)  one call per image, state=None, media=the image")
-    qd, qm = prompts.gate_question("dish"), prompts.gate_question("menu")
-    print("dish question :", json.dumps(qd)); print("menu question :", json.dumps(qm))
-    t = time.perf_counter()
-    gate = await asyncio.gather(d1.ask(None, qd, dish), *[d1.ask(None, qm, m) for m in menus])
-    print(f"raw answers   : {json.dumps(gate)}   ({time.perf_counter() - t:.2f}s)")
-    trace["stage0"] = {"questions": {"dish": qd, "menu": qm}, "answers": gate}
+    use_siglip = s.decision_model == "siglip"
+    if use_siglip:
+        from api.clients.scorer import ScorerClient
+        scorer = ScorerClient(s.scorer_url, s.model_api_key, s.decide_timeout_s)
+        hr("STAGE 0  gate (SigLIP 2 scorer)  one call per image, three prompts, softmax")
+        print("prompts       :", json.dumps(prompts.SCORER_GATE_PROMPTS))
+        t = time.perf_counter()
+        gate = await asyncio.gather(scorer.score(dish, prompts.SCORER_GATE_PROMPTS),
+                                    *[scorer.score(m, prompts.SCORER_GATE_PROMPTS) for m in menus])
+        print(f"dish  p(menu, food, other) = {[round(x, 3) for x in gate[0]['p_choice']]}")
+        for i, g in enumerate(gate[1:]):
+            print(f"menu{i} p(menu, food, other) = {[round(x, 3) for x in g['p_choice']]}")
+        print(f"({time.perf_counter() - t:.2f}s)")
+        trace["stage0"] = {"prompts": prompts.SCORER_GATE_PROMPTS, "answers": gate}
+    else:
+        hr("STAGE 0  gate (d1-2B)  one call per image, state=None, media=the image")
+        qd, qm = prompts.gate_question("dish"), prompts.gate_question("menu")
+        print("dish question :", json.dumps(qd)); print("menu question :", json.dumps(qm))
+        t = time.perf_counter()
+        gate = await asyncio.gather(d1.ask(None, qd, dish), *[d1.ask(None, qm, m) for m in menus])
+        print(f"raw answers   : {json.dumps(gate)}   ({time.perf_counter() - t:.2f}s)")
+        trace["stage0"] = {"questions": {"dish": qd, "menu": qm}, "answers": gate}
 
     # ---- stage 1 ----------------------------------------------------------------------------
     hr("STAGE 1  menu reading (Qwen3.5-4B via vLLM)  one call per menu image, JSON-schema constrained")
@@ -147,7 +162,8 @@ async def main() -> int:
         flag = " <= winner" if r.id == verdict.winner_id else ""
         print(f"  {r.rank:2d}. {r.name_english:45s} P(match)={r.p_match:.3f}  P(choice)={r.p_choice:.3f}{flag}")
     print(f"P(none of these)={p_choice.get(prompts.NONE_OPTION, 0):.3f}  choice={choice}  confidence={conf:.3f}")
-    print(f"decision rule : winner=argmax P(choice); abstain if P(none)>{s.tau_none} or P(match_winner)<{s.tau_match}")
+    rule = "P(none)=1-max P(match); " if use_siglip else ""
+    print(f"decision rule : winner=argmax P(choice); {rule}abstain if P(none)>{s.tau_none} or P(match_winner)<{s.tau_match}")
     print(f"decision      : {verdict.model_dump()}")
     trace["ranking"] = [r.model_dump() for r in ranked]; trace["decision"] = verdict.model_dump()
 

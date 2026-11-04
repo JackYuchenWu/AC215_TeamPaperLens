@@ -11,8 +11,9 @@ from section 8 and build it from this document alone.
   returns the menu item the photo shows, with a probability per candidate, an optional one-line
   explanation, and an explicit "not on these menus" outcome. No Google Maps or other external data
   in this version.
-- **Two models.** `Qwen/Qwen3.5-4B` reads menus. `LiquidAI/d1-2B` gates the inputs and does
-  scoring plus the decision in one stage. Nothing else runs in the serving path.
+- **Two models.** `Qwen/Qwen3.5-4B` reads menus. SigLIP 2 So400m (`google/siglip2-so400m-patch16-384`)
+  gates the inputs and matches the dish photo against the menu items. Nothing else runs in the
+  serving path. d1-2B was the first decider; the comparison in section 12 replaced it.
 - **Two app containers.** `frontend-app` (nginx serving a Vite/React build) and `api-service`
   (FastAPI orchestration, no model weights) in the root `docker-compose.yml`.
 - **One GPU VM.** `g2-standard-4` with one NVIDIA L4 on GCP project `ac215-513523` hosts the two
@@ -33,7 +34,7 @@ from section 8 and build it from this document alone.
  │ docker compose up                        │        │ docker compose up (src/model-server) │
  │                                          │  SSH   │                                      │
  │  frontend-app :3000 ──► api-service :8000│ tunnel │  vllm      :8001  Qwen3.5-4B         │
- │  (nginx, /api proxy)   (FastAPI)  ───────┼───────►│  d1-server :8002  d1-2B              │
+ │  (nginx, /api proxy)   (FastAPI)  ───────┼───────►│  scorer    :8003  SigLIP 2 So400m    │
  │                                          │        │  (both bound to 127.0.0.1 on the VM) │
  └──────────────────────────────────────────┘        └──────────────────────────────────────┘
 ```
@@ -48,7 +49,7 @@ reaches them as `host.docker.internal`. No model port is ever exposed to the int
  ┌───────────────────────────────────────────────────────────────┐
  │ docker network "dishmatch"                                    │
  │  frontend-app :80 ──► api-service :8000 ──► vllm :8000        │
- │                                        └──► d1-server :8000   │
+ │                                        └──► scorer :8000      │
  └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -67,13 +68,13 @@ evaluation needs the models, and on a laptop for the data stages.
 | Model | Size | Used for | License | Served by |
 |---|---|---|---|---|
 | `Qwen/Qwen3.5-4B` (native vision, Mar 2026) | 4B | Stage 1 menu reading: one call per menu image, JSON output constrained to the Pydantic `MenuDoc` schema. Optional one-sentence explanation after the decision. | Apache 2.0 | vLLM, OpenAI-compatible API |
-| `LiquidAI/d1-2B` (decision model, Oct 2026) | 1.9B | Stage 0 gate (is this a menu / a food photo). Stage 2 score + decide: probability per candidate and "none of these". One forward pass per call, no token generation. | LFM Open License v1.0 (free for research and companies under USD 10M revenue) | `d1-server` (FastAPI + Transformers) |
+| `google/siglip2-so400m-patch16-384` (SigLIP 2, Feb 2025) | 1.1B | Stage 0 gate (each photo vs "menu" / "food" / "other" prompts) and Stage 2 match: cosine similarity between the dish photo and one text per menu item; the learned sigmoid gives P(match), a softmax gives P(choice). | Apache 2.0 | `scorer` (FastAPI + Transformers), fp16 on the GPU |
 
-Not in the product: embedding models, rerankers, ChromaDB, `/api/similar`. SigLIP 2 base and
-the MS2 CLIP pipeline exist only as baseline rows in the evaluation (section 6.3).
+Not in the product: d1-2B (kept behind the Compose profile `experiments` for the comparison
+harness), the Qwen log-probability judge (`DECISION_MODEL=qwen`, ablation), rerankers, ChromaDB.
 
-VRAM on the L4 (24 GB), bf16: vLLM with Qwen3.5-4B at `--gpu-memory-utilization 0.6` uses about
-14 GB (weights 8.5 GB + KV cache); d1-2B about 4 GB; total about 18 GB with headroom.
+VRAM on the L4 (24 GB): vLLM with Qwen3.5-4B in FP8 at `--gpu-memory-utilization 0.75` (18 GB
+including KV cache); the SigLIP 2 scorer about 2.5 GB.
 
 ### 2.2 Request flow
 
@@ -83,8 +84,8 @@ POST /api/match (dish_image, menu_images[1..N], top_k=5, explain=false)
   ├─ preprocess        EXIF transpose, RGB; menus ≤ 1536 px long side, dish ≤ 512 px;
   │                    sha256 per image (cache key for stage 1)
   │
-  ├─ stage 0  gate     d1-2B, one call per image:
-  │                    menu images → P(is a menu); dish image → P(is a food photo)
+  ├─ stage 0  gate     SigLIP 2 scorer, one call per image against three prompts
+  │                    (menu / food / other), softmax; menu images → P(menu), dish → P(food)
   │                    below GATE_MENU_MIN / GATE_FOOD_MIN → 422 with the probabilities
   │
   ├─ stage 1  read     Qwen3.5-4B via vLLM, one call per menu image, all menus in parallel,
@@ -93,9 +94,9 @@ POST /api/match (dish_image, menu_images[1..N], top_k=5, explain=false)
   ├─ merge             items from all menus → candidates[]; drop is_food=false; dedupe by
   │                    normalized name (casefold, strip punctuation/prices); keep menu_id + line
   │
-  ├─ stage 2  decide   d1-2B: state = candidates JSON + cuisine_hint + menu_language,
-  │                    media = dish photo, questions = yes/no per candidate + one choice
-  │                    (two passes when N > 16, see 2.4) → ranking, winner, P(none)
+  ├─ stage 2  match    SigLIP 2 scorer: dish photo vs one text per candidate, one call for any N
+  │                    cosine → P(match) = sigmoid, P(choice) = softmax (see 2.4)
+  │                    → ranking, winner, P(none) = 1 - max P(match)
   │
   ├─ explain (opt.)    Qwen3.5-4B, one sentence on winner vs runner-up; never changes the ranking
   │
@@ -132,38 +133,43 @@ User turn: the menu image plus "Extract the menu." Decoding is constrained with
 normalize prices ("12,50" → 12.5), drop items with empty `name_original`, and cap
 `description_visual` at 200 characters. The backend assigns `id`s.
 
-### 2.4 Stage 2 questions and decision rule
+### 2.4 Stage 2 matching and decision rule
+
+The backend builds one text per candidate and sends them with the dish photo to the scorer:
 
 ```python
-def build_questions(cands: list[Candidate]) -> dict:
-    q = {f"match_{c.id}": {"type": "noul",
-                           "question": f"Does the photo show {c.name_english} ({c.description_visual})?"}
-         for c in cands}
-    q["dish"] = {"type": "choice", "criteria": [*(c.id for c in cands), "none of these"]}
-    return q
+FOOD_TEMPLATE = "a photo of {}, a type of food."
+def scorer_text(c, variant="name+desc"):          # dishmatch_core/prompts.py
+    core = c.name_english if variant == "name" else f"{c.name_english}, {c.description_visual}"
+    return FOOD_TEMPLATE.format(core.lower())      # SigLIP expects lower-cased captions
 ```
 
-- **N ≤ 16**: one `d1-server` call with all questions.
-- **N > 16**: pass 1 sends only the `match_*` questions (d1 reads them in sets of 16 against the
-  same state); keep the top 8 by P(match); pass 2 sends the `dish` choice over those 8 plus
-  "none of these".
+The scorer (SigLIP 2 So400m, section 4.3) embeds the photo once and every text, and returns per
+item the cosine, `p_match = sigmoid(scale * cosine + bias)` with the learned scale and bias of
+the model (an independent "this text matches this photo" probability), and
+`p_choice = softmax(scale * cosine)` over the items. One call covers any number of items.
 
 Decision (pure function in `dishmatch_core/decision.py`, unit-tested):
 
 ```
-ranking   = candidates sorted by P(match) desc, ties by P(choice) desc
-winner    = argmax P(choice) over candidates (excluding "none")
+ranking    = candidates sorted by P(choice) desc, ties by P(match) desc
+winner     = argmax P(choice)
 confidence = P(choice=winner)
-abstain   = P(choice="none of these") > TAU_NONE  or  P(match_winner) < TAU_MATCH
+P(none)    = 1 - max P(match)
+abstain    = P(none) > TAU_NONE  or  P(match_winner) < TAU_MATCH
 ```
 
 Thresholds start at `TAU_NONE=0.5`, `TAU_MATCH=0.3` and are replaced by the calibrated values
 from `model_card.json` (section 6.3). On abstention the response still carries the ranking as
-"closest items".
+"closest items". Measured on the sample dish: cosines of 0.175 / 0.104 / 0.098 for the top three
+items become P(match) of 0.95 / 0.006 / 0.003 through the learned sigmoid.
 
-Explanation (`explain=true`): Qwen3.5-4B gets the dish image, the winner and the runner-up
-(names + descriptions) and returns `{"reason": str}` constrained to the `Explanation` schema,
-max 40 words.
+Alternative deciders stay selectable for experiments: `DECISION_MODEL=qwen` (the menu-reading VLM
+chooses a lettered option, first-token log-probabilities) and `DECISION_MODEL=d1` (d1-2B through
+`d1-server`, Compose profile `experiments`).
+
+Explanation (`explain=true`, off in the app): Qwen3.5-4B gets the dish image, the winner and the
+runner-up and answers with one plain sentence, at most 40 words.
 
 ### 2.5 API contract
 
@@ -209,7 +215,7 @@ probabilities and which image) or no food items found; `503` a model dependency 
     ├── dishmatch-core/             shared package (pure logic, no model weights)
     │   └── dishmatch_core/
     │       ├── schemas.py          MenuDoc, MenuItem, Candidate, RankedItem, Decision, MatchResponse, GateResult, Explanation
-    │       ├── prompts.py          stage-1 system prompt, explanation prompt, d1 question builder, PROMPT_VERSION
+    │       ├── prompts.py          stage-1 system prompt, scorer texts and gate prompts, judge/d1 question builders, PROMPT_VERSION
     │       ├── preprocess.py       load, EXIF, resize, hash
     │       ├── merge.py            candidates from MenuDocs, dedupe
     │       ├── decision.py         rank/abstain rules, two-pass selection
@@ -225,7 +231,8 @@ probabilities and which image) or no food items found; `503` a model dependency 
     │   │   ├── config.py           Settings (pydantic-settings) from env
     │   │   ├── pipeline.py         orchestrate(): the flow in 2.2
     │   │   ├── clients/vllm.py     AsyncOpenAI client wrapper: read_menu(), explain()
-    │   │   ├── clients/d1.py       httpx wrapper: ask(state, questions, image)
+    │   │   ├── clients/scorer.py   httpx wrapper: score(image, texts) -> cosine, p_match, p_choice
+    │   │   ├── clients/d1.py       httpx wrapper for d1-server (experiments)
     │   │   ├── cache.py            LRU (size 256) MenuDoc by image hash
     │   │   └── lite/               optional local engines when MODEL_BACKEND=lite
     │   └── tests/                  contract tests with fake clients; decision/merge unit tests
@@ -240,8 +247,9 @@ probabilities and which image) or no food items found; `503` a model dependency 
     │       ├── styles.css          design tokens (section 4.2)
     │       └── components/         DishPicker, MenuPicker, PrimaryButton, ResultCard, RankingList, MenuSheet, StatusLine
     ├── model-server/               runs on the GPU VM only
-    │   ├── docker-compose.yml      vllm + d1-server
+    │   ├── docker-compose.yml      vllm + scorer (+ d1-server behind profile experiments)
     │   ├── .env.example            MODEL_API_KEY, model ids, vLLM flags
+    │   ├── scorer/                 FastAPI + Transformers: SigLIP 2 So400m, /v1/score
     │   └── d1-server/
     │       ├── Dockerfile          python 3.12 + torch (CUDA) + transformers>=5.19 + fastapi
     │       ├── pyproject.toml
@@ -269,19 +277,19 @@ probabilities and which image) or no food items found; `503` a model dependency 
   `DATA_VERSION`, `MODEL_VERSION`, `MODEL_CARD_PATH` (optional; overrides thresholds when present).
 - **Orchestration (`pipeline.py`).** `async def orchestrate(dish, menus, top_k, explain)`:
   preprocess → `asyncio.gather` of gate calls → `asyncio.gather` of stage-1 calls (cache first) →
-  merge → stage 2 (one or two d1 calls) → optional explain → `MatchResponse`. Every stage records
+  merge → stage 2 (one scorer call) → optional explain → `MatchResponse`. Every stage records
   `timings_ms`. Partial failure policy: if one menu fails stage 1, the response includes the
   others and lists the failed menu index in `detail.warnings`; if all fail, `503`.
 - **Clients.** `clients/vllm.py` uses `AsyncOpenAI(base_url=VLLM_URL, api_key=MODEL_API_KEY)` and
   `chat.completions.create(..., response_format=<MenuDoc schema>)` with the image as a data URL.
-  `clients/d1.py` posts JSON `{state, questions, image_b64}` with `Authorization: Bearer`.
+  `clients/scorer.py` posts JSON `{image_b64, texts}` with `Authorization: Bearer`.
   Both have timeouts, one retry on connection errors, and raise typed exceptions mapped to
   `503`/`504`.
 - **Caching.** `cache.py`: in-memory LRU keyed by `sha256(image bytes) + PROMPT_VERSION +
   VLLM_MODEL`. Re-uploading the same menu skips stage 1.
 - **Tests (`make test`, no network, no weights).** Contract tests use `create_app(components)`
-  with fake vLLM and d1 clients; unit tests for `merge`, `decision` (including the two-pass path
-  and abstention), schema validators, and the `types.ts` mirror check.
+  with fake vLLM, scorer and d1 clients; unit tests for `merge`, `decision` (ranking and
+  abstention), schema validators, and the `types.ts` mirror check.
 
 ### 4.2 Frontend (`src/frontend-app`)
 
@@ -316,22 +324,24 @@ probabilities and which image) or no food items found; `503` a model dependency 
 
 - **`vllm` service.** Image `vllm/vllm-openai:<pinned tag that lists Qwen3.5 support>`.
   Command: `--model Qwen/Qwen3.5-4B --served-model-name qwen3.5-4b --api-key ${MODEL_API_KEY}
-  --max-model-len 12288 --max-num-seqs 4 --gpu-memory-utilization 0.6
+  --quantization fp8 --max-model-len 12288 --max-num-seqs 4 --gpu-memory-utilization 0.75
   --limit-mm-per-prompt '{"image": 1}'`. Port `127.0.0.1:8001 -> 8000`. Volume `hf_cache`
   for weights. Health: `GET /health`.
-- **`d1-server` service.** FastAPI on `127.0.0.1:8002 -> 8000`. Loads `LiquidAI/d1-2B` with
-  `AutoModel.from_pretrained(..., trust_remote_code=True, dtype=torch.bfloat16).cuda()` and
-  `model.compile()` at startup. Endpoints:
-  - `GET /health` → `{"model": "LiquidAI/d1-2B", "ready": true}`.
-  - `POST /v1/ask` (Bearer `MODEL_API_KEY`): `{"state": str | object | null, "questions":
-    {name: spec}, "image_b64": str | null, "set_size": 16}` → `{"answers": {name: d1 output},
-    "timing_ms": int}`. The server is generic: the backend composes the questions.
-  - A `threading.Lock` serializes GPU calls; requests are small, so this is enough.
+- **`scorer` service.** FastAPI on `127.0.0.1:8003 -> 8000`. Loads `google/siglip2-so400m-patch16-384`
+  (pinned revision) in fp16 with `AutoModel` / `AutoProcessor`. Endpoints:
+  - `GET /health` → `{"model", "revision", "device", "ready", "scale", "bias"}`.
+  - `POST /v1/score` (Bearer `MODEL_API_KEY`): `{"image_b64": str, "texts": [str, ...]}` →
+    `{"cosine": [...], "p_match": [...], "p_choice": [...], "scale", "bias", "timing_ms"}`. The
+    server is generic: the backend composes the texts (gate prompts, menu items), so the matching
+    logic is tested without a GPU.
+  - A `threading.Lock` serializes GPU calls; a call with ten texts takes well under 100 ms.
+- **`d1-server` service** (Compose profile `experiments`): the first decider, kept only for the
+  comparison harness. Not started by default.
 - **Network.** Both services join the external Docker network `dishmatch` so the app compose can
-  reach them as `http://vllm:8000` and `http://d1-server:8000` in demo mode. Ports are bound to
+  reach them as `http://vllm:8000` and `http://scorer:8000` in demo mode. Ports are bound to
   loopback for the tunnel; nothing is published to the internet.
 - **Startup time.** First boot downloads about 12 GB of weights (one-off, cached on disk); later
-  starts take about 2 minutes for vLLM and 30 s for d1.
+  starts take a few minutes for vLLM (compile caches warm) and about 30 s for the scorer.
 
 ### 4.4 Shared package (`src/dishmatch-core`)
 
@@ -371,10 +381,10 @@ networks:
 |---|---|
 | `make up` / `make down` | `docker compose up --build -d` / `down` |
 | `make test` | backend pytest in the image + frontend vitest |
-| `make tunnel` | `gcloud compute ssh $(VM_NAME) --zone $(GCP_ZONE) -- -N -L 8001:localhost:8001 -L 8002:localhost:8002` |
+| `make tunnel` | plain OpenSSH with the gcloud key: `-L 8001:localhost:8001 -L 8003:localhost:8003` (`src/deployment/tunnel.sh`) |
 | `make vm-start` / `make vm-stop` | start / stop the GPU VM |
 | `make models-up` / `make models-down` | on the VM: `docker compose -f src/model-server/docker-compose.yml up -d` / `down` |
-| `make demo` | on the VM: models-up, then the app compose with `FRONTEND_PORT=80`, `VLLM_URL=http://vllm:8000/v1`, `D1_URL=http://d1-server:8000`, `DISHMATCH_NET_EXTERNAL=true` |
+| `make demo` | on the VM: models-up, then the app compose with `FRONTEND_PORT=80`, `VLLM_URL=http://vllm:8000/v1`, `SCORER_URL=http://scorer:8000`, `DISHMATCH_NET_EXTERNAL=true` |
 | `make pipeline` | `docker compose -f docker-compose.pipeline.yml up --build` |
 
 ### 5.3 `.env.example` (complete)
@@ -394,10 +404,13 @@ GATE_MENU_MIN=0.5
 GATE_FOOD_MIN=0.5
 DATA_VERSION=v2
 MODEL_VERSION=v2
-# models (dev: through the SSH tunnel; demo on the VM: http://vllm:8000/v1 and http://d1-server:8000)
+# models (dev: through the SSH tunnel; demo on the VM: http://vllm:8000/v1 and http://scorer:8000)
+DECISION_MODEL=siglip            # siglip | qwen | d1
+SCORER_TEXT=name+desc            # name | name+desc
 VLLM_URL=http://host.docker.internal:8001/v1
 VLLM_MODEL=qwen3.5-4b
-D1_URL=http://host.docker.internal:8002
+SCORER_URL=http://host.docker.internal:8003
+D1_URL=http://host.docker.internal:8002      # experiments only
 MODEL_API_KEY=change-me          # generate: openssl rand -hex 32 ; same value in src/model-server/.env
 # gcp
 GCP_PROJECT=ac215-513523
@@ -447,10 +460,10 @@ No weights are trained in this phase. Runs against the model server; every run i
   fingerprint go to `model_card.json`, which the API loads at startup.
 - Outputs: `experiment_log.json`, `metrics.md`, `model_card.json`.
 
-Fine-tuning is deferred until this table exists. If needed: Stage 1 LoRA SFT on Qwen3.5-4B with
-synthetic menus (standard TRL); for stage 2, d1 has no published recipe, so the levers are the
-prompt wording, the visual descriptions and the thresholds, with a fine-tuned SigLIP 2 pre-filter
-as the fallback plan if d1 cannot reach the target.
+Fine-tuning comes after this table exists. Stage 2 first: contrastive fine-tuning of SigLIP 2 with
+the sigmoid loss on dish photos paired with multilingual menu names (WorldCuisines), where the
+other items of the same menu are the negatives; one or two hours on the L4. Stage 1 LoRA SFT on
+Qwen3.5-4B with synthetic menus (standard TRL) only if item recall on real menus is the bottleneck.
 
 ## 7. GCP runbook (`src/deployment/README.md` mirrors this)
 
@@ -579,16 +592,16 @@ contract tests ship a sample `MatchResponse` JSON the frontend can use as a mock
 | Risk | Mitigation |
 |---|---|
 | GPU quota denied or slow | File on day 1; fallback is a T4 request (separate quota) or the hosted Gemini variant for stages 1 and 2 |
-| Qwen3.5 / d1 need very recent vLLM / transformers | Pin tags on M1; keep the model server isolated from the app image |
-| d1 unproven on fine-grained food matching | M5 baseline rows (SigLIP 2, MS2 CLIP) decide early whether a pre-filter is needed |
-| Menu with 80+ items across several menus | two-pass stage 2; `MAX_MENU_IMAGES=5` |
+| Qwen3.5 / SigLIP 2 need recent vLLM / transformers | Pin tags and model revisions; keep the model server isolated from the app image |
+| SigLIP 2 measured on English synthetic menus only | M5 multilingual evaluation (WorldCuisines) before trusting it on non-Latin menus |
+| Menu with 80+ items across several menus | one scorer call handles any N; `MAX_MENU_IMAGES=5` |
 | Cost overrun | nightly auto-stop; `make vm-stop` in the daily routine; billing alert at $50 and $100 on the project |
 | Real multilingual menus score below MS2 synthetic numbers | report top-3 in the UI; per-language table in the report |
 
 ## 11. Status (2026-11-03)
 
 Deployed and verified end to end: frontend and backend run locally (`make up`), the GPU VM
-`dishmatch-gpu` (us-west1-c, static IP 136.118.16.123) serves vLLM + d1-server, the SSH tunnel
+`dishmatch-gpu` (us-west1-c, static IP 136.118.16.123) serves vLLM + the SigLIP 2 scorer, the SSH tunnel
 (`make tunnel`) connects them, and `src/deployment/smoke.sh` matches the MS2 sample dish to
 "Ginger Chicken and Broccoli" with confidence 0.87 (P(none) 0.06). Milestones M0, M1, M2, M3
 are done on branch `v2`; M4 (lite mode), M5 (data v2 + evaluation + calibration) and M6 (demo
@@ -599,9 +612,9 @@ speed work (FP8 weights, whitespace-free JSON, 12-word descriptions, n-gram spec
 
 | Stage | Before | Now | Note |
 |---|---|---|---|
-| gate (2 images) | 0.6 s | 0.6 s | d1-2B |
+| gate (2 images) | 0.6 s | 0.6 s | d1-2B at the time; SigLIP 2 scorer now |
 | read (1 menu) | 36 s | 10.6 s | 1,707 prompt tokens (image), 616 output tokens; 7.6 s when the menu is read as two overlapping halves in parallel |
-| decide (10 candidates, one pass) | 0.4 s | 0.6 s | d1-2B |
+| decide (10 candidates, one pass) | 0.4 s | 0.6 s | d1-2B at the time; SigLIP 2 scorer now |
 | explain | 2.1 s | 1.3 s | optional, plain-text completion |
 
 Further options for stage 1, with expected effect on this menu: read menus as two tiles in
@@ -619,7 +632,28 @@ Known issues and the next engineering steps, in order:
 2. **Language, cuisine and section fields** were skipped by the constrained decoder while they were
    optional in the schema; every key is now required and they come back (en / Chinese / sections).
    Evaluate on MOTBench (M5).
-3. **torch.compile for d1** is off (needs gcc and recompiles per input shape); measure whether it
-   pays off with fixed image sizes before enabling.
+3. **Decider replaced** (section 12): d1-2B lost the comparison to SigLIP 2 and is kept only
+   behind the `experiments` profile.
 4. **Model server auth on the VM**: ports are loopback-only and key-protected; the demo on
    port 80 still serves plain HTTP.
+
+## 12. Decision-model comparison (2026-11-03)
+
+20 synthetic menus x 10 dishes from the 720-photo dataset, read by the real stage 1 (3 of 200 true
+dishes lost), every dish photo ranked against the extracted items. Chance top-1 = 0.10. English
+only, rendered menus, recipe-site photos: good for ordering the deciders, not a real-world number.
+
+| Decider | Params | Top-1 | Top-3 | MRR | Latency |
+|---|---|---|---|---|---|
+| SigLIP 2 So400m 384, names + descriptions | 1.1B | 0.843 | 0.934 | 0.899 | 2.1 s CPU, about 0.1 s GPU |
+| SigLIP So400m 384 (2024) | 1.1B | 0.838 | 0.934 | 0.894 | 2.6 s CPU |
+| SigLIP 2 base 256, names | 0.4B | 0.817 | 0.944 | 0.883 | 0.26 s CPU |
+| CLIP ViT-B/16 | 0.15B | 0.756 | 0.924 | 0.845 | 0.33 s CPU |
+| CLIP ViT-B/32 (the MS2 model) | 0.15B | 0.726 | 0.904 | 0.824 | 0.22 s CPU |
+| Qwen3.5-4B judge (log-probabilities) | 4B | 0.701 | 0.853 | 0.796 | 0.27 s GPU |
+| d1-2B (choice question) | 2B | 0.579 | 0.822 | 0.722 | 0.27 s GPU |
+
+Decision: SigLIP 2 So400m on the GPU is the stage-0 gate and the stage-2 matcher. Contrastive
+matchers beat both question-answering deciders by a wide margin: the task is perception, not
+reasoning. SigLIP texts must be lower-cased (Title Case names scored near chance). Reports:
+`reports/v2/decision_comparison_*.md`; harness: `src/model-training/eval_decision.py`.

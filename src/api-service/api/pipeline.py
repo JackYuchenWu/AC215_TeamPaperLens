@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass, field
 
 from api.cache import LRU
-from api.clients import DecisionClient, MenuReader
+from api.clients import DecisionClient, MenuReader, Scorer
 from api.config import Settings
 from api.errors import BadInput, GateRejected, NothingToMatch
 from dishmatch_core import decision, merge, prompts
@@ -22,7 +22,8 @@ log = logging.getLogger("api.pipeline")
 class Components:
     settings: Settings
     reader: MenuReader
-    decider: DecisionClient
+    decider: DecisionClient | None = None   # d1-server, experiments only
+    scorer: Scorer | None = None            # SigLIP scorer service, the default decider
     menu_cache: LRU[MenuDocLLM] = field(default_factory=lambda: LRU(256))
     model_card: dict = field(default_factory=dict)
 
@@ -34,9 +35,18 @@ class Components:
     def use_qwen_judge(self) -> bool:
         return self.settings.decision_model == "qwen"
 
+    @property
+    def use_siglip(self) -> bool:
+        return self.settings.decision_model == "siglip"
+
     def versions(self) -> dict[str, str]:
         s = self.settings
-        decider = f"{s.vllm_model} (log-probability judge)" if self.use_qwen_judge else s.decision_model_name
+        if self.use_siglip:
+            decider = f"{s.scorer_model_name} ({s.scorer_text})"
+        elif self.use_qwen_judge:
+            decider = f"{s.vllm_model} (log-probability judge)"
+        else:
+            decider = s.decision_model_name
         return {"mode": s.model_backend, "vlm_model": s.vllm_model, "decision_model": decider,
                 "prompt_version": prompts.PROMPT_VERSION, "data_version": s.data_version, "model_version": s.model_version}
 
@@ -66,6 +76,11 @@ def _prep(data: bytes, what: str, max_side: int, max_bytes: int) -> bytes:
 
 async def _gate_probs(c: Components, dish: bytes, menus: list[bytes]) -> tuple[float, list[float]]:
     """P(dish photo is food) and P(menu photo is a menu) per image, from whichever decider is configured."""
+    if c.use_siglip:
+        # three-way softmax over "menu" / "food" / "something else" prompts
+        results = await asyncio.gather(c.scorer.score(dish, prompts.SCORER_GATE_PROMPTS),
+                                       *[c.scorer.score(m, prompts.SCORER_GATE_PROMPTS) for m in menus])
+        return results[0]["p_choice"][1], [r["p_choice"][0] for r in results[1:]]
     if c.use_qwen_judge:
         answers = await asyncio.gather(
             c.reader.judge(dish, prompts.GATE_OPTIONS["dish"]),
@@ -146,8 +161,26 @@ async def _decide_qwen(c: Components, dish: bytes, cands: list[Candidate]):
     return p_match, probs, choice, probs[choice]
 
 
+async def _decide_siglip(c: Components, dish: bytes, cands: list[Candidate]):
+    """Stage 2 with the SigLIP scorer: one call, every candidate scored at once.
+
+    p_match = the model's sigmoid match probability per item (used for abstention);
+    p_choice = softmax over the items (ranking and confidence); the "none" probability is
+    reported as 1 - max(p_match): how likely it is that nothing on the menu matches.
+    """
+    ids = [x.id for x in cands]
+    res = await c.scorer.score(dish, [prompts.scorer_text(x, c.settings.scorer_text) for x in cands])
+    p_match = {cid: decision._prob(p) for cid, p in zip(ids, res["p_match"])}
+    p_choice = {cid: decision._prob(p) for cid, p in zip(ids, res["p_choice"])}
+    choice = max(p_choice, key=p_choice.get)
+    p_choice[prompts.NONE_OPTION] = max(0.0, 1.0 - max(p_match.values()))
+    return p_match, p_choice, choice, p_choice[choice]
+
+
 async def _decide(c: Components, dish: bytes, cands: list[Candidate], cuisine: str | None, language: str | None):
     """Stage 2. Returns (p_match, p_choice, choice, confidence)."""
+    if c.use_siglip:
+        return await _decide_siglip(c, dish, cands)
     if c.use_qwen_judge:
         return await _decide_qwen(c, dish, cands)
     ids = [x.id for x in cands]

@@ -11,9 +11,9 @@ help:
 	@echo "make env          copy .env.example to .env (if missing)"
 	@echo "make up | down    start / stop frontend (:3000) + backend (:8000)"
 	@echo "make test         backend tests (in the api image) + frontend tests"
-	@echo "make tunnel       forward the GPU VM model ports to localhost:8001 / :8002 (keep open; plain ssh)"
+	@echo "make tunnel       forward the GPU VM model ports to localhost:8001 (vllm) / :8003 (scorer) (keep open)"
 	@echo "make vm-start | vm-stop | vm-status   control the GPU VM"
-	@echo "make models-up | models-down          on the VM: start / stop vLLM + d1-server"
+	@echo "make models-up | models-down          on the VM: start / stop vLLM + scorer"
 	@echo "make demo         on the VM: model server + app on port 80"
 	@echo "make pipeline     offline data pipeline (docker-compose.pipeline.yml)"
 

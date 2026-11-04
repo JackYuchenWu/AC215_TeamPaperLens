@@ -4,7 +4,7 @@
 #   make tunnel        (separate terminal) forwards the GPU VM's model ports to this laptop
 #
 # The backend holds no model weights. It calls the model server (src/model-server) through
-# VLLM_URL and D1_URL: on a laptop these point at the SSH tunnel (host.docker.internal), on the
+# VLLM_URL and SCORER_URL: on a laptop these point at the SSH tunnel (host.docker.internal), on the
 # demo VM they point at the containers on the shared "dishmatch" network.
 # The offline data pipeline lives in docker-compose.pipeline.yml.
 
@@ -23,6 +23,7 @@ services:
     environment:
       VLLM_URL: ${VLLM_URL:-http://host.docker.internal:8001/v1}
       D1_URL: ${D1_URL:-http://host.docker.internal:8002}
+      SCORER_URL: ${SCORER_URL:-http://host.docker.internal:8003}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

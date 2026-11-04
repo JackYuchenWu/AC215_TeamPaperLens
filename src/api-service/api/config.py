@@ -17,10 +17,14 @@ class Settings(BaseSettings):
     vllm_model: str = Field("qwen3.5-4b", alias="VLLM_MODEL")
     d1_url: str = Field("http://host.docker.internal:8002", alias="D1_URL")
     model_api_key: str = Field("", alias="MODEL_API_KEY")
-    # d1: LiquidAI d1-2B through d1-server (gate + score + decide)
-    # qwen: the menu-reading VLM itself, lettered options and first-token log-probabilities (one model total)
-    decision_model: str = Field("d1", alias="DECISION_MODEL")
+    # siglip: SigLIP 2 scorer service on the GPU VM (gate + match); the default
+    # qwen:   the menu-reading VLM judges with first-token log-probabilities (ablation)
+    # d1:     LiquidAI d1-2B through d1-server (experiments only)
+    decision_model: str = Field("siglip", alias="DECISION_MODEL")
     decision_model_name: str = Field("LiquidAI/d1-2B", alias="DECISION_MODEL_NAME")
+    scorer_url: str = Field("http://host.docker.internal:8003", alias="SCORER_URL")
+    scorer_model_name: str = Field("google/siglip2-so400m-patch16-384", alias="SCORER_MODEL_NAME")
+    scorer_text: str = Field("name+desc", alias="SCORER_TEXT")
 
     top_k: int = Field(5, alias="TOP_K")
     max_menu_images: int = Field(5, alias="MAX_MENU_IMAGES")
