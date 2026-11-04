@@ -10,13 +10,15 @@ REMOTE_USER="${VM_SSH_USER:-$(whoami | sed 's/.*\\\\//')}"
 
 [ -f src/model-server/.env ] || { echo "src/model-server/.env is missing (copy .env.example and set MODEL_API_KEY)" >&2; exit 1; }
 echo "== copying src/model-server to $VM ($ZONE)"
-gcloud compute scp --recurse --quiet --project "$PROJECT" --zone "$ZONE" src/model-server "$VM:/home/$REMOTE_USER/model-server.new" >/dev/null
+# pscp needs an existing destination directory: copy into the home dir (creates model-server there)
+gcloud compute ssh "$VM" --project "$PROJECT" --zone "$ZONE" --quiet --command "rm -rf /home/$REMOTE_USER/model-server" >/dev/null 2>&1 || true
+gcloud compute scp --recurse --quiet --project "$PROJECT" --zone "$ZONE" src/model-server "$VM:/home/$REMOTE_USER/" >/dev/null
 echo "== installing and starting"
 gcloud compute ssh "$VM" --project "$PROJECT" --zone "$ZONE" --quiet --command "
 set -e
 sudo mkdir -p /opt/dishmatch/src
 sudo rm -rf /opt/dishmatch/src/model-server
-sudo mv /home/$REMOTE_USER/model-server.new /opt/dishmatch/src/model-server
+sudo mv /home/$REMOTE_USER/model-server /opt/dishmatch/src/model-server
 cd /opt/dishmatch
 sudo docker network inspect dishmatch >/dev/null 2>&1 || sudo docker network create dishmatch
 sudo docker compose -f src/model-server/docker-compose.yml up -d --build --remove-orphans 2>&1 | tail -5
