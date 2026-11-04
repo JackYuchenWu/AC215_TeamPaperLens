@@ -45,10 +45,10 @@ def _load() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
     t0 = time.perf_counter()
-    model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION, torch_dtype=dtype).to(device).eval()
+    model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION, dtype=dtype).to(device).eval()
     processor = AutoProcessor.from_pretrained(MODEL_ID, revision=REVISION)
     _state.update(model=model, processor=processor, device=device,
-                  scale=float(model.logit_scale.exp()), bias=float(model.logit_bias))
+                  scale=float(model.logit_scale.detach().exp()), bias=float(model.logit_bias.detach()))
     log.info("loaded %s (%s) on %s in %.1fs; scale=%.2f bias=%.2f", MODEL_ID, REVISION or "default", device,
              time.perf_counter() - t0, _state["scale"], _state["bias"])
 

@@ -1,9 +1,9 @@
-"""Probe the model server directly (through the tunnel or on the VM): vLLM and d1-server.
+"""Probe the model server directly (through the tunnel or on the VM): vLLM and the SigLIP scorer.
 
-    python src/deployment/probe_models.py [--vllm http://localhost:8001] [--d1 http://localhost:8002]
+    python src/deployment/probe_models.py [--vllm http://localhost:8001] [--scorer http://localhost:8003]
 
-Reads MODEL_API_KEY from .env. Sends the committed sample dish photo to d1 with one yes/no
-question and asks vLLM for a tiny structured answer, so each half can be debugged on its own.
+Reads MODEL_API_KEY from .env. Scores the committed sample dish photo against three gate prompts
+and asks vLLM for a tiny structured answer, so each half can be debugged on its own.
 """
 
 from __future__ import annotations
@@ -53,19 +53,23 @@ def call(url: str, body: dict | None, key: str, timeout: float = 120.0) -> tuple
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--vllm", default="http://localhost:8001")
-    ap.add_argument("--d1", default="http://localhost:8002")
+    ap.add_argument("--scorer", default="http://localhost:8003")
     args = ap.parse_args()
     key = os.environ.get("MODEL_API_KEY") or load_env().get("MODEL_API_KEY", "")
     img = (ROOT / "reports/ms2/sample/dish_photo.jpg").read_bytes()
     b64 = base64.b64encode(img).decode()
     ok = True
 
-    print("== d1-server /health")
-    print(call(f"{args.d1}/health", None, key)[1])
-    print("== d1-server /v1/ask: is this food?")
-    status, body, dt = call(f"{args.d1}/v1/ask", {"state": None, "image_b64": b64,
-                                                  "questions": {"is_food": {"type": "noul", "instructions": "Is this a photo of food?"}}}, key)
-    print(status, body, f"{dt:.2f}s")
+    print("== scorer /health")
+    print(call(f"{args.scorer}/health", None, key)[1])
+    print("== scorer /v1/score: gate prompts on the dish photo")
+    gate = ["a photo of a restaurant menu, a printed list of dishes with prices",
+            "a photo of a plate of food, a dish or a meal", "a photo of something else"]
+    status, body, dt = call(f"{args.scorer}/v1/score", {"image_b64": b64, "texts": gate}, key)
+    if isinstance(body, dict) and "p_choice" in body:
+        print(status, "p(menu, food, other) =", [round(x, 3) for x in body["p_choice"]], f"{body['timing_ms']} ms server, {dt:.2f}s total")
+    else:
+        print(status, body, f"{dt:.2f}s")
     ok &= status == 200
 
     print("== vllm /v1/models")
