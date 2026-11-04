@@ -232,15 +232,16 @@ async def main() -> int:
 
             for mid, sc in scorers.items():
                 short = mid.split("/")[-1]
+                family = "clip" if "clip" in mid.lower() else "siglip"
                 t = time.perf_counter()
                 feat = sc.image(im)
                 for variant, texts in (("name", [c.name_english for c in cands]),
                                        ("name+desc", [f"{c.name_english}, {c.description_visual}" for c in cands])):
-                    results[f"siglip {short} [{variant}]"].append(rank_of(sc.scores(feat, texts, ids), true_id))
+                    results[f"{family} {short} [{variant}]"].append(rank_of(sc.scores(feat, texts, ids), true_id))
                 # oracle: ground-truth names straight from the menu spec (no stage 1), as in MS2
                 oracle_scores = sc.scores(feat, truth_names, truth_names)
-                results[f"siglip {short} [oracle names]"].append(rank_of(oracle_scores, it["dish_name"]))
-                latency[f"siglip {short} [name]"].append(time.perf_counter() - t)
+                results[f"{family} {short} [oracle names]"].append(rank_of(oracle_scores, it["dish_name"]))
+                latency[f"{family} {short} [name]"].append(time.perf_counter() - t)
             n_done += 1
             if n_done % 20 == 0:
                 print(f"  {n_done} samples ...")

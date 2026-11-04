@@ -1,0 +1,59 @@
+{
+ "when": "20261103_225637",
+ "menus": 20,
+ "per_menu": 10,
+ "samples": 197,
+ "missing_after_stage1": 3,
+ "prompt_version": "2.1",
+ "vlm_model": "qwen3.5-4b",
+ "rows": [
+  {
+   "decider": "clip clip-vit-base-patch16 [oracle names]",
+   "n": 197,
+   "top1": 0.766,
+   "top3": 0.919,
+   "mrr": 0.851,
+   "latency_s": null
+  },
+  {
+   "decider": "clip clip-vit-base-patch16 [name]",
+   "n": 197,
+   "top1": 0.756,
+   "top3": 0.924,
+   "mrr": 0.845,
+   "latency_s": 0.33
+  },
+  {
+   "decider": "clip clip-vit-base-patch16 [name+desc]",
+   "n": 197,
+   "top1": 0.756,
+   "top3": 0.878,
+   "mrr": 0.832,
+   "latency_s": null
+  },
+  {
+   "decider": "clip clip-vit-base-patch32 [oracle names]",
+   "n": 197,
+   "top1": 0.731,
+   "top3": 0.909,
+   "mrr": 0.829,
+   "latency_s": null
+  },
+  {
+   "decider": "clip clip-vit-base-patch32 [name]",
+   "n": 197,
+   "top1": 0.726,
+   "top3": 0.904,
+   "mrr": 0.824,
+   "latency_s": 0.22
+  },
+  {
+   "decider": "clip clip-vit-base-patch32 [name+desc]",
+   "n": 197,
+   "top1": 0.726,
+   "top3": 0.878,
+   "mrr": 0.82,
+   "latency_s": null
+  }
+ ]
+}
