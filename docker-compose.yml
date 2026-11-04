@@ -14,7 +14,9 @@ services:
       context: ./src
       dockerfile: api-service/Dockerfile
     container_name: dishmatch-api
-    restart: unless-stopped
+    # "no" on a laptop so the stack does not come back by itself when Docker Desktop starts;
+    # the demo VM sets RESTART_POLICY=unless-stopped (src/deployment/demo_up.sh)
+    restart: ${RESTART_POLICY:-no}
     env_file:
       - path: .env
         required: false
@@ -31,7 +33,7 @@ services:
     build:
       context: ./src/frontend-app
     container_name: dishmatch-frontend
-    restart: unless-stopped
+    restart: ${RESTART_POLICY:-no}
     ports:
       - "${FRONTEND_PORT:-3000}:80"
     depends_on:
