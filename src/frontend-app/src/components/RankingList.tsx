@@ -1,4 +1,3 @@
-import { pct } from '../format';
 import type { RankedItem } from '../types';
 
 interface Props {
@@ -6,6 +5,7 @@ interface Props {
   items: RankedItem[];
 }
 
+/** Names only. The model's numbers live in the menu sheet, not on the result card. */
 export default function RankingList({ title, items }: Props) {
   if (items.length === 0) return null;
   return (
@@ -14,13 +14,10 @@ export default function RankingList({ title, items }: Props) {
       <ul>
         {items.map((item) => (
           <li key={`${item.menu_index}-${item.id}`}>
-            <span className="ranking__name">
-              {item.name_english}
-              {item.name_original && item.name_original !== item.name_english && (
-                <small>{item.name_original}</small>
-              )}
-            </span>
-            <span className="ranking__pct">{pct(item.p_choice)}</span>
+            <span className="ranking__name">{item.name_english}</span>
+            {item.name_original && item.name_original !== item.name_english && (
+              <span className="ranking__original">{item.name_original}</span>
+            )}
           </li>
         ))}
       </ul>

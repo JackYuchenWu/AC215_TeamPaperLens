@@ -33,12 +33,20 @@ export interface RankedItem {
   rank: number;
 }
 
+export type ConfidenceLevel = 'low' | 'medium' | 'high';
+
 export interface Decision {
   winner_id: string | null;
   confidence: number;
   abstained: boolean;
   p_none: number;
   reason: string | null;
+  /** >= 1: the effective number of candidates the model is torn between. */
+  perplexity: number;
+  /** 1 / perplexity, in (0, 1]. */
+  confidence_score: number;
+  confidence_level: ConfidenceLevel;
+  n_candidates: number;
 }
 
 export interface MatchResponse {

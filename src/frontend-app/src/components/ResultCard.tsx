@@ -1,4 +1,4 @@
-import { formatPrice, pct } from '../format';
+import { CONFIDENCE_LABEL, clamp01, confidenceLevel, formatPrice } from '../format';
 import type { MatchResponse, RankedItem } from '../types';
 import RankingList from './RankingList';
 
@@ -21,14 +21,16 @@ export default function ResultCard({ response }: Props) {
   if (!winner) {
     return (
       <section className="card result" aria-label="Result">
-        <p className="result__abstain">{ABSTAIN_MESSAGE}</p>
+        <h2 className="result__abstain">{ABSTAIN_MESSAGE}</h2>
         {decision.reason && <p className="result__reason">{decision.reason}</p>}
         <RankingList title="Closest items" items={ranking.slice(0, 3)} />
       </section>
     );
   }
 
-  const percent = Math.round(Math.max(0, Math.min(1, winner.p_choice)) * 100);
+  const level = confidenceLevel(decision.confidence_level);
+  const label = CONFIDENCE_LABEL[level];
+  const score = clamp01(decision.confidence_score);
   const price = formatPrice(winner.price, winner.currency);
   const lang = menus.find((m) => m.menu_index === winner.menu_index)?.menu_language;
   const others = ranking.filter((r) => r.id !== winner.id).slice(0, 2);
@@ -42,25 +44,26 @@ export default function ResultCard({ response }: Props) {
           {winner.name_original}
         </p>
       )}
-      <div className="prob">
-        <div
-          className="prob__bar"
-          role="meter"
-          aria-label="Chance this is your dish"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-        >
-          <div className="prob__fill" style={{ width: `${percent}%` }} />
-        </div>
-        <span className="prob__pct">{pct(winner.p_choice)}</span>
-      </div>
       {(winner.section || price) && (
-        <p className="result__meta">
-          {winner.section && <span>{winner.section}</span>}
-          {price && <span>{price}</span>}
-        </p>
+        <ul className="chips" aria-label="Details">
+          {winner.section && <li className="chip">{winner.section}</li>}
+          {price && <li className="chip">{price}</li>}
+        </ul>
       )}
+      <div className={`conf conf--${level}`}>
+        <div
+          className="conf__bar"
+          role="meter"
+          aria-label="Confidence"
+          aria-valuemin={0}
+          aria-valuemax={1}
+          aria-valuenow={score}
+          aria-valuetext={label}
+        >
+          <div className="conf__fill" style={{ width: `${Math.round(score * 100)}%` }} />
+        </div>
+        <span className="conf__label">{label}</span>
+      </div>
       {decision.reason && <p className="result__reason">{decision.reason}</p>}
       <RankingList title="Also possible" items={others} />
     </section>

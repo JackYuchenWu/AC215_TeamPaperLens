@@ -7,6 +7,7 @@ interface Props {
   onChange: (file: File | null) => void;
 }
 
+/** One large drop zone; once a photo is picked it fills the zone with a small clear button. */
 export default function DishPicker({ file, onChange }: Props) {
   const [over, setOver] = useState(false);
   const url = useObjectUrl(file);
@@ -24,16 +25,12 @@ export default function DishPicker({ file, onChange }: Props) {
   };
 
   return (
-    <section
-      className="card"
-      aria-label="Your dish"
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-    >
-      <h2 className="card__title">Your dish</h2>
+    <div className="field" onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+      <div className="field__head">
+        <h2 className="field__label">Your dish</h2>
+      </div>
       {file ? (
-        <div className="preview">
+        <div className="zone zone--filled">
           <img src={url ?? undefined} alt="Your dish photo" />
           <button
             type="button"
@@ -45,12 +42,12 @@ export default function DishPicker({ file, onChange }: Props) {
           </button>
         </div>
       ) : (
-        <label className={over ? 'drop drop--over' : 'drop'}>
+        <label className={over ? 'drop zone drop--over' : 'drop zone'}>
           <span className="drop__plus" aria-hidden="true">
             +
           </span>
           <span className="drop__title">Add a photo</span>
-          <span>Tap to take one, or drop it here</span>
+          <span className="drop__text">Tap to take one, or drop it here</span>
           <input
             className="visually-hidden"
             type="file"
@@ -65,6 +62,6 @@ export default function DishPicker({ file, onChange }: Props) {
           />
         </label>
       )}
-    </section>
+    </div>
   );
 }

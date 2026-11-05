@@ -96,7 +96,11 @@
     "confidence": 0.78,
     "abstained": false,
     "p_none": 0.02,
-    "reason": "Thin noodles with shrimp and peanuts; the other noodle dish is covered in gravy."
+    "reason": "Thin noodles with shrimp and peanuts; the other noodle dish is covered in gravy.",
+    "perplexity": 1.28,
+    "confidence_score": 0.78,
+    "confidence_level": "high",
+    "n_candidates": 3
   },
   "timings_ms": {
     "preprocess": 15,

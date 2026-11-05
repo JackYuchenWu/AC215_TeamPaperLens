@@ -6,6 +6,7 @@ import MenuSheet from './components/MenuSheet';
 import PrimaryButton, { workingStage } from './components/PrimaryButton';
 import ResultCard from './components/ResultCard';
 import StatusLine from './components/StatusLine';
+import { confidenceLevel } from './format';
 import type { Badge, MatchResponse, Status } from './types';
 
 const MAX_MENUS = 5;
@@ -107,9 +108,9 @@ export default function App() {
     winnerId && result ? (result.ranking.find((r) => r.id === winnerId)?.menu_index ?? null) : null;
 
   return (
-    <main className="app" data-status={status}>
+    <div className="app">
       <header className="header">
-        <h1>Dish Match</h1>
+        <h1 className="wordmark">Dish Match</h1>
         {badge && (
           <span
             className={badge === 'live' ? 'badge badge--live' : 'badge'}
@@ -120,24 +121,48 @@ export default function App() {
         )}
       </header>
 
-      <DishPicker file={dish} onChange={changeDish} />
-      <MenuPicker files={menus} onChange={changeMenus} max={MAX_MENUS} />
+      <main className="layout" data-status={status}>
+        <div className="layout__inputs">
+          <section className="card inputs" aria-label="Your photos">
+            <DishPicker file={dish} onChange={changeDish} />
+            <MenuPicker files={menus} onChange={changeMenus} max={MAX_MENUS} />
+            <div className="actions">
+              <PrimaryButton
+                label={stage ? stage.label : 'Find my dish'}
+                disabled={!filled}
+                busy={working}
+                onClick={submit}
+              />
+              <StatusLine message={error} tone="error" />
+            </div>
+          </section>
+        </div>
 
-      <PrimaryButton
-        label={stage ? stage.label : 'Find my dish'}
-        disabled={!filled}
-        busy={working}
-        onClick={submit}
-      />
-      <StatusLine message={error} tone="error" />
-      {result && result.warnings.length > 0 && (
-        <StatusLine message={result.warnings.join(' ')} tone="muted" />
-      )}
-
-      {result && <ResultCard response={result} />}
-      {result && (
-        <MenuSheet menus={result.menus} winnerId={winnerId} winnerMenuIndex={winnerMenuIndex} />
-      )}
-    </main>
+        <div className="layout__results">
+          {result ? (
+            <>
+              <ResultCard response={result} />
+              {result.warnings.length > 0 && (
+                <StatusLine message={result.warnings.join(' ')} tone="muted" />
+              )}
+              <MenuSheet
+                menus={result.menus}
+                ranking={result.ranking}
+                winnerId={winnerId}
+                winnerMenuIndex={winnerMenuIndex}
+                level={winnerId ? confidenceLevel(result.decision.confidence_level) : null}
+              />
+            </>
+          ) : (
+            <section className="card card--empty">
+              <p className="empty__title">Your match will appear here</p>
+              <p className="empty__text">
+                Add a photo of your dish and the menu, then tap Find my dish.
+              </p>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
