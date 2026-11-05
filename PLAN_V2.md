@@ -612,42 +612,49 @@ contract tests ship a sample `MatchResponse` JSON the frontend can use as a mock
 | Cost overrun | nightly auto-stop; `make vm-stop` in the daily routine; billing alert at $50 and $100 on the project |
 | Real multilingual menus score below MS2 synthetic numbers | report top-3 in the UI; per-language table in the report |
 
-## 11. Status (2026-11-04)
+## 11. Status (2026-11-05)
 
-Deployed and verified end to end with the SigLIP 2 scorer: frontend and backend run locally
-(`make up`), the GPU VM `dishmatch-gpu` (us-west1-c, static IP 136.118.16.123) serves vLLM +
-the scorer, the SSH tunnel (`make tunnel`, ports 8001 and 8003) connects them, and
-`src/deployment/smoke.sh` matches the MS2 sample dish to "Ginger Chicken and Broccoli" with
-P(choice) 0.998. Milestones M0 to M3 are done on branch `v2`; M4 (lite mode), M5 (data v2 +
-evaluation + calibration) and M6 (demo deployment + report) remain.
+Deployed on the VM and verified through the public URL (http://136.118.16.123/): the
+redesigned frontend, the backend with perplexity-based confidence, the SigLIP 2 scorer and the
+Qwen3.5-9B reader (FP8, 16k context, menus at 2048 px). Milestones M0 to M3 and the model
+switch are done on branch `v2`; M4 (lite mode), M5 (data v2 + evaluation + calibration) and M6
+(report) remain. The demo stack runs on the VM with `src/deployment/demo_up.sh`; the VM is
+stopped between sessions (`make vm-stop`, nightly schedule at 02:00 ET).
 
-Measurements on the L4 (one 10-item synthetic menu, 224 px dish photo):
+Measurements on the VM, no tunnel (MS2 sample dish and 10-item synthetic menu):
 
-| Stage | Time | Note |
+| Stage | Qwen3.5-4B, 1536 px (2026-11-04) | Qwen3.5-9B, 2048 px (2026-11-05) |
 |---|---|---|
-| gate (2 images) | 0.6 s | SigLIP 2 scorer, three prompts per image; dish P(food) 0.94, menu P(menu) 1.00 |
-| read (1 menu) | 9.3 to 10.6 s | Qwen3.5-4B FP8, 1,707 prompt tokens, 616 output tokens |
-| match (10 candidates) | 0.3 s round trip, 43 ms on the server | SigLIP 2 So400m; 7.6 s menu reading is possible with two parallel tiles (not implemented) |
-| explain | 1.1 s | optional, off in the app |
+| gate (2 images), SigLIP 2 | 0.09 s | 0.10 s |
+| read (1 menu) | 11.0 s | 17.9 s |
+| match (10 items), SigLIP 2 | 0.04 s | 0.06 s |
+| total, cold | 12.2 s | 19.4 s (0.17 s when the menu is cached) |
 
-Abstention is off (`TAU_NONE=1.0`, `TAU_MATCH=0.0`): on 120 evaluation samples through the
-scorer, the true item's sigmoid P(match) has a median of 0.55 but a 25th percentile of 0.09 and a
-10th percentile of 0.00, while the best wrong item reaches 0.25 at the 90th percentile. No
-threshold keeps most true matches without also passing wrong ones, so the app always returns the
-top dish until a better abstention signal (cosine margin, calibrated on "not on the menu"
-samples) is measured in M5. Ranking is unaffected: 0.84 top-1 on the same samples.
+Both readers extract the sample menu completely; the 9B was chosen after the 4B mistranslated
+藤椒鸡 on a real Sichuan menu. The 9B read is the latency to work on next: the parallel-tile
+read (two halves at once, measured 7.6 s with the 4B) and 1536 px instead of 2048 px are the
+two levers, both configuration-level.
+
+Confidence in the app: `confidence_score = 1 / perplexity` of the match distribution, bands
+high >= 0.75 / medium >= 0.40 / low, shown as a coloured bar with a label; no percentages on the
+result card; per-item percentages only in the "See what we read" sheet. The sample dish scores
+0.996 (perplexity 1.004, high). Abstention stays off (`TAU_NONE=1.0`, `TAU_MATCH=0.0`): on 120
+samples the true item's sigmoid P(match) had a 25th percentile of 0.09, so no threshold keeps
+most true matches; the perplexity bands are the signal to calibrate on "not on the menu" samples
+in M5. With the 9B descriptions the sample's P(match) rose from 0.46 to 0.66.
 
 Known issues and next steps:
 
-1. **Abstention calibration** (above) with "not on the menu" samples, M5.
-2. **Menu reading latency**: parallel tiles (7.6 s measured) if a sub-10 s target matters.
-3. **Multilingual evaluation** (WorldCuisines) before trusting the scorer on non-Latin menus.
-4. **Operations**: `gcloud` sessions expire daily (re-login in a terminal); L4 stock in
-   us-west1-c ran out twice; `stage_disks.sh` + `claim_vm.sh` move the VM from the snapshot
-   `dishmatch-gpu-20261103` when needed; the `transformers` 5 API returns output objects from
-   `get_*_features` (handled in the scorer).
+1. **Read latency with the 9B**: parallel tiles or 1536 px (above).
+2. **Calibrate the confidence bands and abstention** with "not on the menu" samples (M5).
+3. **Multilingual evaluation** (MOTBench, WorldCuisines) for stage 1 translation quality and the
+   scorer on non-Latin names; try the original-script name as a second SigLIP text.
+4. **Operations**: gcloud login expires daily; L4 stock in us-west1-c ran out two nights running
+   (`stage_disks.sh` + `claim_vm.sh` move the VM from snapshot `dishmatch-gpu-20261103`);
+   vLLM needs 80% of the GPU for the 9B (60% left 0.4 GB of KV cache); the `transformers` 5 API
+   returns output objects from `get_*_features` (handled in the scorer).
 5. **Probe script quirk**: the toy structured-output question in `probe_models.py` returns empty
-   strings from vLLM while real menu reads work; the probe's vLLM half is informational only.
+   strings from vLLM while real menu reads work; informational only.
 
 ## 12. Decision-model comparison (2026-11-03)
 
