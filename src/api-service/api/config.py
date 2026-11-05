@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     top_k: int = Field(5, alias="TOP_K")
     max_menu_images: int = Field(5, alias="MAX_MENU_IMAGES")
     max_image_bytes: int = Field(15 * 1024 * 1024, alias="MAX_IMAGE_BYTES")
-    menu_max_side: int = Field(1536, alias="MENU_MAX_SIDE")
+    menu_max_side: int = Field(2048, alias="MENU_MAX_SIDE")
     dish_max_side: int = Field(512, alias="DISH_MAX_SIDE")
     explain_default: bool = Field(False, alias="EXPLAIN_DEFAULT")
 
@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     # the top dish until thresholds are calibrated on "not on the menu" samples (milestone M5).
     tau_none: float = Field(1.0, alias="TAU_NONE")
     tau_match: float = Field(0.0, alias="TAU_MATCH")
+    # confidence bands on confidence_score = 1 / perplexity of the match distribution
+    conf_high: float = Field(0.75, alias="CONF_HIGH")
+    conf_medium: float = Field(0.40, alias="CONF_MEDIUM")
     gate_menu_min: float = Field(0.5, alias="GATE_MENU_MIN")
     gate_food_min: float = Field(0.5, alias="GATE_FOOD_MIN")
     gate_enabled: bool = Field(True, alias="GATE_ENABLED")
@@ -63,10 +66,9 @@ class Settings(BaseSettings):
         except (OSError, json.JSONDecodeError):
             return {}
         thresholds = card.get("thresholds") or {}
-        if "tau_none" in thresholds:
-            self.tau_none = float(thresholds["tau_none"])
-        if "tau_match" in thresholds:
-            self.tau_match = float(thresholds["tau_match"])
+        for key in ("tau_none", "tau_match", "conf_high", "conf_medium"):
+            if key in thresholds:
+                setattr(self, key, float(thresholds[key]))
         return card
 
     def origins(self) -> list[str]:

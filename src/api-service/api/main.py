@@ -106,6 +106,7 @@ def create_app(components: Components | None = None) -> FastAPI:
         c = comps()
         s = c.settings
         return {**c.versions(), "thresholds": {"tau_none": s.tau_none, "tau_match": s.tau_match,
+                                               "conf_high": s.conf_high, "conf_medium": s.conf_medium,
                                                "gate_menu_min": s.gate_menu_min, "gate_food_min": s.gate_food_min},
                 "limits": {"top_k": s.top_k, "max_menu_images": s.max_menu_images},
                 "model_card": {k: v for k, v in c.model_card.items() if k != "experiments"},

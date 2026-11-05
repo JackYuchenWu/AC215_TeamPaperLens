@@ -1,5 +1,5 @@
 # Model server: runs on the GPU VM only. Two services, both on the GPU.
-#   vllm       Qwen3.5-4B, OpenAI-compatible API, reads menus      (host 127.0.0.1:8001)
+#   vllm       Qwen3.5-9B (FP8), OpenAI-compatible API, reads menus (host 127.0.0.1:8001)
 #   scorer     SigLIP 2 So400m, image-text matching + gate         (host 127.0.0.1:8003)
 #   d1-server  LiquidAI/d1-2B, experiments only (profile "experiments", host 127.0.0.1:8002)
 # Ports are bound to loopback: reach them through the SSH tunnel (src/deployment/tunnel.sh) or,
@@ -17,11 +17,11 @@ services:
     ipc: host
     command:
       - --model
-      - ${VLM_MODEL_ID:-Qwen/Qwen3.5-4B}
+      - ${VLM_MODEL_ID:-Qwen/Qwen3.5-9B}
       - --revision
-      - ${VLM_MODEL_REVISION:-851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a}
+      - ${VLM_MODEL_REVISION:-c202236235762e1c871ad0ccb60c8ee5ba337b9a}
       - --served-model-name
-      - ${VLLM_MODEL:-qwen3.5-4b}
+      - ${VLLM_MODEL:-qwen3.5-9b}
       - --api-key
       - ${MODEL_API_KEY}
       - --dtype
@@ -36,7 +36,7 @@ services:
       - --speculative-config
       - '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4, "prompt_lookup_min": 2}'
       - --max-model-len
-      - "${VLLM_MAX_MODEL_LEN:-12288}"
+      - "${VLLM_MAX_MODEL_LEN:-16384}"
       - --max-num-seqs
       - "${VLLM_MAX_NUM_SEQS:-4}"
       - --gpu-memory-utilization

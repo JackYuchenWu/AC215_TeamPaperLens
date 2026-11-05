@@ -84,6 +84,34 @@ def test_decide_abstains_on_none_or_low_match():
     assert [r.id for r in ranked] == ["m0-01", "m0-02"]  # closest items still ranked, by P(choice)
 
 
+def test_confidence_is_perplexity_based():
+    ids = ["a", "b", "c", "d"]
+    ppl, score = decision.confidence({"a": 0.97, "b": 0.01, "c": 0.01, "d": 0.01}, ids)
+    assert 1.0 <= ppl < 1.3 and score > 0.75                      # one clear winner -> high
+    ppl, score = decision.confidence({"a": 0.5, "b": 0.5, "c": 0.0, "d": 0.0}, ids)
+    assert abs(ppl - 2.0) < 1e-6 and abs(score - 0.5) < 1e-6      # two-way tie -> torn between 2
+    ppl, score = decision.confidence({"a": 0.25, "b": 0.25, "c": 0.25, "d": 0.25}, ids)
+    assert abs(ppl - 4.0) < 1e-6                                   # uniform -> all four
+    # the tie scores the same on a long menu (no length normalisation)
+    long_ids = [f"i{i}" for i in range(40)]
+    ppl, _ = decision.confidence({"i0": 0.5, "i1": 0.5}, long_ids)
+    assert abs(ppl - 2.0) < 1e-6
+    t = decision.Thresholds()
+    assert decision.confidence_level(0.9, t) == "high" and decision.confidence_level(0.5, t) == "medium" \
+        and decision.confidence_level(0.2, t) == "low"
+
+
+def test_decide_reports_confidence_fields():
+    cands = _cands(3)
+    ids = [c.id for c in cands]
+    p_match = {"m0-01": 0.3, "m0-02": 0.3, "m0-03": 0.1}
+    p_choice = {"m0-01": 0.45, "m0-02": 0.45, "m0-03": 0.10, prompts.NONE_OPTION: 0.0}
+    ranked = decision.rank(cands, p_match, p_choice)
+    d = decision.decide(ranked, p_choice, "m0-01", 0.45, decision.Thresholds(tau_none=1.0, tau_match=0.0))
+    assert d.n_candidates == 3 and 2.5 < d.perplexity < 2.7 and d.confidence_level == "low"   # 0.45/0.45/0.10: about 2.6 dishes
+    assert abs(d.confidence_score - 1 / d.perplexity) < 1e-9
+
+
 def test_shortlist_keeps_top_k():
     p = {f"c{i}": i / 20 for i in range(20)}
     assert decision.shortlist(p, 8) == [f"c{i}" for i in range(19, 11, -1)]

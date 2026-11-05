@@ -128,10 +128,17 @@ class RankedItem(BaseModel):
 
 class Decision(BaseModel):
     winner_id: str | None
-    confidence: float = Field(ge=0.0, le=1.0)
+    confidence: float = Field(ge=0.0, le=1.0, description="P(choice) of the winner")
     abstained: bool
     p_none: float = Field(ge=0.0, le=1.0)
     reason: str | None = None
+    # One confidence indicator for the UI: the perplexity of the match distribution, i.e. how many
+    # dishes the model is effectively torn between (1 = one clear winner), its inverse as a score,
+    # and the band the score falls in (thresholds from the model card or CONF_HIGH / CONF_MEDIUM).
+    perplexity: float = Field(1.0, ge=1.0)
+    confidence_score: float = Field(1.0, ge=0.0, le=1.0)
+    confidence_level: str = Field("high", pattern="^(low|medium|high)$")
+    n_candidates: int = Field(0, ge=0)
 
 
 class MatchResponse(BaseModel):

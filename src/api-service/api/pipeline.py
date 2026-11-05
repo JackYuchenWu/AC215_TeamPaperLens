@@ -29,7 +29,8 @@ class Components:
 
     @property
     def thresholds(self) -> decision.Thresholds:
-        return decision.Thresholds(self.settings.tau_none, self.settings.tau_match)
+        s = self.settings
+        return decision.Thresholds(s.tau_none, s.tau_match, s.conf_high, s.conf_medium)
 
     @property
     def use_qwen_judge(self) -> bool:

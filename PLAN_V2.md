@@ -159,10 +159,24 @@ P(none)    = 1 - max P(match)
 abstain    = P(none) > TAU_NONE  or  P(match_winner) < TAU_MATCH
 ```
 
-Thresholds start at `TAU_NONE=0.5`, `TAU_MATCH=0.3` and are replaced by the calibrated values
-from `model_card.json` (section 6.3). On abstention the response still carries the ranking as
-"closest items". Measured on the sample dish: cosines of 0.175 / 0.104 / 0.098 for the top three
-items become P(match) of 0.95 / 0.006 / 0.003 through the learned sigmoid.
+Abstention is off until calibrated (`TAU_NONE=1.0`, `TAU_MATCH=0.0`, see section 11): the app
+always returns the top dish. On abstention the response would still carry the ranking as
+"closest items".
+
+**Confidence (one indicator).** The perplexity of the match distribution, `exp(entropy(P(choice)))`,
+is the number of dishes the model is effectively torn between; `confidence_score = 1 / perplexity`
+is shown as a bar with three bands and a label, no percentages on the result card:
+
+| Band | Colour | `confidence_score` | Perplexity |
+|---|---|---|---|
+| high | green | >= `CONF_HIGH` (0.75) | <= 1.33, one clear dish |
+| medium | orange | >= `CONF_MEDIUM` (0.40) | <= 2.5, torn between about two |
+| low | red | below | three or more plausible dishes |
+
+Unlike the top probability it does not depend on the menu length, and unlike a length-normalised
+entropy it cannot be fooled by a long tail: a two-way tie scores 0.5 on any menu. The two cut-offs
+are calibrated in M5 (green band right >= 90% of the time) and stored in the model card. The
+per-item percentages (`p_choice`) appear only in the "See what we read" sheet.
 
 Alternative deciders stay selectable for experiments: `DECISION_MODEL=qwen` (the menu-reading VLM
 chooses a lettered option, first-token log-probabilities) and `DECISION_MODEL=d1` (d1-2B through

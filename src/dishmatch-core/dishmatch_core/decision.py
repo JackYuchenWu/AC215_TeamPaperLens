@@ -5,6 +5,7 @@ Everything here is deterministic and unit-tested; the backend only wires it to t
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +20,33 @@ SINGLE_PASS_MAX = 16        # up to this many candidates, match + choice go in o
 class Thresholds:
     tau_none: float = 0.5
     tau_match: float = 0.3
+    conf_high: float = 0.75     # confidence_score >= conf_high   -> "high"   (perplexity <= 1.33)
+    conf_medium: float = 0.40   # confidence_score >= conf_medium -> "medium" (perplexity <= 2.5)
+
+
+def confidence(p_choice: dict[str, float], ids: list[str]) -> tuple[float, float]:
+    """(perplexity, score) of the match distribution over the candidate ids.
+
+    perplexity = exp(entropy): the number of dishes the model is effectively torn between.
+    score = 1 / perplexity in (0, 1]. Independent of the menu length, and a two-way tie scores
+    0.5 whatever the length (a length-normalised entropy would call that confident).
+    """
+    probs = [max(0.0, p_choice.get(cid, 0.0)) for cid in ids]
+    total = sum(probs)
+    if total <= 0 or not probs:
+        return float(len(ids)) if ids else 1.0, (1.0 / len(ids)) if ids else 1.0
+    probs = [p / total for p in probs]
+    entropy = -sum(p * math.log(p) for p in probs if p > 0)
+    perplexity = math.exp(entropy)
+    return perplexity, 1.0 / perplexity
+
+
+def confidence_level(score: float, thresholds: Thresholds) -> str:
+    if score >= thresholds.conf_high:
+        return "high"
+    if score >= thresholds.conf_medium:
+        return "medium"
+    return "low"
 
 
 def _prob(x: Any) -> float:
@@ -80,7 +108,7 @@ def rank(cands: list[Candidate], p_match: dict[str, float], p_choice: dict[str, 
     ]
 
 
-def decide(ranked: list[RankedItem], p_choice: dict[str, float], choice: str | None, confidence: float,
+def decide(ranked: list[RankedItem], p_choice: dict[str, float], choice: str | None, confidence_: float,
            thresholds: Thresholds) -> Decision:
     p_none = p_choice.get(NONE_OPTION, 0.0)
     by_id = {r.id: r for r in ranked}
@@ -88,9 +116,12 @@ def decide(ranked: list[RankedItem], p_choice: dict[str, float], choice: str | N
     if winner_id is None:  # choice was "none" or unknown: fall back to the best P(choice) among candidates
         candidates_only = {k: v for k, v in p_choice.items() if k in by_id}
         winner_id = max(candidates_only, key=candidates_only.get) if candidates_only else (ranked[0].id if ranked else None)
-        confidence = p_choice.get(winner_id, 0.0) if winner_id else 0.0
+        confidence_ = p_choice.get(winner_id, 0.0) if winner_id else 0.0
     p_match_winner = by_id[winner_id].p_match if winner_id else 0.0
     abstained = (not ranked) or p_none > thresholds.tau_none or p_match_winner < thresholds.tau_match \
         or (choice == NONE_OPTION and p_none >= max(p_choice.get(winner_id, 0.0), 0.0))
-    return Decision(winner_id=None if abstained else winner_id, confidence=confidence, abstained=abstained,
-                    p_none=p_none, reason=None)
+    ids = [r.id for r in ranked]
+    perplexity, score = confidence(p_choice, ids)
+    return Decision(winner_id=None if abstained else winner_id, confidence=confidence_, abstained=abstained,
+                    p_none=p_none, reason=None, perplexity=perplexity, confidence_score=score,
+                    confidence_level=confidence_level(score, thresholds), n_candidates=len(ids))
