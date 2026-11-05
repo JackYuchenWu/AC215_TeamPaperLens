@@ -22,15 +22,27 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
 
-  // Mode badge from /health, once.
+  // Mode badge from /health, polled: every 5 s while a stage is down (the models take a few
+  // minutes after a boot), every 30 s once everything is live, so the badge flips on its own.
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchHealth(ctrl.signal)
-      .then((h) => setBadge(badgeFromHealth(h)))
-      .catch(() => {
-        if (!ctrl.signal.aborted) setBadge('lite');
-      });
-    return () => ctrl.abort();
+    let timer: number | undefined;
+    const poll = async () => {
+      let next: Badge = 'lite';
+      try {
+        next = badgeFromHealth(await fetchHealth(ctrl.signal));
+      } catch {
+        if (ctrl.signal.aborted) return;
+      }
+      if (ctrl.signal.aborted) return;
+      setBadge(next);
+      timer = window.setTimeout(() => void poll(), next === 'live' ? 30_000 : 5_000);
+    };
+    void poll();
+    return () => {
+      ctrl.abort();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
 
   // Clock for the stage shown on the button while a request runs.
