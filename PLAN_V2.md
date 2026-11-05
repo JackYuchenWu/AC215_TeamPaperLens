@@ -11,7 +11,7 @@ from section 8 and build it from this document alone.
   returns the menu item the photo shows, with a probability per candidate, an optional one-line
   explanation, and an explicit "not on these menus" outcome. No Google Maps or other external data
   in this version.
-- **Two models.** `Qwen/Qwen3.5-4B` reads menus. SigLIP 2 So400m (`google/siglip2-so400m-patch16-384`)
+- **Two models.** `Qwen/Qwen3.5-9B` reads menus. SigLIP 2 So400m (`google/siglip2-so400m-patch16-384`)
   gates the inputs and matches the dish photo against the menu items. Nothing else runs in the
   serving path. d1-2B was the first decider; the comparison in section 12 replaced it.
 - **Two app containers.** `frontend-app` (nginx serving a Vite/React build) and `api-service`
@@ -67,7 +67,7 @@ evaluation needs the models, and on a laptop for the data stages.
 
 | Model | Size | Used for | License | Served by |
 |---|---|---|---|---|
-| `Qwen/Qwen3.5-4B` (native vision, Mar 2026) | 4B | Stage 1 menu reading: one call per menu image, JSON output constrained to the Pydantic `MenuDoc` schema. Optional one-sentence explanation after the decision. | Apache 2.0 | vLLM, OpenAI-compatible API |
+| `Qwen/Qwen3.5-9B` (native vision, Mar 2026) | 9B | Stage 1 menu reading: one call per menu image (up to 2048 px), JSON output constrained to the Pydantic `MenuDoc` schema. Optional one-sentence explanation (off in the app). Replaced Qwen3.5-4B on 2026-11-05 for translation quality, at about twice the read time. | Apache 2.0 | vLLM, OpenAI-compatible API, FP8, n-gram speculation, 16k context |
 | `google/siglip2-so400m-patch16-384` (SigLIP 2, Feb 2025) | 1.1B | Stage 0 gate (each photo vs "menu" / "food" / "other" prompts) and Stage 2 match: cosine similarity between the dish photo and one text per menu item; the learned sigmoid gives P(match), a softmax gives P(choice). | Apache 2.0 | `scorer` (FastAPI + Transformers), fp16 on the GPU |
 
 Not in the product: d1-2B (kept behind the Compose profile `experiments` for the comparison
