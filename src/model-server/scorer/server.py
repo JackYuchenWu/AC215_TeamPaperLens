@@ -83,6 +83,15 @@ def _auth(authorization: str | None = Header(default=None)) -> None:
         raise HTTPException(401, "invalid api key")
 
 
+def _pooled(out):
+    """transformers 4 returns a tensor from get_*_features; transformers 5 returns an output object."""
+    if hasattr(out, "pooler_output") and out.pooler_output is not None:
+        return out.pooler_output
+    if isinstance(out, (tuple, list)):
+        return out[0]
+    return out
+
+
 def _decode_image(b64: str) -> Image.Image:
     try:
         im = Image.open(io.BytesIO(base64.b64decode(b64)))
@@ -109,11 +118,11 @@ def score(req: ScoreRequest) -> ScoreResponse:
     t0 = time.perf_counter()
     with _lock, torch.inference_mode():
         img_in = proc(images=im, return_tensors="pt").to(_state["device"])
-        img = model.get_image_features(**{k: (v.to(model.dtype) if v.is_floating_point() else v) for k, v in img_in.items()})
+        img = _pooled(model.get_image_features(**{k: (v.to(model.dtype) if v.is_floating_point() else v) for k, v in img_in.items()}))
         img = img / img.norm(dim=-1, keepdim=True)
         txt_in = proc(text=req.texts, padding="max_length", max_length=TEXT_MAX_LENGTH, truncation=True,
                       return_tensors="pt").to(_state["device"])
-        txt = model.get_text_features(**txt_in)
+        txt = _pooled(model.get_text_features(**txt_in))
         txt = txt / txt.norm(dim=-1, keepdim=True)
         cos = (txt.float() @ img.float().T).squeeze(-1)
         logits = cos * _state["scale"] + _state["bias"]

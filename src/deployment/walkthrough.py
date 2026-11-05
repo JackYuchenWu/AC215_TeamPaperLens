@@ -29,7 +29,7 @@ def load_env() -> None:
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.split("#")[0].strip())
     # outside docker the tunnel is on localhost, not host.docker.internal
-    for k in ("VLLM_URL", "D1_URL"):
+    for k in ("VLLM_URL", "D1_URL", "SCORER_URL"):
         if "host.docker.internal" in os.environ.get(k, ""):
             os.environ[k] = os.environ[k].replace("host.docker.internal", "localhost")
 
@@ -121,12 +121,28 @@ async def main() -> int:
     trace["merge"] = {"candidate_ids": [c.id for c in cands], "cuisine_hint": cuisine, "menu_language": language}
 
     # ---- stage 2 ----------------------------------------------------------------------------
-    hr("STAGE 2  score + decide (d1-2B)  state = candidates JSON, media = dish photo, questions below")
-    state = prompts.candidates_state(cands, cuisine, language)
     ids = [c.id for c in cands]
-    print("state         :\n" + json.dumps(state, ensure_ascii=False, indent=1)[:2500])
+    state = prompts.candidates_state(cands, cuisine, language)
     single = len(cands) <= decision.SINGLE_PASS_MAX
-    if single:
+    if use_siglip:
+        hr("STAGE 2  match (SigLIP 2 scorer)  dish photo vs one text per candidate, one call")
+        texts = [prompts.scorer_text(c, s.scorer_text) for c in cands]
+        for cid, text in zip(ids, texts):
+            print(f"  {cid}: {text}")
+        t = time.perf_counter()
+        res = await scorer.score(dish, texts)
+        dt = time.perf_counter() - t
+        print(f"\nscale={res['scale']:.2f} bias={res['bias']:.2f}   ({dt:.2f}s, server {res['timing_ms']} ms)")
+        print("cosine / p_match=sigmoid(scale*cos+bias) / p_choice=softmax(scale*cos):")
+        for cid, co, pm, pc in zip(ids, res["cosine"], res["p_match"], res["p_choice"]):
+            print(f"  {cid}: cos={co:.4f}  p_match={pm:.3f}  p_choice={pc:.3f}")
+        p_match = dict(zip(ids, res["p_match"])); p_choice = dict(zip(ids, res["p_choice"]))
+        choice = max(p_choice, key=p_choice.get); conf = p_choice[choice]
+        p_choice[prompts.NONE_OPTION] = max(0.0, 1.0 - max(p_match.values()))
+        trace["stage2"] = {"texts": texts, "result": res, "seconds": round(dt, 2)}
+    elif single:
+        hr("STAGE 2  score + decide (d1-2B)  state = candidates JSON, media = dish photo, questions below")
+        print("state         :\n" + json.dumps(state, ensure_ascii=False, indent=1)[:2500])
         questions = {**prompts.match_questions(cands), **prompts.choice_question(cands)}
         print(f"\nquestions ({len(questions)}; single pass because {len(cands)} <= {decision.SINGLE_PASS_MAX}):")
         for k, v in questions.items():

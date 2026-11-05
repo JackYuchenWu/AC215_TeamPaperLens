@@ -148,7 +148,7 @@ def test_health_and_version():
     h = c.get("/health").json()
     assert h["status"] == "ok" and h["mode"] == "remote" and all(h["stages"].values())
     v = c.get("/api/version").json()
-    assert v["prompt_version"] and v["thresholds"]["tau_none"] == 0.5 and v["vlm_model"] == "qwen3.5-4b"
+    assert v["prompt_version"] and v["thresholds"]["tau_none"] == 1.0 and v["vlm_model"] == "qwen3.5-4b"
 
 
 def test_match_flow_single_menu():
@@ -188,7 +188,7 @@ def test_gate_rejects_non_menu():
 
 
 def test_abstains_when_none_is_likely():
-    c, _ = _client(decider=FakeDecider(none_prob=0.8))
+    c, _ = _client(decider=FakeDecider(none_prob=0.8), TAU_NONE="0.5", TAU_MATCH="0.3")
     r = c.post("/api/match", files=_files(1))
     assert r.status_code == 200
     d = r.json()["decision"]
@@ -270,7 +270,7 @@ def test_siglip_mode_gate_and_match():
 
 
 def test_siglip_mode_abstains_when_nothing_matches():
-    c, _ = _client(scorer=FakeScorer(fav_match=0.1, other_match=0.02), DECISION_MODEL="siglip")
+    c, _ = _client(scorer=FakeScorer(fav_match=0.1, other_match=0.02), DECISION_MODEL="siglip", TAU_NONE="0.5", TAU_MATCH="0.3")
     r = c.post("/api/match", files=_files(1))
     assert r.status_code == 200
     d = r.json()["decision"]

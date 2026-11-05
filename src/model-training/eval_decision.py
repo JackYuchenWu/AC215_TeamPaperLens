@@ -46,7 +46,7 @@ def load_env() -> None:
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.split("#")[0].strip())
-    for k in ("VLLM_URL", "D1_URL"):
+    for k in ("VLLM_URL", "D1_URL", "SCORER_URL"):
         if "host.docker.internal" in os.environ.get(k, ""):
             os.environ[k] = os.environ[k].replace("host.docker.internal", "localhost")
 

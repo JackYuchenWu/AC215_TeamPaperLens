@@ -33,8 +33,11 @@ class Settings(BaseSettings):
     dish_max_side: int = Field(512, alias="DISH_MAX_SIDE")
     explain_default: bool = Field(False, alias="EXPLAIN_DEFAULT")
 
-    tau_none: float = Field(0.5, alias="TAU_NONE")
-    tau_match: float = Field(0.3, alias="TAU_MATCH")
+    # Abstention thresholds. Off by default (never abstain): SigLIP's sigmoid is a poor absolute
+    # signal on menu names (a quarter of true matches score under 0.1), so the app always returns
+    # the top dish until thresholds are calibrated on "not on the menu" samples (milestone M5).
+    tau_none: float = Field(1.0, alias="TAU_NONE")
+    tau_match: float = Field(0.0, alias="TAU_MATCH")
     gate_menu_min: float = Field(0.5, alias="GATE_MENU_MIN")
     gate_food_min: float = Field(0.5, alias="GATE_FOOD_MIN")
     gate_enabled: bool = Field(True, alias="GATE_ENABLED")
