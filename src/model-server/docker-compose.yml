@@ -40,7 +40,7 @@ services:
       - --max-num-seqs
       - "${VLLM_MAX_NUM_SEQS:-4}"
       - --gpu-memory-utilization
-      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.75}"
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.80}"
       - --limit-mm-per-prompt
       - '{"image": 1}'
     ports:
