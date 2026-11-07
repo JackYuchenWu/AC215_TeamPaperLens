@@ -676,3 +676,26 @@ Decision: SigLIP 2 So400m on the GPU is the stage-0 gate and the stage-2 matcher
 matchers beat both question-answering deciders by a wide margin: the task is perception, not
 reasoning. SigLIP texts must be lower-cased (Title Case names scored near chance). Reports:
 `reports/v2/decision_comparison_*.md`; harness: `src/model-training/eval_decision.py`.
+
+## 13. Fine-tuning the matcher (MS3, 2026-11-07)
+
+Replaces the "fine-tuning comes after this table" note of section 6.3 for the matcher. Stage 1
+(Qwen) is not fine-tuned.
+
+| Item | Decision |
+|---|---|
+| Data | BD-Food33 (33 classes, 1,236 web photos) + CNFOOD-241 (241 classes): 300 train / 15 val photos per class from the official train split, 40 test photos per class from the official val split; BD 70/15/15 per class; the 720 MS2 photos as a test-only regression set. Perceptual-hash dedupe, no test photo in training. `src/finetune-data`, shards on GCS. |
+| Model | SigLIP 2 So400m at the scorer's pinned revision; LoRA r=16 on q/k/v/out projections of both towers; learned logit scale and bias |
+| Loss | sigmoid loss with several positives per text; batches of 32 dishes x 2 photos from one cuisine (menu-like negatives); 15% BD batches |
+| Texts | the serving template, lower case; CNFOOD names in English or Chinese (50/50) |
+| Runs | zero-shot baseline, LoRA both towers (main), LoRA text tower (ablation); W&B project `dishmatch-siglip` |
+| Compute | Vertex AI custom job, g2-standard-8 + 1 L4 in us-central1 (separate quota from the VM); fallback: the same image on the GPU VM |
+| Selection | best validation step by mean 10-item menu top-1 (CNFOOD, BD); reported once on test |
+| Serving | `SCORER_ADAPTER` merges the adapter at startup; switch only if test menu top-1 beats zero-shot without losing on the MS2 photos; then recalibrate the confidence bands (scale and bias change) |
+
+Status (2026-11-07): data built (`data/finetune/v1`: 68,231 train / 3,753 val / 9,408 test photos,
+992 classes, fingerprint `431d037a2704`); 15 tests pass in the two containers; verified on the
+laptop GPU: SigLIP 2 base (60 steps) and So400m (20 steps, batch 8) train, evaluate and write
+adapters, and the scorer serves an adapter (`/health` names the run, scores change). Not yet done:
+GCP setup, upload, Cloud Build image and the three Vertex runs (needs gcloud, the Vertex L4 quota
+and a W&B key).

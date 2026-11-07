@@ -92,6 +92,61 @@ services:
       chromadb:
         condition: service_started
 
+  # --- MS3: SigLIP 2 fine-tuning data (src/finetune-data) -------------------------------------
+  # Reads ./Datasets (BD-Food33/, CNFOOD-241.zip, chinese_food_caption/) and writes WebDataset
+  # shards to data/finetune/<FT_DATA_VERSION>/; `make finetune-data-upload` copies them to GCS.
+  # Not part of `make pipeline` (profile "finetune"): run it with `make finetune-data`.
+  finetune-data:
+    build:
+      context: ./src
+      dockerfile: finetune-data/Dockerfile
+    container_name: dishmatch-finetune-data
+    profiles: [finetune]
+    restart: "no"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATA_DIR: /data
+      DATASETS_DIR: /datasets
+      FT_DATA_VERSION: ${FT_DATA_VERSION:-v1}
+      SEED: ${SEED:-215}
+      FORCE: ${FORCE:-false}
+      CN_TRAIN_PER_CLASS: ${CN_TRAIN_PER_CLASS:-300}
+      CN_VAL_PER_CLASS: ${CN_VAL_PER_CLASS:-15}
+      CN_TEST_PER_CLASS: ${CN_TEST_PER_CLASS:-40}
+      LIMIT_PER_CLASS: ${LIMIT_PER_CLASS:-0}
+    volumes:
+      - ./Datasets:/datasets:ro
+      - ./data:/data
+
+  # Local / VM run of the fine-tuning container (same image as the Vertex AI job). Needs an
+  # NVIDIA GPU; `make finetune-smoke` runs a few steps with the small SigLIP 2 base model.
+  model-finetune:
+    build:
+      context: ./src
+      dockerfile: model-finetune/Dockerfile
+    container_name: dishmatch-model-finetune
+    profiles: [finetune]
+    restart: "no"
+    shm_size: 4gb
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HF_HOME: /cache/huggingface
+      WANDB_MODE: ${WANDB_MODE:-offline}
+      WANDB_DIR: /data/finetune-runs
+    volumes:
+      - ./data:/data
+      - model_cache:/cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
 volumes:
   chroma_data:
   model_cache:

@@ -1,0 +1,10 @@
+# Cloud Build context (gcloud builds submit src): only what the images need
+.gcloudignore
+frontend-app/
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+**/uv.lock
+model-finetune/vertex/jobs/
+model-finetune/vertex/.last_image

@@ -31,12 +31,34 @@ log = logging.getLogger("scorer")
 
 MODEL_ID = os.environ.get("SCORER_MODEL", "google/siglip2-so400m-patch16-384")
 REVISION = os.environ.get("SCORER_REVISION") or None
+# Optional fine-tuned LoRA adapter (output folder of src/model-finetune: adapter/, scale_bias.json,
+# model_card.json). Merged into the base weights at startup, so scoring costs exactly the same.
+ADAPTER_DIR = os.environ.get("SCORER_ADAPTER") or None
 API_KEY = os.environ.get("MODEL_API_KEY", "")
 MAX_TEXTS = int(os.environ.get("SCORER_MAX_TEXTS", "256"))
 TEXT_MAX_LENGTH = 64  # SigLIP's text context
 
-_state: dict = {"model": None, "processor": None, "device": None, "scale": None, "bias": None}
+_state: dict = {"model": None, "processor": None, "device": None, "scale": None, "bias": None, "adapter": None}
 _lock = threading.Lock()
+
+
+def _apply_adapter(model, adapter_dir: str) -> tuple[object, float | None, float | None, dict]:
+    """Merge a LoRA adapter into ``model``; returns (model, scale, bias, info for /health)."""
+    import json
+    from pathlib import Path
+
+    from peft import PeftModel
+
+    root = Path(adapter_dir)
+    card = json.loads((root / "model_card.json").read_text()) if (root / "model_card.json").exists() else {}
+    if card.get("base_revision") and REVISION and card["base_revision"] != REVISION:
+        raise RuntimeError(f"adapter was trained on revision {card['base_revision']}, scorer runs {REVISION}")
+    model = PeftModel.from_pretrained(model, str(root / "adapter")).merge_and_unload()
+    sb = json.loads((root / "scale_bias.json").read_text()) if (root / "scale_bias.json").exists() else {}
+    info = {"dir": str(root), "run": card.get("config", {}).get("run_name"), "lora": card.get("lora"),
+            "git_sha": card.get("code", {}).get("git_sha"), "data": card.get("data", {}).get("fingerprint"),
+            "wandb": (card.get("wandb") or {}).get("url")}
+    return model, sb.get("logit_scale"), sb.get("logit_bias"), info
 
 
 def _load() -> None:
@@ -45,12 +67,18 @@ def _load() -> None:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
     t0 = time.perf_counter()
-    model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION, dtype=dtype).to(device).eval()
+    model = AutoModel.from_pretrained(MODEL_ID, revision=REVISION, dtype=dtype)
+    scale, bias = float(model.logit_scale.detach().exp()), float(model.logit_bias.detach())
+    adapter = None
+    if ADAPTER_DIR:
+        model, a_scale, a_bias, adapter = _apply_adapter(model, ADAPTER_DIR)
+        scale = a_scale if a_scale is not None else scale
+        bias = a_bias if a_bias is not None else bias
+    model = model.to(device).eval()
     processor = AutoProcessor.from_pretrained(MODEL_ID, revision=REVISION)
-    _state.update(model=model, processor=processor, device=device,
-                  scale=float(model.logit_scale.detach().exp()), bias=float(model.logit_bias.detach()))
-    log.info("loaded %s (%s) on %s in %.1fs; scale=%.2f bias=%.2f", MODEL_ID, REVISION or "default", device,
-             time.perf_counter() - t0, _state["scale"], _state["bias"])
+    _state.update(model=model, processor=processor, device=device, scale=scale, bias=bias, adapter=adapter)
+    log.info("loaded %s (%s)%s on %s in %.1fs; scale=%.2f bias=%.2f", MODEL_ID, REVISION or "default",
+             f" + adapter {adapter['run']}" if adapter else "", device, time.perf_counter() - t0, scale, bias)
 
 
 @asynccontextmanager
@@ -104,7 +132,7 @@ def _decode_image(b64: str) -> Image.Image:
 @app.get("/health")
 def health() -> dict:
     return {"model": MODEL_ID, "revision": REVISION, "device": _state["device"], "ready": _state["model"] is not None,
-            "scale": _state["scale"], "bias": _state["bias"]}
+            "scale": _state["scale"], "bias": _state["bias"], "adapter": _state["adapter"]}
 
 
 @app.post("/v1/score", response_model=ScoreResponse, dependencies=[Depends(_auth)])

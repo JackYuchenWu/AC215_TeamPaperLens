@@ -1,0 +1,23 @@
+[project]
+name = "finetune-data"
+version = "0.1.0"
+description = "Builds the SigLIP fine-tuning dataset: BD-Food33 + CNFOOD-241 (+ the 720-photo caption set for regression), deduplicated, split and written as WebDataset tar shards with a manifest."
+requires-python = ">=3.12"
+dependencies = [
+    "dishmatch-core",
+    "pillow>=11.3",
+    "imagehash>=4.3",
+    "numpy>=1.26",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dishmatch-core = { path = "../dishmatch-core", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

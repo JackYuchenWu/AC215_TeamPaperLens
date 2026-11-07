@@ -25,6 +25,7 @@ credentials*.json
 
 # Pipeline artifacts (bind-mounted into the containers)
 data/
+Datasets/
 !data/.gitkeep
 .cache/
 
@@ -50,3 +51,6 @@ docker-compose.override.yml
 
 # Node (frontend)
 node_modules/
+
+# Vertex AI: last image built by src/model-finetune/vertex/build_image.sh (local pointer)
+src/model-finetune/vertex/.last_image

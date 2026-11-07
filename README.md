@@ -21,7 +21,7 @@ runbook are in [PLAN_V2.md](PLAN_V2.md) (the MS2 baseline is documented in [PLAN
 
 ```
 docker-compose.yml            frontend-app + api-service (the app)
-docker-compose.pipeline.yml   offline data pipeline (collect -> process -> train)
+docker-compose.pipeline.yml   offline data pipeline (collect -> process -> train); profile finetune: MS3 data + trainer
 Makefile                      up | down | test | tunnel | vm-start | vm-stop | models-up | demo | pipeline
 .env.example                  configuration template (copy to .env)
 PLAN_V2.md                    design, contracts, GCP runbook, milestones
@@ -32,6 +32,8 @@ src/
   model-server/               runs on the GPU VM: vLLM (Qwen3.5-4B) + scorer (SigLIP 2)
   deployment/                 gcloud scripts: create the VM, tunnel, demo
   data-collector/ data-processor/ model-training/   offline pipeline containers
+  finetune-data/               MS3: BD-Food33 + CNFOOD-241 -> deduplicated, split WebDataset shards
+  model-finetune/              MS3: LoRA fine-tuning of SigLIP 2 as a Vertex AI custom job (W&B tracking)
 reports/                      milestone evidence
 ```
 
@@ -75,6 +77,22 @@ items), 503 (model unavailable) or 504 (model timeout).
 One-time setup, daily use, demo deployment and costs are in PLAN_V2.md section 7. In short:
 `src/deployment/create_vm.sh` creates the VM; on the VM `make models-up` starts the two model
 containers; `make demo` serves the whole app on port 80 for grading.
+
+## Fine-tuning the matcher (MS3)
+
+SigLIP 2 is fine-tuned with LoRA on dish photos from BD-Food33 (33 Bangladeshi dishes) and
+CNFOOD-241 (241 Chinese dishes, English and Chinese names), as a serverless Vertex AI custom job
+tracked in Weights & Biases. The adapter is merged into the scorer at startup, so serving cost does
+not change. Details: [src/model-finetune/README.md](src/model-finetune/README.md) (method, metrics,
+outputs) and [src/finetune-data/README.md](src/finetune-data/README.md) (dataset build).
+
+```bash
+make finetune-data && make finetune-data-upload   # ./Datasets -> shards -> GCS
+make vertex-setup                                 # once: bucket, registry, service account, W&B secret
+make vertex-image                                 # Cloud Build
+make vertex-baseline && make vertex-lora          # zero-shot row, then the LoRA run
+make adapter RUN=<run>                            # serve the adapter from the scorer on the VM
+```
 
 ## Configuration
 
