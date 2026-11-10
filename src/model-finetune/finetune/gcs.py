@@ -14,7 +14,7 @@ from pathlib import Path
 log = logging.getLogger("finetune")
 
 
-def stage_dataset(uri: str, local_root: str = "/tmp/finetune-data", workers: int = 16) -> str:
+def stage_dataset(uri: str, local_root: str = "/tmp/finetune-data", workers: int = 16, client=None) -> str:
     """gs://bucket/prefix -> local folder with the same layout; returns the local path."""
     if not uri.startswith("gs://"):
         return uri
@@ -25,12 +25,18 @@ def stage_dataset(uri: str, local_root: str = "/tmp/finetune-data", workers: int
     prefix = prefix.rstrip("/") + "/"
     dest = Path(local_root)
     t0 = time.perf_counter()
-    client = storage.Client()
+    client = client or storage.Client()
     blobs = [b for b in client.list_blobs(bucket_name, prefix=prefix) if not b.name.endswith("/")]
+    local = {b.name: dest / b.name[len(prefix):] for b in blobs}
+    if blobs and all(p.exists() and p.stat().st_size == b.size for b, p in zip(blobs, local.values())):
+        log.info("dataset already staged at %s (%d files); not downloading again", dest, len(blobs))
+        return str(dest)              # several runs in one job (submit.sh all) share one download
     if not blobs:
         raise FileNotFoundError(f"nothing under {uri} (run make finetune-data-upload)")
     names = [b.name[len(prefix):] for b in blobs]
-    results = transfer_manager.download_many_to_path(client.bucket(bucket_name), [b.name for b in blobs],
+    # names relative to the prefix: download_many_to_path fetches blob_name_prefix + name and saves
+    # it as destination_directory/name
+    results = transfer_manager.download_many_to_path(client.bucket(bucket_name), names,
                                                      destination_directory=str(dest), blob_name_prefix=prefix,
                                                      max_workers=workers, worker_type=transfer_manager.THREAD)
     errors = [(n, r) for n, r in zip(names, results) if isinstance(r, Exception)]

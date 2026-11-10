@@ -5,7 +5,8 @@ GCP_PROJECT ?= ac215-513523
 GCP_ZONE ?= us-east1-b
 VM_NAME ?= dishmatch-gpu
 
-.PHONY: help env up down logs test test-backend test-frontend tunnel vm-start vm-stop vm-status models-up models-down demo pipeline \n	finetune-data finetune-data-upload finetune-test finetune-smoke vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs finetune-vm adapter
+.PHONY: help env up down logs test test-backend test-frontend tunnel vm-start vm-stop vm-status models-up models-down demo pipeline
+.PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs finetune-local finetune-vm adapter
 
 help:
 	@echo "make env          copy .env.example to .env (if missing)"
@@ -16,6 +17,8 @@ help:
 	@echo "make models-up | models-down          on the VM: start / stop vLLM + scorer"
 	@echo "make demo         on the VM: model server + app on port 80"
 	@echo "make pipeline     offline data pipeline (docker-compose.pipeline.yml)"
+	@echo "make cloudrun-deploy   build + deploy the backend API to Cloud Run (src/deployment/deploy_cloudrun.sh)"
+	@echo "make cloudrun-logs     recent structured request/match logs of the Cloud Run backend"
 	@echo "--- MS3 fine-tuning (SigLIP 2 + LoRA, src/model-finetune) ---"
 	@echo "make finetune-data         build shards from ./Datasets -> data/finetune/\$$FT_DATA_VERSION"
 	@echo "make finetune-data-upload  copy the shards to gs://\$$GCS_BUCKET/finetune/\$$FT_DATA_VERSION"
@@ -25,8 +28,9 @@ help:
 	@echo "make vertex-image          build + push the training image (Cloud Build)"
 	@echo "make vertex-baseline | vertex-lora | vertex-lora-text   submit a Vertex AI custom job"
 	@echo "make vertex-jobs           list recent Vertex AI jobs"
-	@echo "make finetune-vm PRESET=lora   fallback: same image on the GPU VM"
-	@echo "make adapter RUN=<run>     serve a fine-tuned adapter from the scorer on the VM"
+	@echo "make finetune-local PRESET=lora  train on this machine's GPU (baseline | lora | lora-text)"
+	@echo "make finetune-vm VM_CMD=push|start|logs|fetch|models-up [PRESET=lora] [RUN=...]   train on the GPU VM"
+	@echo "make adapter RUN=<run dir or vm run>   serve a fine-tuned adapter from the scorer on the VM"
 
 env:
 	@test -f .env || cp .env.example .env
@@ -81,13 +85,14 @@ pipeline: env
 PIPE := $(COMPOSE) -f docker-compose.pipeline.yml --profile finetune
 FT_DATA_VERSION ?= v1
 VERTEX_REGION ?= us-central1
-GCS_BUCKET ?= $(GCP_PROJECT)-dishmatch
+VERTEX_PROJECT := $(or $(strip $(VERTEX_PROJECT)),$(GCP_PROJECT))
+GCS_BUCKET := $(or $(strip $(GCS_BUCKET)),$(VERTEX_PROJECT)-dishmatch)
 
 finetune-data:
 	$(PIPE) run --rm --build finetune-data
 
 finetune-data-upload:
-	gcloud storage rsync -r data/finetune/$(FT_DATA_VERSION) gs://$(GCS_BUCKET)/finetune/$(FT_DATA_VERSION) --project $(GCP_PROJECT)
+	gcloud storage rsync -r data/finetune/$(FT_DATA_VERSION) gs://$(GCS_BUCKET)/finetune/$(FT_DATA_VERSION) --project $(VERTEX_PROJECT)
 
 finetune-test:
 	$(PIPE) build finetune-data model-finetune
@@ -113,10 +118,38 @@ vertex-lora-text:
 	bash src/model-finetune/vertex/submit.sh lora-text
 
 vertex-jobs:
-	gcloud ai custom-jobs list --project $(GCP_PROJECT) --region $(VERTEX_REGION) --limit 10 	  --format="table(displayName,state,createTime.date(),endTime.date())"
+	gcloud ai custom-jobs list --project $(VERTEX_PROJECT) --region $(VERTEX_REGION) --limit 10 	  --format="table(displayName,state,createTime.date(),endTime.date())"
+
+finetune-local:
+	bash src/model-finetune/run_local.sh $(or $(PRESET),lora)
 
 finetune-vm:
-	bash src/model-finetune/vertex/run_on_vm.sh $(or $(PRESET),lora)
+	bash src/model-finetune/run_on_vm.sh $(or $(VM_CMD),start) $(if $(filter start,$(or $(VM_CMD),start)),$(or $(PRESET),lora),$(RUN))
 
 adapter:
 	bash src/deployment/pull_adapter.sh $(RUN)
+
+# --- MS3: serverless backend on Cloud Run ---------------------------------------------------------
+CLOUDRUN_SERVICE ?= dishmatch-api
+CLOUDRUN_REGION ?= us-west1
+.PHONY: cloudrun-deploy cloudrun-logs vm-bind-internal
+
+vm-bind-internal:
+	bash src/deployment/vm_bind_internal.sh
+
+cloudrun-deploy:
+	bash src/deployment/deploy_cloudrun.sh
+
+cloudrun-logs:
+	gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="$(CLOUDRUN_SERVICE)" AND jsonPayload.event:*' 	  --project $(GCP_PROJECT) --limit 30 --format="table(timestamp,jsonPayload.event,jsonPayload.method,jsonPayload.path,jsonPayload.status,jsonPayload.latency_ms)"
+
+# --- MS3: Vertex AI pipeline (src/ml-workflow) ----------------------------------------------------
+.PHONY: pipeline-smoke pipeline-full pipeline-compile
+pipeline-smoke:
+	bash src/ml-workflow/run.sh --smoke
+
+pipeline-full:
+	bash src/ml-workflow/run.sh
+
+pipeline-compile:
+	bash src/ml-workflow/run.sh --compile-only

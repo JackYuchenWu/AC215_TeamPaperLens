@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 [ -f .env ] && set -a && . ./.env && set +a
 
-PROJECT="${GCP_PROJECT:-ac215-513523}"
+PROJECT="${VERTEX_PROJECT:-${GCP_PROJECT:-ac215-513523}}"   # Vertex may live in another project than the VM
 REGION="${VERTEX_REGION:-us-central1}"
 BUCKET="${GCS_BUCKET:-${PROJECT}-dishmatch}"
 REPO="${AR_REPO:-dishmatch}"

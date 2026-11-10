@@ -183,6 +183,18 @@ def test_eval_only_run(shard_dir: Path, tmp_path: Path, fake_base) -> None:
     assert (out / "scale_bias.json").exists() and not (out / "adapter").exists()
 
 
+def test_offline_wandb_log_is_kept_with_outputs(shard_dir: Path, tmp_path: Path, fake_base,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    """Vertex jobs without Secret Manager log offline; the log must land in the output folder."""
+    monkeypatch.setenv("WANDB_DIR", str(tmp_path / "wandb-local"))
+    monkeypatch.setenv("WANDB_SILENT", "true")
+    out = tmp_path / "offline"
+    train.main(["--data-dir", str(shard_dir), "--output-dir", str(out), "--lora-target", "none",
+                "--num-workers", "0", "--wandb-mode", "offline", "--menu-size", "2"])
+    runs = list((out / "wandb").glob("offline-run-*"))
+    assert len(runs) == 1 and any(runs[0].rglob("*.wandb"))
+
+
 def test_lora_training_run_learns_and_saves_adapter(shard_dir: Path, tmp_path: Path, fake_base) -> None:
     out = tmp_path / "lora"
     args = ["--data-dir", str(shard_dir), "--output-dir", str(out), "--lora-target", "both", "--lora-r", "4",

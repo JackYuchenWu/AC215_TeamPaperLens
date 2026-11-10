@@ -290,3 +290,24 @@ def test_openapi_lists_contract_models():
     for name in ("MatchResponse", "MenuDoc", "RankedItem", "Decision", "ErrorBody", "HealthResponse"):
         assert name in spec["components"]["schemas"], name
     json.dumps(spec)
+
+
+def test_request_and_match_logs_are_structured_json(monkeypatch, capsys):
+    """LOG_FORMAT=json: one JSON line per request (Cloud Logging jsonPayload), health probes skipped."""
+    import json as _json
+    import logging as _logging
+
+    from dishmatch_core.logging_utils import setup_logging
+
+    monkeypatch.setenv("LOG_FORMAT", "json")
+    setup_logging("api-service")
+    client, _ = _client()
+    client.get("/health")
+    client.get("/api/version")
+    lines = [_json.loads(l) for l in capsys.readouterr().out.splitlines() if l.startswith("{")]
+    req = [l for l in lines if l.get("event") == "request"]
+    assert [r["path"] for r in req] == ["/api/version"]
+    assert req[0]["status"] == 200 and req[0]["severity"] == "INFO" and req[0]["latency_ms"] >= 0
+    monkeypatch.setenv("LOG_FORMAT", "text")
+    setup_logging("api-service")
+    _logging.getLogger().handlers[0].flush()

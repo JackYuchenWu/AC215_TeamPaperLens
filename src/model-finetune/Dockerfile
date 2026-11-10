@@ -9,7 +9,11 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
     HF_HOME=/cache/huggingface \
-    TOKENIZERS_PARALLELISM=false
+    TOKENIZERS_PARALLELISM=false \
+    # Vertex AI mounts the host's NVIDIA driver at /usr/local/nvidia and expects the image to look
+    # there (NVIDIA's CUDA base images do; this slim image must say so, or torch finds no GPU)
+    LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib \
+    PATH="/opt/venv/bin:/usr/local/nvidia/bin:$PATH"
 
 WORKDIR /app/model-finetune
 
