@@ -25,6 +25,8 @@ import httpx
 log = logging.getLogger("api.auth")
 HEADER = "X-Serverless-Authorization"
 REFRESH_MARGIN_S = 300
+# Cloud Run (like any GCE-based runtime) mints identity tokens for the service's own account here
+METADATA_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity"
 
 
 def audience_of(url: str) -> str:
@@ -54,13 +56,30 @@ class IdTokenAuth(httpx.Auth):
         self._exp = 0.0
         self._lock = threading.Lock()
 
+    def _fetch(self) -> str:
+        """The metadata server first (Cloud Run, no extra libraries); application default
+        credentials otherwise (a laptop after `gcloud auth application-default login`). Any failure
+        becomes an httpx connection error, so the model client reports the service as unavailable."""
+        try:
+            r = httpx.get(METADATA_URL, params={"audience": self.audience, "format": "full"},
+                          headers={"Metadata-Flavor": "Google"}, timeout=3.0)
+            if r.status_code == 200 and r.text:
+                return r.text
+            detail = f"metadata server answered {r.status_code}"
+        except httpx.HTTPError as exc:
+            detail = f"no metadata server ({exc.__class__.__name__})"
+        try:
+            import google.auth.transport.requests
+            import google.oauth2.id_token
+
+            return google.oauth2.id_token.fetch_id_token(google.auth.transport.requests.Request(), self.audience)
+        except Exception as exc:  # noqa: BLE001 - surfaces as "service unavailable", not a crash
+            raise httpx.ConnectError(f"no identity token for {self.audience}: {detail}; {exc}") from exc
+
     def token(self) -> str:
         with self._lock:
             if self._token is None or time.time() > self._exp - REFRESH_MARGIN_S:
-                import google.auth.transport.requests
-                import google.oauth2.id_token
-
-                self._token = google.oauth2.id_token.fetch_id_token(google.auth.transport.requests.Request(), self.audience)
+                self._token = self._fetch()
                 self._exp = _expiry(self._token) or time.time() + 3000
                 log.info("identity token for %s refreshed", self.audience)
             return self._token
@@ -71,7 +90,8 @@ class IdTokenAuth(httpx.Auth):
 
 
 def model_auth(mode: str, url: str) -> httpx.Auth | None:
-    """``MODEL_AUTH=id-token`` -> an IdTokenAuth for the service at ``url``; anything else -> None."""
-    if mode == "id-token":
+    """``MODEL_AUTH=id-token`` -> an IdTokenAuth for the https service at ``url``; anything else
+    (plain-http services, Docker Compose, a placeholder address) -> None."""
+    if mode == "id-token" and url.startswith("https://"):
         return IdTokenAuth(audience_of(url))
     return None

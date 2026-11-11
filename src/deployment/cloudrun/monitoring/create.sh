@@ -15,7 +15,8 @@ EMAIL="${ALERT_EMAIL:?set ALERT_EMAIL to the address that receives the alerts}"
 DIR=src/deployment/cloudrun/monitoring
 
 echo "== notification channel ($EMAIL)"
-CHANNEL="$(gcloud beta monitoring channels list --project "$PROJECT" --filter="type=email AND labels.email_address=$EMAIL" --format='value(name)' | head -1)"
+CHANNEL="$(gcloud beta monitoring channels list --project "$PROJECT" --format='value(name,labels.email_address)' 2>/dev/null \
+           | awk -F'\t' -v e="$EMAIL" '$2 == e {print $1; exit}')"
 [ -n "$CHANNEL" ] || CHANNEL="$(gcloud beta monitoring channels create --project "$PROJECT" --display-name "dishmatch alerts" \
                                  --type email --channel-labels "email_address=$EMAIL" --format='value(name)')"
 echo "   $CHANNEL"
@@ -23,7 +24,8 @@ echo "   $CHANNEL"
 echo "== uptime check on $SVC_APP"
 HOST="$(service_url "$SVC_APP" | sed 's|https://||')"
 [ -n "$HOST" ] || { echo "deploy the app first (deploy_app.sh)" >&2; exit 1; }
-CHECK="$(gcloud monitoring uptime list-configs --project "$PROJECT" --filter='displayName="dishmatch app"' --format='value(name)' | head -1)"
+CHECK="$(gcloud monitoring uptime list-configs --project "$PROJECT" --format='value(name,displayName)' 2>/dev/null \
+         | awk -F'\t' '$2 == "dishmatch app" {print $1; exit}')"
 [ -n "$CHECK" ] || CHECK="$(gcloud monitoring uptime create "dishmatch app" --project "$PROJECT" --resource-type uptime-url \
                             --resource-labels "host=$HOST,project_id=$PROJECT" --protocol https --port 443 --path /api/version \
                             --period 5 --timeout 30 --status-codes 200 --format='value(name)')"
@@ -33,7 +35,8 @@ echo "   $CHECK ($HOST/api/version every 5 min)"
 policy() {   # policy <file> : create or update the alert policy in <file>, attached to the channel
   local file="$1" name existing
   name="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["displayName"])' "$file")"
-  existing="$(gcloud alpha monitoring policies list --project "$PROJECT" --filter="displayName=\"$name\"" --format='value(name)' | head -1)"
+  existing="$(gcloud alpha monitoring policies list --project "$PROJECT" --format='value(name,displayName)' 2>/dev/null \
+              | awk -F'\t' -v n="$name" '$2 == n {print $1; exit}')"
   if [ -n "$existing" ]; then
     gcloud alpha monitoring policies update "$existing" --project "$PROJECT" --policy-from-file "$file" --quiet >/dev/null
     gcloud alpha monitoring policies update "$existing" --project "$PROJECT" --set-notification-channels "$CHANNEL" --quiet >/dev/null

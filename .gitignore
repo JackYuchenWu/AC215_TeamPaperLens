@@ -54,3 +54,6 @@ node_modules/
 
 # Vertex AI: last image built by src/model-finetune/vertex/build_image.sh (local pointer)
 src/model-finetune/vertex/.last_image
+
+# uv lockfiles are not committed (images resolve from pyproject.toml)
+uv.lock

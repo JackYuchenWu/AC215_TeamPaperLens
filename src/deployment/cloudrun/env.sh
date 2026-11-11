@@ -33,7 +33,8 @@ build_image() {
     --substitutions "_IMAGE=${REPO}/$3,_DOCKERFILE=$2,_TAG=$4" 2>&1 | grep -E 'ERROR|FAILURE|SUCCESS|STATUS|^Step' | tail -5
 }
 
-service_url() { gcloud run services describe "$1" --project "$PROJECT" --region "$REGION" --format 'value(status.url)' 2>/dev/null; }
+# service_url <service>: its https URL, or nothing when it does not exist (never a failing status: callers run with set -e)
+service_url() { gcloud run services describe "$1" --project "$PROJECT" --region "$REGION" --format 'value(status.url)' 2>/dev/null || true; }
 
 # allow_invoker <service> <service account>: only that account may call the (private) service
 allow_invoker() {

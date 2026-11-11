@@ -14,6 +14,9 @@ The scripts live in `cloudrun/`; the Makefile wraps them (`make help`).
  gs://ac215-513523-dishmatch/models/      Secret Manager: model-api-key      Cloud Logging + Monitoring
 ```
 
+Public URL: **https://dishmatch-155769169649.us-central1.run.app** (`/`, `/api/...`, `/health`, `/docs`).
+The model services have URLs of the same form but refuse anonymous calls.
+
 | Service | Image | Resources | Who can call it | Model |
 |---|---|---|---|---|
 | `dishmatch` | `dishmatch/web`, `dishmatch/api` (Artifact Registry, built by Cloud Build) | web 1 vCPU / 256 MiB, api 1 vCPU / 1 GiB; 0–3 instances; 600 s timeout | everyone (`--allow-unauthenticated`) | none |
@@ -21,8 +24,10 @@ The scripts live in `cloudrun/`; the Makefile wraps them (`make help`).
 | `dishmatch-reader` | `vllm/vllm-openai:v0.33.0` through the Docker Hub mirror | 1 L4 + 8 vCPU / 32 GiB; 0–1 instances; startup probe up to 25 min | the `dishmatch-api` service account | `/gcs/models/reader/qwen3.5-9b/<revision>/` |
 
 Both model services scale to zero. The first request after a quiet period waits for a cold start
-(the scorer about a minute, the reader several minutes while 19 GB load from the bucket); the
-app's `/health` reports `"status": "starting"` meanwhile and the frontend badge shows *warming*.
+(the scorer about 12 s measured, of which 5 s copy and load the model; the reader several minutes
+while 19 GB load from the bucket); the app's `/health` reports `"status": "starting"` meanwhile
+and the frontend badge shows *warming*. On CPU the scorer answers a `/api/match/text` call in
+about 5 s; on an L4 the same call takes well under a second.
 Polling `/health` is what wakes them, so the models start loading as soon as someone opens the page.
 For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-scorer` (and `cloudrun-reader`) keeps
 one instance warm; that bills like a running machine (an L4 instance is about $0.70 per hour).
