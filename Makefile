@@ -6,7 +6,7 @@ CLOUDRUN_REGION ?= us-central1
 
 .PHONY: help env up down logs test test-backend test-frontend pipeline
 .PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke finetune-local vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs
-.PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts
+.PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts cloudrun-stop cloudrun-start
 .PHONY: pipeline-smoke pipeline-full pipeline-compile
 
 help:
@@ -24,7 +24,8 @@ help:
 	@echo "make cloudrun-status        services, URLs and revisions"
 	@echo "make cloudrun-smoke         end-to-end match against the public URL"
 	@echo "make cloudrun-logs          recent structured request / match log lines (Cloud Logging)"
-	@echo "make cloudrun-alerts        create the alert policies and the uptime check (once)"
+	@echo "make cloudrun-alerts        create the alert policies, the uptime check and the dashboard (once)"
+	@echo "make cloudrun-stop | cloudrun-start   close / reopen public access so nothing wakes the GPU models"
 	@echo "--- Fine-tuning (SigLIP 2 + LoRA, src/model-finetune) ---"
 	@echo "make finetune-data         build shards from ./Datasets -> data/finetune/\$$FT_DATA_VERSION"
 	@echo "make finetune-data-upload  copy the shards to gs://\$$GCS_BUCKET/finetune/\$$FT_DATA_VERSION"
@@ -100,6 +101,12 @@ cloudrun-logs:
 
 cloudrun-alerts:
 	bash src/deployment/cloudrun/monitoring/create.sh
+
+cloudrun-stop:
+	bash src/deployment/cloudrun/public_access.sh off
+
+cloudrun-start:
+	bash src/deployment/cloudrun/public_access.sh on
 
 # --- Fine-tuning: SigLIP 2 LoRA (src/finetune-data, src/model-finetune) -------------------------
 PIPE := $(COMPOSE) -f docker-compose.pipeline.yml --profile finetune

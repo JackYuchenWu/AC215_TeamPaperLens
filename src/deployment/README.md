@@ -158,12 +158,23 @@ The alerts go to the address given to `ALERT_EMAIL=... make cloudrun-alerts`. Th
 calls `/api/version`, not `/health`, so it does not wake the model services from zero every five
 minutes.
 
-## Costs
+## Costs, stopping and starting
 
-Idle: nothing runs, so only storage (about 30 GB of models and data in the bucket, the images in
-Artifact Registry). Serving: the app instance while requests arrive; the scorer and reader
-instances from their first request until about 15 minutes after the last one (an L4 instance is
-about $0.70 per hour, the CPU scorer about $0.30 per hour).
+Idle: nothing runs, so only storage (37.5 GB in the bucket, about 29 GB of images in Artifact
+Registry: about $3.70 a month in all). Serving: the app instance while requests arrive; the
+scorer and reader instances from their first request until about 15 minutes after the last one
+(an L4 instance is about $0.70 per hour). Opening the web page wakes both models, because the page
+polls `/health`.
+
+```bash
+make cloudrun-stop     # close public access: every request gets 403 before an instance starts; pauses the "unreachable" alert
+make cloudrun-start    # reopen it (the first visit then cold-starts the models: scorer ~1 min, reader ~11 min)
+```
+
+Nothing is deleted or redeployed by these; they only toggle the app's `allUsers` invoker binding
+(`cloudrun/public_access.sh`). For a demo, `make cloudrun-start` well ahead of time, or pin one
+instance with `MIN_INSTANCES=1 make cloudrun-reader` and set it back to 0 afterwards: two pinned
+L4 instances cost about $1,000 a month.
 
 ## Files
 
