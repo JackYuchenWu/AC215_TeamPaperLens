@@ -12,6 +12,11 @@ import type { Badge, MatchResponse, Status } from './types';
 const MAX_MENUS = 5;
 const ESTIMATE_MS = 6000;
 const TICK_MS = 250;
+const BADGE_TITLE: Record<Badge, string> = {
+  live: 'All models reachable',
+  warming: 'The models are starting up; this takes a few minutes after a quiet period',
+  lite: 'Reduced mode',
+};
 
 export default function App() {
   const [dish, setDish] = useState<File | null>(null);
@@ -112,10 +117,7 @@ export default function App() {
       <header className="header">
         <h1 className="wordmark">Dish Match</h1>
         {badge && (
-          <span
-            className={badge === 'live' ? 'badge badge--live' : 'badge'}
-            title={badge === 'live' ? 'All models reachable' : 'Reduced mode'}
-          >
+          <span className={`badge badge--${badge}`} title={BADGE_TITLE[badge]}>
             {badge}
           </span>
         )}

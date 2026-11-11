@@ -142,6 +142,7 @@ class Decision(BaseModel):
 
 
 class MatchResponse(BaseModel):
+    request_id: str | None = None   # same value as the X-Request-Id response header and the log lines
     mode: str
     menus: list[MenuDoc]
     ranking: list[RankedItem]
@@ -172,11 +173,13 @@ class Explanation(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    status: str
+    status: str                      # ok | starting (a model is loading) | degraded (a model is down)
     mode: str
     stages: dict[str, bool]
+    models: dict[str, dict[str, Any]] = Field(default_factory=dict)   # per model: ready, state, model
 
 
 class ErrorBody(BaseModel):
     error: str
     detail: dict[str, Any] = Field(default_factory=dict)
+    request_id: str | None = None

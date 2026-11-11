@@ -5,9 +5,7 @@ ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
-    HF_HOME=/root/.cache/huggingface
-
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+    HF_HUB_OFFLINE=1
 
 WORKDIR /app
 COPY pyproject.toml ./
@@ -15,5 +13,6 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-dev
 
 COPY server.py ./
 
+# The model folder is mounted at SCORER_MODEL_DIR (Cloud Run: the bucket as a volume). Nothing is downloaded.
 EXPOSE 8000
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]

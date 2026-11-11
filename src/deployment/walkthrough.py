@@ -3,7 +3,8 @@
     cd src/api-service && uv run python ../deployment/walkthrough.py [--dish PATH] [--menu PATH ...] [--out FILE]
 
 Defaults to the committed MS2 sample images and writes the full trace as JSON (default
-reports/v2/walkthrough_<timestamp>.json). Needs the tunnel (make tunnel) and the repo's .env.
+reports/v2/walkthrough_<timestamp>.json). Needs reachable model services (VLLM_URL, SCORER_URL and
+MODEL_API_KEY in the repo's .env, e.g. src/model-server/docker-compose.yml on a GPU machine).
 """
 
 from __future__ import annotations

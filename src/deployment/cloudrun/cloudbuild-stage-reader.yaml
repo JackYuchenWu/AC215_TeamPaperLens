@@ -1,0 +1,60 @@
+# Copy the menu reader's weights from Hugging Face into the bucket, once per revision (STORAGE.md,
+# models/reader/). Runs inside Google Cloud, so the 19 GB never pass through a laptop.
+#
+#   gcloud builds submit --no-source --project ac215-513523 \
+#     --config src/deployment/cloudrun/cloudbuild-stage-reader.yaml \
+#     --substitutions _REV=<40-char Hugging Face revision>
+#
+# Writes gs://<_BUCKET>/models/reader/<_NAME>/<_REV>/ with model_card.json last (format F15).
+steps:
+  - id: download
+    name: python:3.12-slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -e
+        pip install -q "huggingface_hub[hf_transfer]>=0.30"
+        HF_HUB_ENABLE_HF_TRANSFER=1 python3 -c "
+        from huggingface_hub import snapshot_download
+        p = snapshot_download('${_REPO}', revision='${_REV}', local_dir='/workspace/model', max_workers=16)
+        print('downloaded to', p)"
+        rm -rf /workspace/model/.cache
+        du -sh /workspace/model
+        python3 - <<'EOF'
+        import json, os, datetime
+        d = '/workspace/model'
+        idx_path = f'{d}/model.safetensors.index.json'
+        idx = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
+        total = idx.get('metadata', {}).get('total_size') or sum(
+            os.path.getsize(f'{d}/{f}') for f in os.listdir(d) if f.endswith('.safetensors'))
+        cfg = json.load(open(f'{d}/config.json'))
+        card = {"kind": "reader", "hf_repo": "${_REPO}", "hf_revision": "${_REV}",
+                "dtype": cfg.get("dtype") or cfg.get("torch_dtype"), "total_bytes": total,
+                "serving": {"engine": "vllm", "served_model_name": "${_NAME}", "quantization": "fp8", "max_model_len": 16384},
+                "copied_at": datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        json.dump(card, open('/workspace/model_card.json', 'w'), indent=1)
+        print(json.dumps(card))
+        EOF
+  - id: upload
+    # the slim gcloud image has no python, so the card is written in the step above
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -e
+        DST=gs://${_BUCKET}/models/reader/${_NAME}/${_REV}
+        gcloud storage rsync -r /workspace/model "$$DST"
+        gcloud storage cp /workspace/model_card.json "$$DST/model_card.json"    # last: marks the folder complete
+        gcloud storage ls -l "$$DST/"
+options:
+  machineType: E2_HIGHCPU_8
+  diskSizeGb: 100
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s
+substitutions:
+  _REPO: Qwen/Qwen3.5-9B
+  _REV: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  _NAME: qwen3.5-9b
+  _BUCKET: ac215-513523-dishmatch

@@ -1,0 +1,25 @@
+# Build one container image with Cloud Build (amd64, BuildKit) and push it to Artifact Registry.
+#
+#   gcloud builds submit <context dir> --project ac215-513523 --region us-central1 \
+#     --config src/deployment/cloudrun/cloudbuild-image.yaml \
+#     --substitutions _IMAGE=us-central1-docker.pkg.dev/ac215-513523/dishmatch/<name>,_DOCKERFILE=<path in context>,_TAG=<git sha>
+#
+# Every build pushes <_IMAGE>:<_TAG> and <_IMAGE>:latest. The deploy scripts pass the git commit as _TAG.
+steps:
+  # the previous image seeds the layer cache (inline cache metadata is pushed with every build), so a
+  # change to server.py alone does not re-download the heavy dependency layers
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: ["-c", "docker pull ${_IMAGE}:latest || true"]
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "${_DOCKERFILE}", "--cache-from", "${_IMAGE}:latest", "--build-arg", "BUILDKIT_INLINE_CACHE=1",
+           "-t", "${_IMAGE}:${_TAG}", "-t", "${_IMAGE}:latest", "."]
+images: ["${_IMAGE}:${_TAG}", "${_IMAGE}:latest"]
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 2400s
+substitutions:
+  _TAG: latest
+  _DOCKERFILE: Dockerfile

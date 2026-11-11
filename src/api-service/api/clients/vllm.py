@@ -21,12 +21,17 @@ LETTERS = "ABCDEFGHIJKLMNOPQRST"
 class VllmMenuReader:
     name = "vllm"
 
-    def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 120.0, max_tokens: int = 3000):
+    def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 120.0, max_tokens: int = 3000,
+                 auth: httpx.Auth | None = None):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.max_tokens = max_tokens
         self.timeout_s = timeout_s
-        self._client = AsyncOpenAI(base_url=self.base_url, api_key=api_key or "none", timeout=timeout_s, max_retries=1)
+        # one httpx client for both the OpenAI calls and /health, so the service-to-service token
+        # (Cloud Run) rides on every request; "Authorization" keeps carrying MODEL_API_KEY
+        self._http = httpx.AsyncClient(timeout=timeout_s, auth=auth)
+        self._client = AsyncOpenAI(base_url=self.base_url, api_key=api_key or "none", timeout=timeout_s, max_retries=1,
+                                   http_client=self._http)
 
     async def _structured(self, system: str, user_text: str, jpeg: bytes, schema: dict, name: str, max_tokens: int) -> str:
         messages = [
@@ -138,10 +143,15 @@ class VllmMenuReader:
         total = sum(raw.values()) or 1.0
         return {cid: raw.get(letter, 0.0) / total for letter, (cid, _) in zip(labels, candidates)}
 
-    async def healthy(self) -> bool:
+    async def status(self, timeout_s: float = 3.0) -> str:
+        """``ready`` | ``starting`` (no answer within the timeout: a cold start in progress) | ``down``."""
         try:
-            async with httpx.AsyncClient(timeout=3.0) as c:
-                r = await c.get(self.base_url.removesuffix("/v1") + "/health")
-                return r.status_code == 200
+            r = await self._http.get(self.base_url.removesuffix("/v1") + "/health", timeout=timeout_s)
+        except httpx.TimeoutException:
+            return "starting"
         except httpx.HTTPError:
-            return False
+            return "down"
+        return "ready" if r.status_code == 200 else "down"
+
+    async def healthy(self) -> bool:
+        return await self.status() == "ready"

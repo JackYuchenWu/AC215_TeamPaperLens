@@ -154,6 +154,14 @@ button {
   background: var(--conf-high);
 }
 
+.badge--warming {
+  color: var(--text);
+}
+
+.badge--warming::before {
+  background: var(--conf-medium);
+}
+
 .layout {
   display: grid;
   gap: 16px;

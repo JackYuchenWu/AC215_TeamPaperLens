@@ -12,6 +12,11 @@ exists in v0.2.0 (the version on the VM) and what is new. Nothing that exists ch
 | Response body | JSON, or `text/event-stream` for the streaming endpoint |
 | Request limit | 32 MB in total per request (Cloud Run's limit), at most 5 menu photos |
 
+**Implemented in v0.3.0** (`src/api-service`): `request_id` and `X-Request-Id`, one error shape
+including validation errors, `versions.scorer_model`, `/health` with `starting` and `models`,
+`/api/version` with `models`, `/docs` public through the web container. **Still planned:**
+`/api/match/stream`, the `top_k` cap and the 413 check.
+
 ## Goals of v0.3.0
 
 1. **Real progress.** The app shows what the server is doing, from events the server sends.

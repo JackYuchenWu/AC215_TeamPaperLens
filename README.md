@@ -8,29 +8,36 @@ matches the photo against the items.
 
 | Area | MS2 | MS3 |
 |---|---|---|
-| Menu reading | PaddleOCR + rules | Qwen3.5-9B (vLLM) on a GPU VM |
-| Matching | zero-shot CLIP B/32 | SigLIP 2 So400m + LoRA adapter fine-tuned on Chinese and Bangladeshi dishes |
-| Training | local CPU containers | serverless Vertex AI custom job (1× L4), tracked in W&B |
-| Backend | local Docker Compose | Cloud Run (`dishmatch-api`) + GPU model server on a VM |
-| Monitoring | – | structured JSON logs in Cloud Logging |
-| New code | – | `src/finetune-data`, `src/model-finetune`, `src/deployment/deploy_cloudrun.sh`, adapter loading in `src/model-server/scorer` |
+| Menu reading | PaddleOCR + rules | Qwen3.5-9B (vLLM) as a Cloud Run GPU service |
+| Matching | zero-shot CLIP B/32 | SigLIP 2 So400m + LoRA fine-tuned on Chinese and Bangladeshi dishes, merged and served from the bucket |
+| Training | local CPU containers | serverless Vertex AI custom job (1× L4), tracked in W&B; a Vertex AI pipeline runs data → train → compare → promote |
+| Deployment | local Docker Compose | everything on Cloud Run: the public app (web + api) and two private model services, all scaling to zero |
+| Monitoring | – | structured JSON logs in Cloud Logging, request ids, alert policies, an uptime check |
+| New code | – | `src/finetune-data`, `src/model-finetune`, `src/ml-workflow`, `src/deployment/cloudrun`, the scorer serving an exported model |
 
 ## Architecture
 
 ```
- client ──HTTPS──► Cloud Run: api-service (FastAPI, no weights) ──VPC──► GPU VM (L4): vLLM Qwen3.5-9B :8001
-                                                                                     scorer SigLIP 2 + LoRA :8003
- Vertex AI custom job (L4): finetune-data shards (GCS) ──► LoRA training ──► adapter + metrics (GCS) ──► W&B
+ browser / curl ──HTTPS──► Cloud Run "dishmatch" (public): web (nginx) + api (FastAPI, no weights)
+                                         │ identity token + MODEL_API_KEY
+                                         ├──► Cloud Run "dishmatch-scorer"  SigLIP 2 + LoRA (private)
+                                         └──► Cloud Run "dishmatch-reader"  vLLM Qwen3.5-9B, 1× L4 (private)
+                                                   both read their weights from gs://ac215-513523-dishmatch/models/ (mounted)
+ Vertex AI pipeline: raw/ ──► finetune/ shards ──► baseline + LoRA training (1× L4, W&B) ──► compare ──► models/siglip-lora/<run>/
+                                                                                   export (merge) ──► models/scorer/<model_id>/ ──► the scorer
 ```
+
+The bucket is the contract between training and serving: [STORAGE.md](STORAGE.md).
 
 ## Repository
 
 ```
-src/api-service/      backend API (FastAPI)              src/model-server/   vLLM + SigLIP scorer (GPU VM)
+src/api-service/      backend API (FastAPI)              src/model-server/   the two model containers (scorer, vLLM)
+src/frontend-app/     React frontend, nginx image        src/deployment/     Cloud Run deploy scripts, monitoring, smoke test
 src/finetune-data/    dataset build (dedupe, splits)     src/model-finetune/ LoRA trainer, Vertex job scripts
-src/dishmatch-core/   shared schemas, prompts, logging   src/deployment/     VM, Cloud Run, adapter scripts
-src/ml-workflow/      Vertex AI pipeline (KFP)
+src/dishmatch-core/   shared schemas, prompts, logging   src/ml-workflow/    Vertex AI pipeline (KFP)
 docs/ms3/             MS3 evidence (screenshots)         reports/ms3/        work log, results
+STORAGE.md            bucket layout and JSON formats     API.md              API specification (v0.3.0)
 ```
 
 ## Training (reproduce)
@@ -71,23 +78,34 @@ upload with `bash src/model-finetune/sync_wandb.sh data/finetune-runs/<run>`. Se
 
 ## Deployment (Cloud Run)
 
+Three Cloud Run services in us-central1, next to the bucket; nothing else runs.
+
 ```bash
-bash src/deployment/vm_bind_internal.sh      # once: model server listens on the VM's internal IP
-bash src/deployment/deploy_cloudrun.sh       # build, push, deploy, smoke test; rerun to redeploy
-bash src/deployment/pull_adapter.sh data/finetune-runs/all-vertex-v3/lora   # serve the fine-tuned adapter
+make cloudrun-setup          # once, project owner: APIs, service accounts, secret, Docker Hub mirror
+make cloudrun-stage-reader   # once: Cloud Build copies the Qwen weights into the bucket
+make cloudrun-scorer         # build + deploy the SigLIP scorer with the model in models/scorer/latest.json
+make cloudrun-reader         # deploy vLLM on an L4 (needs the Cloud Run GPU quota, see below)
+make cloudrun-app            # build + deploy the public app (web + api); prints the URL
+make cloudrun-smoke          # end-to-end match against the public URL
 ```
 
-**Service:** `dishmatch-api` in us-west1, with 1 vCPU, 1 GiB memory, a 300 s timeout and 0 to 3
-instances. It allows unauthenticated access.
+| Service | What | Access |
+|---|---|---|
+| `dishmatch` | nginx with the frontend + the FastAPI api in one instance, 0–3 instances | public |
+| `dishmatch-scorer` | SigLIP 2 + LoRA, the exported model folder read from the bucket, 0–1 instances | the api's service account only |
+| `dishmatch-reader` | vLLM serving Qwen3.5-9B FP8 on one L4, weights read from the bucket, 0–1 instances | the api's service account only |
 
-**Connection to the models:** Cloud Run uses Direct VPC egress to reach the VM's internal IP.
-`MODEL_API_KEY` comes from Secret Manager.
+**Redeploy:** rerun the `make` target; every run builds an image tagged with the git commit and
+rolls out a new revision (`SKIP_BUILD=1` for a configuration-only change). A newly promoted model
+is served with `SKIP_BUILD=1 make cloudrun-scorer`. **Roll back:**
+`gcloud run services update-traffic <service> --region us-central1 --to-revisions <revision>=100`.
 
-**Redeploy and rollback:** rerun the deploy script, or set `SKIP_BUILD=1` for a configuration-only
-change. To roll back, run `gcloud run services update-traffic dishmatch-api --region us-west1 --to-revisions <rev>=100`.
+**GPU quota:** Cloud Run GPUs need the *NVIDIA L4 without zonal redundancy* quota for us-central1,
+which this project does not have yet; until it is granted the scorer runs on CPU
+(`SCORER_ACCEL=cpu`) and the reader is not deployed, so `/api/match` answers 503 while
+`/api/match/text` (the fine-tuned model's predictions), `/health` and `/api/version` work.
 
-The full configuration is in [src/deployment/README.md](src/deployment/README.md#serverless-backend-on-cloud-run-ms3).
-The models answer only while the GPU VM runs, which you start with `make vm-start`.
+Configuration, costs, cold starts and the monitoring setup: [src/deployment/README.md](src/deployment/README.md).
 
 ## ML pipeline (Vertex AI Pipelines)
 
@@ -110,8 +128,8 @@ Base URL: the Cloud Run service URL, or `http://localhost:8000` locally. Interac
 | POST | `/api/match` | `dish_image`, `menu_images` (1–5), `top_k`, `explain` | menus, ranking, decision, timings |
 | POST | `/api/menu/parse` | `menu_images` | parsed menu items |
 | POST | `/api/match/text` | `dish_image`, `dish_names` (comma-separated) | ranking |
-| GET | `/api/version` | – | model ids, versions, thresholds |
-| GET | `/health` | – | status of the gate, read and match stages |
+| GET | `/api/version` | – | api version, model ids (including the fine-tuned model actually loaded), thresholds |
+| GET | `/health` | – | `ok` / `starting` / `degraded`, per stage and per model |
 
 ```bash
 curl -s $URL/health
@@ -119,32 +137,38 @@ curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports
 curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F "dish_names=kung pao chicken, mapo tofu" $URL/api/match/text
 ```
 
-Errors are returned as `{"error", "detail"}` with one of these statuses:
-- **400:** bad input.
+Every response carries `X-Request-Id` (and `request_id` in the body), which is also in the log
+lines for that request. Errors are returned as `{"error", "detail", "request_id"}` with one of:
+- **400:** bad input (missing field, unreadable image).
 - **422:** an image failed the input check, or no menu items were found.
 - **503:** a model is unavailable.
 - **504:** a model timed out.
 
-**Tests:** 49 tests, all using fake models, so they need no network and no weights.
+Specification with every JSON format: [API.md](API.md). Module guide: [src/api-service/README.md](src/api-service/README.md).
+
+**Tests:** 53 unit tests with fake models (no network, no weights), plus the smoke test against a deployment.
 
 ```bash
-make test             # api-service + dishmatch-core (33)
+make test             # api-service + dishmatch-core (37)
 make finetune-test    # finetune-data + model-finetune (16)
+make cloudrun-smoke   # integration: health, version, one full match on the public URL
 ```
 
 ## Monitoring
 
-The API writes one JSON line per request (`event=request`: path, status, latency_ms) and one per
-match (`event=match`: stage timings, confidence). With `LOG_FORMAT=json` on Cloud Run, Cloud Logging
-stores these lines as `jsonPayload` fields you can query.
+The API writes one JSON line per request (`event=request`: path, status, latency_ms, request_id)
+and one per match (`event=match`: stage timings, confidence); Cloud Logging stores them as
+`jsonPayload` fields. Three alert policies (server errors, slow matches, app unreachable) and an
+uptime check on `/api/version` are created with `ALERT_EMAIL=... make cloudrun-alerts`.
 
 ```bash
-make cloudrun-logs                                     # latest requests in a table
+make cloudrun-logs                                     # latest request / match lines in a table
 gcloud logging read 'resource.type="cloud_run_revision" AND jsonPayload.status>=500' --project ac215-513523
 ```
 
-Cloud Run's metrics page shows the request count, latency percentiles, error rate and instance
-count. Vertex training logs are under Vertex AI → Training → Custom jobs → Logs.
+Cloud Run's metrics page shows the request count, latency percentiles, error rate, instance
+count and GPU use per service. Vertex training logs are under Vertex AI → Training → Custom jobs
+→ Logs. What is monitored and where to look, in full: [src/deployment/README.md](src/deployment/README.md#monitoring).
 
 ## Evidence
 
@@ -157,7 +181,9 @@ count. Vertex training logs are under Vertex AI → Training → Custom jobs →
 ## Local development
 
 ```bash
-make vm-start && make tunnel     # GPU VM + SSH tunnel to the model ports
-make up                          # frontend :3000, backend :8000
-make vm-stop
+make up                          # frontend :3000, backend :8000 (Docker Compose)
 ```
+
+The backend needs the two model services. On a machine with an NVIDIA GPU, run them with
+`src/model-server/docker-compose.yml` ([src/model-server/README.md](src/model-server/README.md));
+otherwise point `VLLM_URL` and `SCORER_URL` in `.env` at reachable services.

@@ -16,10 +16,18 @@ One bucket connects every piece: **`gs://ac215-513523-dishmatch`**
 |---|---|---|
 | `raw/` | Data collection, once | Pipeline: prepare data |
 | `finetune/` | Pipeline: prepare data | Pipeline: train |
-| `finetune-runs/` | Pipeline: train | Pipeline: evaluate, export |
-| `pipeline-root/` | Vertex AI Pipelines (automatic) | Vertex AI Pipelines |
-| `models/scorer/` | Pipeline: export | Cloud Run `dishmatch-scorer` and its deploy script |
-| `models/reader/` | Cloud Run side, once | Cloud Run `dishmatch-reader` |
+| `finetune-runs/` | Vertex AI custom jobs (`src/model-finetune/vertex/submit.sh`) | Evaluation, export |
+| `pipeline-runs/<run>/` | Pipeline: `baseline-zeroshot` and `lora-train` steps | Pipeline: `compare-and-promote` |
+| `pipeline-root/`, `pipeline-staging/` | Vertex AI Pipelines (automatic) | Vertex AI Pipelines |
+| `models/siglip-lora/<run>/` | Pipeline: `compare-and-promote`, only when the LoRA beats the baseline | Export (merge) step |
+| `models/scorer/` | Export step (`merge_and_unload`, F13) | Cloud Run `dishmatch-scorer` and its deploy script |
+| `models/reader/` | Cloud Run side, once (`cloudbuild-stage-reader.yaml`) | Cloud Run `dishmatch-reader` |
+
+`pipeline-runs/<run>/<variant>/` and `models/siglip-lora/<run>/` hold the same files as
+`finetune-runs/<run>/model/<variant>/` (F5–F8): the pipeline writes its training output under
+`pipeline-runs/` and copies the promoted adapter (`adapter/`, `scale_bias.json`, `model_card.json`,
+`metrics.json`) to `models/siglip-lora/<run>/`. The export step turns that adapter into the served
+folder `models/scorer/<model_id>/`.
 
 ## Full tree
 
@@ -55,10 +63,13 @@ gs://ac215-513523-dishmatch/
 │       ├── files/output.log, files/requirements.txt
 │       └── logs/debug.log, debug-core.log, debug-internal.log
 │
+├── pipeline-runs/<run>/<variant>/                   training output of a Vertex AI Pipelines run (same files as finetune-runs/)
 ├── pipeline-root/<project number>/<pipeline job>/<component>_<id>/
 │                                                    Vertex AI Pipelines' own artifacts; never write here by hand
+├── pipeline-staging/                                Vertex AI Pipelines' staging bucket; never write here by hand
 │
-└── models/                                          NEW: everything Cloud Run loads
+└── models/                                          everything Cloud Run loads, plus the pipeline's promoted adapters
+    ├── siglip-lora/<run>/                           adapter promoted by the pipeline (adapter/, scale_bias.json, model_card.json, metrics.json)
     ├── scorer/
     │   ├── latest.json                              → F9  newest scorer that passed evaluation
     │   └── <model_id>/                              one finished model; never overwritten

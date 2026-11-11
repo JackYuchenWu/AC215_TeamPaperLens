@@ -48,8 +48,14 @@ class Components:
             decider = f"{s.vllm_model} (log-probability judge)"
         else:
             decider = s.decision_model_name
-        return {"mode": s.model_backend, "vlm_model": s.vllm_model, "decision_model": decider,
-                "prompt_version": prompts.PROMPT_VERSION, "data_version": s.data_version, "model_version": s.model_version}
+        out = {"mode": s.model_backend, "vlm_model": s.vllm_model, "decision_model": decider,
+               "prompt_version": prompts.PROMPT_VERSION, "data_version": s.data_version, "model_version": s.model_version}
+        # the fine-tuned model actually loaded by the scorer, as its /health reports it (set once
+        # the scorer has answered a health check; the app polls /health before the first match)
+        info = getattr(self.scorer, "info", None) or {}
+        if info.get("model_id"):
+            out["scorer_model"] = str(info["model_id"])
+        return out
 
 
 class _Timer:

@@ -78,7 +78,7 @@ export interface ApiErrorBody {
 }
 
 /** What the header badge shows. */
-export type Badge = 'live' | 'lite';
+export type Badge = 'live' | 'warming' | 'lite';
 
 /** Screen states from PLAN_V2.md section 4.2. */
 export type Status =
