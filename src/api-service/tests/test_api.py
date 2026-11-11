@@ -348,3 +348,13 @@ def test_match_response_carries_the_request_id():
                data={"dish_names": "Pad See Ew, Green curry"}, headers={"X-Request-Id": "r_abc"})
     assert r.status_code == 200, r.text
     assert r.json()["request_id"] == "r_abc"
+
+
+def test_model_auth_only_for_https_services():
+    from api.clients.auth import IdTokenAuth, audience_of, model_auth
+
+    assert model_auth("none", "https://scorer.example.run.app") is None
+    assert model_auth("id-token", "http://127.0.0.1:9") is None            # placeholder / plain http: no token
+    auth = model_auth("id-token", "https://scorer.example.run.app/v1")
+    assert isinstance(auth, IdTokenAuth) and auth.audience == "https://scorer.example.run.app"
+    assert audience_of("https://a.b.run.app/v1/chat") == "https://a.b.run.app"

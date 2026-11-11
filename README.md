@@ -175,8 +175,8 @@ count and GPU use per service. Vertex training logs are under Vertex AI → Trai
 - **Training run tracked in W&B:** [docs/ms3/wandb_experiment_tracking.md](docs/ms3/wandb_experiment_tracking.md),
   with screenshots in `docs/ms3/img/`.
 - **Work log, Vertex timeline and results:** [reports/ms3/finetune_worklog_2026-11-07.md](reports/ms3/finetune_worklog_2026-11-07.md).
-- **Deployed service answering curl:** the screenshot is still to be added in `docs/ms3/`, after the
-  first Cloud Run deploy.
+- **Deployed app:** https://dishmatch-155769169649.us-central1.run.app (interactive API docs at
+  `/docs`); the verification transcript is in [docs/ms3/cloudrun_deployment.md](docs/ms3/cloudrun_deployment.md).
 
 ## Local development
 

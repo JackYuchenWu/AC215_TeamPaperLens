@@ -30,7 +30,8 @@ else
 fi
 
 echo "== deploying $SVC_APP"
-gcloud run deploy "$SVC_APP" --project "$PROJECT" --region "$REGION" \
+# service-level flags first; everything after a --container applies to that container
+gcloud run deploy "$SVC_APP" --project "$PROJECT" --region "$REGION" --quiet \
   --service-account "$SA_API" --allow-unauthenticated \
   --min-instances "${MIN_INSTANCES:-0}" --max-instances 3 --concurrency 8 --timeout 600 \
   --labels "app=dishmatch,component=app" \
@@ -39,8 +40,7 @@ gcloud run deploy "$SVC_APP" --project "$PROJECT" --region "$REGION" \
   --container api --image "$REPO/api:$TAG" --cpu 1 --memory 1Gi \
     --set-env-vars "^@^MODEL_BACKEND=remote@DECISION_MODEL=siglip@SCORER_TEXT=name+desc@MODEL_AUTH=id-token@VLLM_URL=${READER_URL}/v1@VLLM_MODEL=qwen3.5-9b@SCORER_URL=${SCORER_URL}@READ_TIMEOUT_S=600@DECIDE_TIMEOUT_S=300@ALLOWED_ORIGINS=*@LOG_FORMAT=json" \
     --set-secrets "MODEL_API_KEY=$SECRET:latest" \
-    --startup-probe "tcpSocket.port=8000,periodSeconds=5,failureThreshold=24,timeoutSeconds=5" \
-  --quiet
+    --startup-probe "tcpSocket.port=8000,periodSeconds=5,failureThreshold=24,timeoutSeconds=5"
 
 URL="$(service_url "$SVC_APP")"
 echo "== $URL"
