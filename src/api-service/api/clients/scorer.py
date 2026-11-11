@@ -13,9 +13,16 @@ import httpx
 from api.errors import ModelTimeout, ModelUnavailable
 
 log = logging.getLogger("api.scorer")
-# Cloud Run answers 429 ("Rate exceeded") or 503 while the service's single instance is still
-# starting and its request queue is full: worth waiting for, within the decide timeout.
+# Cloud Run answers 429 ("Rate exceeded"), 503, or its own HTML 500 page ("try again in 30
+# seconds") while the service's single instance is still starting: worth waiting for, within the
+# decide timeout. A JSON 500 is the scorer itself failing and is not retried.
 RETRY_STATUSES = {429, 503}
+
+
+def _transient(r: httpx.Response) -> bool:
+    if r.status_code in RETRY_STATUSES:
+        return True
+    return r.status_code == 500 and not r.headers.get("content-type", "").startswith("application/json")
 
 
 class ScorerClient:
@@ -43,7 +50,7 @@ class ScorerClient:
                 raise ModelUnavailable(f"scorer unavailable: {exc.__class__.__name__}", {"model": self.name}) from exc
             if r.status_code == 200:
                 break
-            if r.status_code in RETRY_STATUSES and time.monotonic() + delay < deadline:
+            if _transient(r) and time.monotonic() + delay < deadline:
                 log.info("scorer answered %d (%s): retrying in %.0fs", r.status_code, r.text[:40].strip(), delay)
                 await asyncio.sleep(delay)
                 delay = min(delay * 2, 20.0)
