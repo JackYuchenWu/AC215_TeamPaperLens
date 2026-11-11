@@ -1,0 +1,24 @@
+{
+  "displayName": "dishmatch: slow matches",
+  "documentation": {
+    "content": "The 95th percentile of request latency on the dishmatch app service stayed above 60 s for 10 minutes. Normal is about 2 s with cached menus and about 20 s for a new menu; longer means a model is cold-starting or overloaded. Check `/health` (per-model state) and the `match` log lines (`jsonPayload.event=\"match\"`, field `timings_ms`).",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "p95 latency > 60 s for 10 min",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"dishmatch\" AND metric.type = \"run.googleapis.com/request_latencies\"",
+        "aggregations": [
+          {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_PERCENTILE_95", "crossSeriesReducer": "REDUCE_MAX", "groupByFields": ["resource.labels.service_name"]}
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 60000,
+        "duration": "600s",
+        "trigger": {"count": 1}
+      }
+    }
+  ],
+  "alertStrategy": {"autoClose": "1800s"}
+}

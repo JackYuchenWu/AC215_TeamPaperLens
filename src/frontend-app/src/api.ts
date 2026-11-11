@@ -69,11 +69,16 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
   return (await res.json()) as HealthResponse;
 }
 
-/** "live" only when the backend runs the remote models and every stage is reachable. */
+/**
+ * "live" only when the backend runs the remote models and every stage is reachable;
+ * "warming" while a model is still loading (Cloud Run starts the models on the first visit,
+ * and polling /health is what wakes them); "lite" otherwise.
+ */
 export function badgeFromHealth(health: HealthResponse | null): Badge {
   if (!health || health.mode !== 'remote') return 'lite';
   const s = health.stages;
-  return s.gate && s.read && s.decide ? 'live' : 'lite';
+  if (s.gate && s.read && s.decide) return 'live';
+  return health.status === 'starting' ? 'warming' : 'lite';
 }
 
 /** Builds the multipart body exactly as the backend expects it. */

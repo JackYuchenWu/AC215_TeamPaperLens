@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     vllm_model: str = Field("qwen3.5-4b", alias="VLLM_MODEL")
     d1_url: str = Field("http://host.docker.internal:8002", alias="D1_URL")
     model_api_key: str = Field("", alias="MODEL_API_KEY")
+    # none:     plain HTTP to the model services (Docker Compose)
+    # id-token: the services are private Cloud Run services; send a Google identity token for
+    #           this service account in X-Serverless-Authorization (api/clients/auth.py)
+    model_auth: str = Field("none", alias="MODEL_AUTH")
     # siglip: SigLIP 2 scorer service on the GPU VM (gate + match); the default
     # qwen:   the menu-reading VLM judges with first-token log-probabilities (ablation)
     # d1:     LiquidAI d1-2B through d1-server (experiments only)

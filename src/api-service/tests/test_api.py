@@ -311,3 +311,40 @@ def test_request_and_match_logs_are_structured_json(monkeypatch, capsys):
     monkeypatch.setenv("LOG_FORMAT", "text")
     setup_logging("api-service")
     _logging.getLogger().handlers[0].flush()
+
+
+# --- v0.3.0: request ids, one error shape, per-model health ---------------------------------------
+
+def test_request_id_header_is_set_and_reused():
+    c, _ = _client()
+    r = c.get("/api/version")
+    assert r.status_code == 200
+    assert r.headers["X-Request-Id"].startswith("r_")
+    r2 = c.get("/api/version", headers={"X-Request-Id": "r_test1234"})
+    assert r2.headers["X-Request-Id"] == "r_test1234"
+
+
+def test_validation_error_uses_the_error_body():
+    c, _ = _client()
+    r = c.post("/api/match", files=[("dish_image", ("d.png", _png(), "image/png"))])   # no menu_images
+    assert r.status_code == 400
+    body = r.json()
+    assert body["error"].startswith("menu_images")
+    assert body["detail"]["field"] == "menu_images"
+    assert body["request_id"] == r.headers["X-Request-Id"]
+
+
+def test_health_reports_each_model():
+    c, _ = _client(scorer=FakeScorer(), DECISION_MODEL="siglip")
+    body = c.get("/health").json()
+    assert body["status"] == "ok"
+    assert set(body["models"]) == {"reader", "scorer"}
+    assert body["models"]["scorer"] == {"ready": True, "state": "ready", "model": body["models"]["scorer"]["model"]}
+
+
+def test_match_response_carries_the_request_id():
+    c, _ = _client(scorer=FakeScorer(), DECISION_MODEL="siglip")
+    r = c.post("/api/match/text", files=[("dish_image", ("d.png", _png(), "image/png"))],
+               data={"dish_names": "Pad See Ew, Green curry"}, headers={"X-Request-Id": "r_abc"})
+    assert r.status_code == 200, r.text
+    assert r.json()["request_id"] == "r_abc"

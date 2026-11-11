@@ -1,12 +1,11 @@
-# Model server: runs on the GPU VM only. Two services, both on the GPU.
+# Model services for a machine with an NVIDIA GPU (local development). The deployed app runs the
+# same two containers as Cloud Run services instead (src/deployment/cloudrun).
 #   vllm       Qwen3.5-9B (FP8), OpenAI-compatible API, reads menus (host 127.0.0.1:8001)
-#   scorer     SigLIP 2 So400m, image-text matching + gate         (host 127.0.0.1:8003)
+#   scorer     SigLIP 2 So400m + the fine-tuned LoRA, image-text matching + gate (host 127.0.0.1:8003)
 #   d1-server  LiquidAI/d1-2B, experiments only (profile "experiments", host 127.0.0.1:8002)
-# Ports are bound to loopback: reach them through the SSH tunnel (src/deployment/tunnel.sh) or,
-# for the demo on the same VM, through the shared Docker network "dishmatch" (http://vllm:8000,
-# http://scorer:8000). For the Cloud Run backend set MODEL_BIND_ADDR=0.0.0.0 in .env: the ports
-# then also listen on the VM's internal VPC address, which Cloud Run reaches through Direct VPC
-# egress. No firewall rule opens 8001/8003 to the internet; both services require MODEL_API_KEY.
+# Ports are bound to loopback (MODEL_BIND_ADDR). The app's docker-compose.yml reaches them through
+# host.docker.internal, or through the shared Docker network "dishmatch" (http://vllm:8000,
+# http://scorer:8000) with DISHMATCH_NET_EXTERNAL=true. Both services require MODEL_API_KEY.
 #
 #   cp .env.example .env   # set MODEL_API_KEY
 #   docker compose up -d
@@ -70,16 +69,13 @@ services:
     restart: unless-stopped
     environment:
       MODEL_API_KEY: ${MODEL_API_KEY}
-      SCORER_MODEL: ${SCORER_MODEL_ID:-google/siglip2-so400m-patch16-384}
-      SCORER_REVISION: ${SCORER_MODEL_REVISION:-dd658faac399427308559e2c3ac1e99cbe43845d}
-      # fine-tuned LoRA (src/model-finetune output), e.g. /adapters/lora-20261108-120000; empty = base model
-      SCORER_ADAPTER: ${SCORER_ADAPTER:-}
-      HF_HOME: /root/.cache/huggingface
+      # one exported model folder (STORAGE.md, models/scorer/<model_id>/): LoRA merged in, nothing downloaded
+      #   gcloud storage rsync -r gs://ac215-513523-dishmatch/models/scorer/<model_id> <MODELS_DIR>/scorer/<model_id>
+      SCORER_MODEL_DIR: /models/scorer/${SCORER_MODEL_ID:-all-vertex-v3-lora}
     ports:
       - "${MODEL_BIND_ADDR:-127.0.0.1}:8003:8000"
     volumes:
-      - hf_cache:/root/.cache/huggingface
-      - /opt/dishmatch/adapters:/adapters:ro   # outside src/model-server: deploys replace that folder
+      - ${MODELS_DIR:-../../data/models}:/models:ro
     networks: [dishmatch]
     deploy:
       resources:

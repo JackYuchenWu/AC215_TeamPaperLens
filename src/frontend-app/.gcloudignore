@@ -1,0 +1,6 @@
+# Cloud Build context (gcloud builds submit src/frontend-app): only what the image build needs
+.gcloudignore
+node_modules/
+dist/
+.vite/
+coverage/

@@ -1,12 +1,11 @@
 # Dish-to-Menu Matcher — app stack: exactly two services.
 #
 #   make up            frontend on http://localhost:3000, backend on http://localhost:8000
-#   make tunnel        (separate terminal) forwards the GPU VM's model ports to this laptop
 #
-# The backend holds no model weights. It calls the model server (src/model-server) through
-# VLLM_URL and SCORER_URL: on a laptop these point at the SSH tunnel (host.docker.internal), on the
-# demo VM they point at the containers on the shared "dishmatch" network.
-# The offline data pipeline lives in docker-compose.pipeline.yml.
+# The backend holds no model weights. It calls the model services through VLLM_URL and
+# SCORER_URL: on a laptop with a GPU, src/model-server/docker-compose.yml serves both on
+# localhost (host.docker.internal). The deployed app runs on Cloud Run instead
+# (src/deployment/cloudrun). The offline data pipeline lives in docker-compose.pipeline.yml.
 
 services:
   api-service:
@@ -14,8 +13,7 @@ services:
       context: ./src
       dockerfile: api-service/Dockerfile
     container_name: dishmatch-api
-    # "no" on a laptop so the stack does not come back by itself when Docker Desktop starts;
-    # the demo VM sets RESTART_POLICY=unless-stopped (src/deployment/demo_up.sh)
+    # "no" so the stack does not come back by itself when Docker Desktop starts
     restart: ${RESTART_POLICY:-no}
     env_file:
       - path: .env
@@ -44,5 +42,5 @@ services:
 networks:
   dishmatch:
     name: dishmatch
-    # true on the demo VM so the app joins the model server's network
+    # true to join the network of src/model-server/docker-compose.yml on the same machine
     external: ${DISHMATCH_NET_EXTERNAL:-false}

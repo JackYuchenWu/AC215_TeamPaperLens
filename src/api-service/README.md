@@ -1,17 +1,19 @@
 # api-service
 
-FastAPI backend that runs the online flow and holds no model weights:
+FastAPI backend that runs the online flow and holds no model weights (API v0.3.0; the full
+specification with every JSON format is [API.md](../../API.md)):
 
 ```
-preprocess -> gate (d1-server) -> read menus (vLLM, parallel) -> merge -> decide (d1-server) -> explain (vLLM, optional)
+preprocess -> gate (scorer) -> read menus (reader, parallel) -> merge -> decide (scorer) -> explain (reader, optional)
 ```
 
 | Module | Role |
 |---|---|
-| `api/main.py` | app factory, routes, error mapping (`{"error", "detail"}` bodies) |
-| `api/pipeline.py` | `orchestrate()`: the flow above, timings, cache, partial-failure policy |
+| `api/main.py` | app factory, routes, request ids, one error shape (`{"error", "detail", "request_id"}`), structured request and match logs |
+| `api/pipeline.py` | `orchestrate()`: the flow above, timings, menu cache, partial-failure policy |
 | `api/clients/vllm.py` | menu reader + explainer over vLLM's OpenAI-compatible API, JSON-schema constrained |
-| `api/clients/d1.py` | decision client over `d1-server` (`POST /v1/ask`) |
+| `api/clients/scorer.py` | SigLIP scorer client (`POST /v1/score`); its `/health` names the fine-tuned model |
+| `api/clients/auth.py` | identity tokens for the private model services on Cloud Run (`MODEL_AUTH=id-token`) |
 | `api/config.py` | `Settings` from environment variables; loads calibrated thresholds from a model card if present |
 | `api/cache.py` | LRU of parsed menus keyed by image hash + prompt version + model |
 
@@ -20,26 +22,41 @@ lives in `dishmatch-core` so it is unit-tested without a GPU.
 
 ## Endpoints
 
-| Method | Path | Body | Returns |
+| Method | Path | Body (multipart form) | Returns |
 |---|---|---|---|
-| POST | `/api/match` | `dish_image`, `menu_images` (1..`MAX_MENU_IMAGES`), `top_k`, `explain` | `MatchResponse`: `menus`, `ranking`, `decision`, `timings_ms`, `versions`, `warnings` |
+| POST | `/api/match` | `dish_image`, `menu_images` (1..5), `top_k` (default 5), `explain` (default false) | `MatchResponse`: `request_id`, `menus`, `ranking`, `decision`, `timings_ms`, `versions`, `warnings` |
+| POST | `/api/match/text` | `dish_image`, `dish_names` (comma or newline separated), `top_k` | `MatchResponse` over typed names: scorer only, about 50 ms; a test endpoint, the app does not use it |
 | POST | `/api/menu/parse` | `menu_images` | `{"menus": [...]}` |
-| POST | `/api/match/text` | `dish_image`, `dish_names` | `MatchResponse` over typed names (stage 2 only) |
-| GET | `/api/version` | | mode, model ids, prompt version, thresholds, limits, cache stats |
-| GET | `/health` | | `status`, `mode`, `stages` (reachability of the model server, cached 10 s) |
+| GET | `/api/version` | | `api`, model ids (`models.scorer.model_id` is the fine-tuned model actually loaded), prompt version, thresholds, limits, cache stats |
+| GET | `/health` | | `status` (`ok` / `starting` / `degraded`), `mode`, `stages`, `models` (per model: `ready`, `state`, `model`); asking also wakes the models on Cloud Run |
+| GET | `/docs`, `/openapi.json` | | interactive documentation |
 
-Example through the tunnel (`make tunnel` in another terminal):
+Every response carries `X-Request-Id` (also `request_id` in the body); send one to reuse it.
+Errors: `400` bad input, `422` the gate rejected a photo or nothing to match, `503` a model
+unavailable, `504` a model timed out, all as `{"error": "...", "detail": {...}, "request_id": "..."}`.
+
+## Example requests
+
+Against the deployed app (`make cloudrun-status` prints the URL) or `http://localhost:8000` with `make up`:
 
 ```bash
+URL=https://<the dishmatch service URL>
+curl -s $URL/health
 curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
-     -F top_k=3 -F explain=true http://localhost:8000/api/match | python -m json.tool
+     -F top_k=3 -F explain=true $URL/api/match | python -m json.tool
+curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F "dish_names=Ginger Chicken and Broccoli, Mapo Tofu" $URL/api/match/text
+bash src/deployment/smoke.sh $URL        # end-to-end: health, version, one full match with the sample photos
 ```
+
+A real `/api/match` response, shortened to one menu item, is in [API.md](../../API.md#post-apimatch).
 
 ## Configuration
 
-See `.env.example`. The important ones: `VLLM_URL`, `VLLM_MODEL`, `D1_URL`, `MODEL_API_KEY`,
-`TAU_NONE`, `TAU_MATCH`, `GATE_MENU_MIN`, `GATE_FOOD_MIN`, `MAX_MENU_IMAGES`, `TOP_K`.
-`GATE_ENABLED=false` skips stage 0 (useful while calibrating).
+See `.env.example` at the repo root. The important ones: `VLLM_URL`, `VLLM_MODEL`, `SCORER_URL`,
+`MODEL_API_KEY`, `MODEL_AUTH` (`id-token` on Cloud Run), `READ_TIMEOUT_S`, `DECIDE_TIMEOUT_S`,
+`TAU_NONE`, `TAU_MATCH`, `GATE_MENU_MIN`, `GATE_FOOD_MIN`, `MAX_MENU_IMAGES`, `TOP_K`,
+`LOG_FORMAT=json` (one JSON object per log line, for Cloud Logging). `GATE_ENABLED=false` skips
+stage 0 (useful while calibrating). The deployed values are set by `src/deployment/cloudrun/deploy_app.sh`.
 
 ## Tests
 
@@ -47,4 +64,6 @@ See `.env.example`. The important ones: `VLLM_URL`, `VLLM_MODEL`, `D1_URL`, `MOD
 cd src/api-service && uv sync && uv run python -m pytest -q ../dishmatch-core/tests tests
 ```
 
-or `make test-backend` to run them inside the image. All tests use fake clients: no network, no weights.
+or `make test-backend` to run them inside the image. All tests use fake clients: no network, no
+weights. They cover the flow, the partial-failure policy, request ids, the error body and the
+per-model health. `src/deployment/smoke.sh <url>` is the integration test against a deployment.

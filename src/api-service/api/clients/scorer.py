@@ -1,4 +1,4 @@
-"""Client for the SigLIP scorer service on the GPU VM (src/model-server/scorer)."""
+"""Client for the SigLIP scorer service (src/model-server/scorer)."""
 
 from __future__ import annotations
 
@@ -16,10 +16,11 @@ log = logging.getLogger("api.scorer")
 class ScorerClient:
     name = "scorer"
 
-    def __init__(self, base_url: str, api_key: str, timeout_s: float = 30.0):
+    def __init__(self, base_url: str, api_key: str, timeout_s: float = 30.0, auth: httpx.Auth | None = None):
         self.base_url = base_url.rstrip("/")
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self._client = httpx.AsyncClient(base_url=self.base_url, headers=headers, timeout=timeout_s)
+        self._client = httpx.AsyncClient(base_url=self.base_url, headers=headers, timeout=timeout_s, auth=auth)
+        self.info: dict[str, Any] = {}   # last /health body: model_id, base_model, scale, bias, ...
 
     async def score(self, jpeg: bytes, texts: list[str]) -> dict[str, Any]:
         """Returns {"cosine": [...], "p_match": [...], "p_choice": [...], "scale", "bias", "timing_ms"}."""
@@ -36,12 +37,27 @@ class ScorerClient:
         log.debug("scorer: %d texts in %s ms", len(texts), data.get("timing_ms"))
         return data
 
-    async def healthy(self) -> bool:
+    async def status(self, timeout_s: float = 3.0) -> str:
+        """``ready`` | ``starting`` (no answer within the timeout: a cold start in progress) | ``down``."""
         try:
-            r = await self._client.get("/health", timeout=3.0)
-            return r.status_code == 200 and bool(r.json().get("ready"))
-        except (httpx.HTTPError, ValueError):
-            return False
+            r = await self._client.get("/health", timeout=timeout_s)
+        except httpx.TimeoutException:
+            return "starting"
+        except httpx.HTTPError:
+            return "down"
+        if r.status_code != 200:
+            return "down"
+        try:
+            body = r.json()
+        except ValueError:
+            return "down"
+        if body.get("ready"):
+            self.info = body
+            return "ready"
+        return "starting"
+
+    async def healthy(self) -> bool:
+        return await self.status() == "ready"
 
     async def aclose(self) -> None:
         await self._client.aclose()

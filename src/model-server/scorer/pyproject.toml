@@ -1,7 +1,7 @@
 [project]
 name = "scorer"
-version = "0.1.0"
-description = "SigLIP 2 image-text scorer: embeds a photo and candidate texts on the GPU and returns cosine, sigmoid and softmax scores."
+version = "0.2.0"
+description = "SigLIP 2 image-text scorer: loads one exported model folder (LoRA merged in), embeds a photo and candidate texts on the GPU and returns cosine, sigmoid and softmax scores."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
@@ -14,7 +14,6 @@ dependencies = [
     "safetensors>=0.4",
     "torch>=2.8",
     "torchvision>=0.23",
-    "peft>=0.17",
 ]
 
 [tool.uv]
