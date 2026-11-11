@@ -4,7 +4,9 @@
 #   d1-server  LiquidAI/d1-2B, experiments only (profile "experiments", host 127.0.0.1:8002)
 # Ports are bound to loopback: reach them through the SSH tunnel (src/deployment/tunnel.sh) or,
 # for the demo on the same VM, through the shared Docker network "dishmatch" (http://vllm:8000,
-# http://scorer:8000).
+# http://scorer:8000). For the Cloud Run backend set MODEL_BIND_ADDR=0.0.0.0 in .env: the ports
+# then also listen on the VM's internal VPC address, which Cloud Run reaches through Direct VPC
+# egress. No firewall rule opens 8001/8003 to the internet; both services require MODEL_API_KEY.
 #
 #   cp .env.example .env   # set MODEL_API_KEY
 #   docker compose up -d
@@ -44,7 +46,7 @@ services:
       - --limit-mm-per-prompt
       - '{"image": 1}'
     ports:
-      - "127.0.0.1:8001:8000"
+      - "${MODEL_BIND_ADDR:-127.0.0.1}:8001:8000"
     volumes:
       - hf_cache:/root/.cache/huggingface
     networks: [dishmatch]
@@ -74,7 +76,7 @@ services:
       SCORER_ADAPTER: ${SCORER_ADAPTER:-}
       HF_HOME: /root/.cache/huggingface
     ports:
-      - "127.0.0.1:8003:8000"
+      - "${MODEL_BIND_ADDR:-127.0.0.1}:8003:8000"
     volumes:
       - hf_cache:/root/.cache/huggingface
       - /opt/dishmatch/adapters:/adapters:ro   # outside src/model-server: deploys replace that folder
