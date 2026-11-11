@@ -1,0 +1,29 @@
+# Vertex AI CustomJobSpec for run all-vertex-v2 (submitted 2026-11-07T23:59:14Z by vertex/submit.sh)
+workerPoolSpecs:
+  - machineSpec:
+      machineType: g2-standard-8
+      acceleratorType: NVIDIA_L4
+      acceleratorCount: 1
+    replicaCount: 1
+    diskSpec:
+      bootDiskType: pd-ssd
+      bootDiskSizeGb: 100
+    containerSpec:
+      imageUri: us-central1-docker.pkg.dev/ac215-513523/dishmatch/model-finetune:48d6e8cb85a6-dirty3
+      command:
+        - bash
+        - -c
+        - |
+          fail=0
+          for spec in "baseline:--lora-target none" "lora:--lora-target both --lora-r 16 --lora-alpha 32" "lora-text:--lora-target text --lora-r 16 --lora-alpha 32"; do
+            name="${spec%%:*}"; targs="${spec#*:}"
+            echo "=== $(date -u +%FT%TZ) starting $name"
+            python -m finetune.train $targs --run-name all-vertex-v2-$name --output-dir "${AIP_MODEL_DIR%/}/$name" --data-dir gs://ac215-513523-dishmatch/finetune/v1 --wandb-mode offline --tags vertex,data-v1,$name  || { echo "=== $name FAILED"; fail=1; }
+          done
+          exit $fail
+      env:
+        - {name: WANDB_PROJECT, value: "dishmatch-siglip"}
+        - {name: WANDB_DIR, value: /tmp}
+        - {name: HF_HOME, value: /tmp/huggingface}
+baseOutputDirectory:
+  outputUriPrefix: gs://ac215-513523-dishmatch/finetune-runs/all-vertex-v2

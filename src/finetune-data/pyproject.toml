@@ -8,6 +8,7 @@ dependencies = [
     "pillow>=11.3",
     "imagehash>=4.3",
     "numpy>=1.26",
+    "google-cloud-storage>=2.18",
 ]
 
 [dependency-groups]

@@ -64,6 +64,35 @@ def create_app(components: Components | None = None) -> FastAPI:
     settings = components.settings if components else Settings()
     app.add_middleware(CORSMiddleware, allow_origins=settings.origins(), allow_methods=["*"], allow_headers=["*"])
 
+    @app.middleware("http")
+    async def _request_log(request: Request, call_next):
+        """One structured line per request (monitoring: status, latency, errors in Cloud Logging)."""
+        t0 = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            ms = round((time.perf_counter() - t0) * 1000, 1)
+            if request.url.path != "/health" or status >= 500:      # keep health probes out of the logs
+                log.log(logging.WARNING if status >= 500 else logging.INFO,
+                        "%s %s %d %.0fms", request.method, request.url.path, status, ms,
+                        extra={"fields": {"event": "request", "method": request.method, "path": request.url.path,
+                                          "status": status, "latency_ms": ms}})
+
+    def _log_match(result, n_menus: int) -> None:
+        """Per-match metrics for monitoring: stage timings, menu size, decision, confidence."""
+        try:
+            d = result.model_dump() if hasattr(result, "model_dump") else dict(result)
+            dec = d.get("decision") or {}
+            log.info("match done", extra={"fields": {
+                "event": "match", "menus": n_menus, "timings_ms": d.get("timings_ms"),
+                "n_candidates": dec.get("n_candidates"), "abstained": dec.get("abstained"),
+                "confidence_score": dec.get("confidence_score"), "confidence_level": dec.get("confidence_level")}})
+        except Exception:  # noqa: BLE001 - logging must never break a response
+            log.debug("could not log match metrics", exc_info=True)
+
     def comps() -> Components:
         c = app.state.components
         if c is None:
@@ -119,7 +148,9 @@ def create_app(components: Components | None = None) -> FastAPI:
         c = comps()
         dish = await dish_image.read()
         menus = [await m.read() for m in menu_images]
-        return await pipeline.orchestrate(c, dish, menus, top_k, explain)
+        result = await pipeline.orchestrate(c, dish, menus, top_k, explain)
+        _log_match(result, len(menus))
+        return result
 
     @app.post("/api/menu/parse", response_model=dict[str, list[MenuDoc]])
     async def menu_parse(menu_images: list[UploadFile] = File(...)):

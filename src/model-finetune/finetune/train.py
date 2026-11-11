@@ -84,8 +84,12 @@ def main(argv: list[str] | None = None) -> None:
     torch.manual_seed(cfg.seed)
     out = Path(cfg.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    data_dir = Path(stage_dataset(cfg.data_dir))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if device.type == "cpu" and os.environ.get("CLOUD_ML_JOB_ID"):
+        # a Vertex AI job always has a GPU: running on CPU would take days, so fail in seconds instead
+        raise RuntimeError(f"no CUDA device visible (torch {torch.__version__}, CUDA {torch.version.cuda}); "
+                           "check that the image's CUDA build matches the host driver")
+    data_dir = Path(stage_dataset(cfg.data_dir))
     dtype = pick_dtype(cfg.precision)
     gpu = torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu"
     log.info("run %s on %s (%s); output %s", cfg.run_name, gpu, str(dtype).replace("torch.", ""), out)
@@ -113,7 +117,7 @@ def main(argv: list[str] | None = None) -> None:
 
     run = init_wandb(cfg, {"data": fp, "params": params, "gpu": gpu, "git_sha": os.environ.get("GIT_SHA", "unknown")})
     ev = lambda store, seed=0: evaluate(wrapper, store, classes, processor, device, dtype, cfg.menu_size,  # noqa: E731
-                                        num_workers=cfg.num_workers, seed=seed)
+                                        num_workers=min(cfg.num_workers, 2), seed=seed)
 
     metrics: dict = {"run_name": cfg.run_name, "val_history": []}
     if cfg.eval_only:
@@ -162,7 +166,7 @@ def main(argv: list[str] | None = None) -> None:
     loader = torch.utils.data.DataLoader(
         TrainImages(train, image_spec(processor)), batch_sampler=sampler, num_workers=cfg.num_workers,
         collate_fn=TrainCollator(classes, processor.tokenizer, cfg.zh_text_prob), worker_init_fn=worker_init,
-        pin_memory=device.type == "cuda", persistent_workers=cfg.num_workers > 0, prefetch_factor=4 if cfg.num_workers else None)
+        pin_memory=device.type == "cuda", persistent_workers=cfg.num_workers > 0, prefetch_factor=2 if cfg.num_workers else None)
     log.info("training %d steps (batch %d = %d classes x %d), %.2f epochs, warmup %d", steps, batch,
              cfg.classes_per_batch, cfg.images_per_class, steps * batch / len(train), warm)
 
@@ -309,7 +313,13 @@ def _finish(cfg: TrainConfig, out: Path, wrapper, metrics: dict, fp: dict, param
             for f in ("scale_bias.json", "model_card.json", "metrics.json"):
                 art.add_file(str(out / f))
             run.log_artifact(art)
+        run_dir = Path(run.dir).parent                      # .../wandb/offline-run-<time>-<id>
+        offline = run.settings.mode == "offline"
         run.finish()
+        if offline and not str(run_dir).startswith(str(out)):
+            # keep the offline log with the run's outputs (on Vertex: the bucket), for `wandb sync`
+            shutil.copytree(run_dir, out / "wandb" / run_dir.name, dirs_exist_ok=True)
+            log.info("W&B offline log copied to %s (upload: wandb sync %s)", out / "wandb" / run_dir.name, run_dir.name)
     log.info("done: %s", out)
 
 

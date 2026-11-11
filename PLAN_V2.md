@@ -689,7 +689,7 @@ Replaces the "fine-tuning comes after this table" note of section 6.3 for the ma
 | Loss | sigmoid loss with several positives per text; batches of 32 dishes x 2 photos from one cuisine (menu-like negatives); 15% BD batches |
 | Texts | the serving template, lower case; CNFOOD names in English or Chinese (50/50) |
 | Runs | zero-shot baseline, LoRA both towers (main), LoRA text tower (ablation); W&B project `dishmatch-siglip` |
-| Compute | Vertex AI custom job, g2-standard-8 + 1 L4 in us-central1 (separate quota from the VM); fallback: the same image on the GPU VM |
+| Compute | Planned: Vertex AI custom job (1 L4). The Vertex GPU quota request was rejected (2026-11-07), so the same container runs locally (RTX 5070 Laptop, 8 GB) or on the project's L4 VM (`run_on_vm.sh`, no registry or bucket needed) |
 | Selection | best validation step by mean 10-item menu top-1 (CNFOOD, BD); reported once on test |
 | Serving | `SCORER_ADAPTER` merges the adapter at startup; switch only if test menu top-1 beats zero-shot without losing on the MS2 photos; then recalibrate the confidence bands (scale and bias change) |
 
