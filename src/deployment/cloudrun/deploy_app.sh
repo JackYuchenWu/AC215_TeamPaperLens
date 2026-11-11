@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 . src/deployment/cloudrun/env.sh
 
-SCORER_URL="$(service_url "$SVC_SCORER")"; READER_URL="${READER_URL:-$(service_url "$SVC_READER")}"
+SCORER_URL="$(service_url "$SVC_SCORER" "$GPU_REGION")"; READER_URL="${READER_URL:-$(service_url "$SVC_READER" "$GPU_REGION")}"
 [ -n "$SCORER_URL" ] || { echo "deploy the scorer first (deploy_scorer.sh)" >&2; exit 1; }
 if [ -z "$READER_URL" ]; then
   # no reader service yet (e.g. waiting for Cloud Run GPU quota): the app serves /api/match/text and

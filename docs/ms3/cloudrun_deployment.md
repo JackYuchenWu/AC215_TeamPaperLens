@@ -3,11 +3,16 @@
 Recorded on 2026-11-11 against the deployed services (project `ac215-513523`, region `us-central1`).
 How to redeploy and what is monitored: [src/deployment/README.md](../../src/deployment/README.md).
 
-| Service | Revision | Public | Notes |
+| Service | Region | Public | Notes |
 |---|---|---|---|
-| `dishmatch` | `dishmatch-00002-mnr` | yes, https://dishmatch-155769169649.us-central1.run.app | web (nginx + frontend) and api containers in one instance, 0–3 instances |
-| `dishmatch-scorer` | `dishmatch-scorer-00002-wmh` | no (api's service account only) | SigLIP 2 + the fine-tuned LoRA from `gs://ac215-513523-dishmatch/models/scorer/all-vertex-v3-lora/`; on 8 vCPU until the project has Cloud Run L4 quota |
-| `dishmatch-reader` | not deployed | – | needs the L4 quota `NvidiaL4GpuAllocNoZonalRedundancyPerProjectRegion`; weights are staged in `models/reader/qwen3.5-9b/c2022362…/` (18.0 GiB) |
+| `dishmatch` | us-central1 | yes, https://dishmatch-155769169649.us-central1.run.app | web (nginx + frontend) and api containers in one instance, 0–3 instances |
+| `dishmatch-scorer` | us-east4, 1× L4 | no (api's service account only) | SigLIP 2 + the fine-tuned LoRA from `gs://ac215-513523-dishmatch/models/scorer/all-vertex-v3-lora/` |
+| `dishmatch-reader` | us-east4, 1× L4 | no (api's service account only) | vLLM 0.33, Qwen3.5-9B FP8, weights streamed from `models/reader/qwen3.5-9b/c2022362…/` (18.0 GiB) with the Run:ai loader |
+
+Cloud Run L4 quota: refused in us-central1, granted (2 GPUs) in us-east4 and europe-west1 on
+2026-11-11, which is why the model services run in us-east4 while the app and the bucket stay in
+us-central1. Before the grant the scorer ran on 8 vCPU (about 5 s per match); the transcript
+below was recorded in that state and the full match on the GPUs follows at the end.
 
 ## The scorer serves the fine-tuned model
 
@@ -95,10 +100,47 @@ Created by `ALERT_EMAIL=... make cloudrun-alerts`:
 
 Console: https://console.cloud.google.com/monitoring/alerting?project=ac215-513523
 
+## The full match on the GPUs
+
+After the L4 grant (scorer and reader in us-east4), `/health` on the public URL:
+
+```
+{"status":"ok","mode":"remote","stages":{"gate":true,"read":true,"decide":true,"explain":true},
+ "models":{"reader":{"ready":true,"state":"ready","model":"qwen3.5-9b"},
+           "scorer":{"ready":true,"state":"ready","model":"all-vertex-v3-lora"}}}
+```
+
+A full match, dish photo plus menu photo with the explanation, against the public URL:
+
+```
+$ curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
+       -F top_k=3 -F explain=true https://dishmatch-asdihlneja-uc.a.run.app/api/match
+request_id: r_f2788d9f
+items read: [10] | lang: en | cuisine: Chinese
+  1. 'Ginger Chicken and Broccoli'              p_match=0.995 p_choice=1.000
+  2. 'Chinese Fivespice Noodles with Broccoli'  p_match=0.011 p_choice=0.000
+  3. 'Asian Lettuce Wraps'                      p_match=0.000 p_choice=0.000
+decision: m0-02 confidence=1.000 high
+reason: The photo shows chicken pieces and broccoli in a light sauce, matching the description of Ginger Chicken and Broccoli ...
+timings_ms: {'preprocess': 75, 'gate': 17805, 'read': 18498, 'decide': 111, 'explain': 1609, 'total': 38101}
+HTTP 200 in 38.3s        (the scorer was still finishing its cold start during the gate)
+
+$ ... the same request again
+timings_ms: {'preprocess': 138, 'gate': 238, 'read': 15829, 'decide': 96, 'explain': 0, 'total': 16302}
+HTTP 200 in 16.6s        (both services warm: the scorer stages take 0.3 s; reading a menu takes 16 s)
+```
+
+The call before these two, made while the scorer's single instance was still starting, failed
+with `{"error": "scorer returned 429", "detail": {"body": "Rate exceeded."}}`: Cloud Run sheds
+requests queued at a starting instance. The api now retries the scorer with backoff within its
+decide timeout (`api/clients/scorer.py`), so a match waits for the cold start instead of failing.
+
 ## What is left
 
-- **Cloud Run GPU quota.** Request `NvidiaL4GpuAllocNoZonalRedundancyPerProjectRegion` = 2 for
-  `us-central1` (IAM & Admin → Quotas and system limits, service *Cloud Run Admin API*). Then
-  `make cloudrun-reader` and `make cloudrun-scorer` (GPU) and `make cloudrun-smoke` runs the full match.
+- **Cold starts.** The reader takes about 10 minutes from zero (5 min 42 s of weight streaming
+  from the bucket in us-central1 to the GPU in us-east4, then CUDA graph capture and compilation).
+  A copy of `models/reader/` in a us-east4 bucket would cut the streaming several-fold;
+  `MIN_INSTANCES=1 make cloudrun-reader` keeps an instance warm for a demo or grading window.
 - The former GPU VM, its disk, snapshots, static IP, schedule and firewall rule are deleted; the
-  project has no Compute Engine resources.
+  project has no Compute Engine resources. The CPU-only scorer that served in us-central1 before
+  the GPU grant is deleted too.

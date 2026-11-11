@@ -22,7 +22,10 @@ for pair in "dishmatch-models:Cloud Run: SigLIP scorer and Qwen reader" "dishmat
   gcloud iam service-accounts describe "$name@$PROJECT.iam.gserviceaccount.com" --project "$PROJECT" >/dev/null 2>&1 \
     || gcloud iam service-accounts create "$name" --project "$PROJECT" --display-name "$display"
 done
-gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAccount:$SA_MODELS" --role roles/storage.objectViewer >/dev/null
+# objectViewer reads the files; legacyBucketReader adds storage.buckets.get, which vLLM's GCS loader needs
+for role in roles/storage.objectViewer roles/storage.legacyBucketReader; do
+  gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAccount:$SA_MODELS" --role "$role" >/dev/null
+done
 for sa in "$SA_MODELS" "$SA_API"; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$sa" --role roles/logging.logWriter --condition=None --quiet >/dev/null
 done

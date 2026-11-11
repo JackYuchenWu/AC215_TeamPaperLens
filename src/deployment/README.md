@@ -1,6 +1,8 @@
 # Deployment: serverless on Cloud Run
 
-Everything runs as Cloud Run services in `us-central1`, next to the bucket. There is no VM.
+Everything runs as Cloud Run services. The app runs in `us-central1`, next to the bucket, Cloud
+Build and Artifact Registry; the two GPU model services run in `us-east4`, the nearest region
+where the project was granted Cloud Run L4 quota (`us-central1` refused it). There is no VM.
 The scripts live in `cloudrun/`; the Makefile wraps them (`make help`).
 
 ```
@@ -23,11 +25,16 @@ The model services have URLs of the same form but refuse anonymous calls.
 | `dishmatch-scorer` | `dishmatch/scorer` | 1 L4 + 4 vCPU / 16 GiB (`SCORER_ACCEL=cpu`: 8 vCPU / 16 GiB, no GPU); 0–1 instances | the `dishmatch-api` service account | `/gcs/models/scorer/<model_id>/`, the model named in `models/scorer/latest.json` |
 | `dishmatch-reader` | `vllm/vllm-openai:v0.33.0` through the Docker Hub mirror | 1 L4 + 8 vCPU / 32 GiB; 0–1 instances; startup probe up to 25 min | the `dishmatch-api` service account | `/gcs/models/reader/qwen3.5-9b/<revision>/` |
 
-Both model services scale to zero. The first request after a quiet period waits for a cold start
-(the scorer about 12 s measured, of which 5 s copy and load the model; the reader several minutes
-while 19 GB load from the bucket); the app's `/health` reports `"status": "starting"` meanwhile
-and the frontend badge shows *warming*. On CPU the scorer answers a `/api/match/text` call in
-about 5 s; on an L4 the same call takes well under a second.
+Both model services scale to zero. The first request after a quiet period waits for a cold start,
+measured on 2026-11-11: the scorer about a minute (38 s to copy the 2.3 GB folder from the bucket
+in the other region, 5 s to load it on the GPU); the reader about 10 minutes (5 min 42 s for
+vLLM to stream the 19 GB of weights from the bucket, then CUDA graph capture and compilation).
+The app's `/health` reports `"status": "starting"` meanwhile and the frontend badge shows
+*warming*; the api retries a scorer that answers 429 or 503 while its instance starts. Warm, a
+match takes about 16 s for a menu the api has not read before (the reader), 0.3 s for the scorer
+stages, 1.6 s for the optional explanation. Two ways to cut the reader's cold start, not done
+yet: a copy of `models/reader/` in a `us-east4` bucket (same-region streaming is several times
+faster), and `MIN_INSTANCES=1` during a demo or grading window.
 Polling `/health` is what wakes them, so the models start loading as soon as someone opens the page.
 For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-scorer` (and `cloudrun-reader`) keeps
 one instance warm; that bills like a running machine (an L4 instance is about $0.70 per hour).
@@ -44,12 +51,14 @@ Deployers need `roles/run.admin`, `roles/iam.serviceAccountUser` on the two serv
 Team members already have these.
 
 **GPU quota.** Cloud Run GPUs need the quota *NVIDIA L4 GPU allocation, without zonal redundancy,
-per project per region* (`NvidiaL4GpuAllocNoZonalRedundancyPerProjectRegion`) for `us-central1`,
-service *Cloud Run Admin API*. This project has none yet (the deploy fails with "You do not have
-quota for using GPUs"); request 2 in the console under IAM & Admin → Quotas and system limits,
-or at g.co/cloudrun/gpu-quota. Until it is granted the scorer runs on CPU
-(`SCORER_ACCEL=cpu`, a few seconds per image) and the reader cannot be deployed: `/api/match`
-answers 503 while `/api/match/text`, `/health` and `/api/version` work.
+per project per region* (`NvidiaL4GpuAllocNoZonalRedundancyPerProjectRegion`, service *Cloud Run
+Admin API*). Requests for `us-central1` were refused automatically; `us-east4` and `europe-west1`
+were granted 2 GPUs each within seconds (the Cloud Quotas API, `gcloud beta quotas preferences
+create ... --billing-project ac215-513523`, or the console under IAM & Admin → Quotas and system
+limits). The two model services therefore run in `us-east4` (`CLOUDRUN_GPU_REGION`). Without GPU
+quota the scorer can still run on CPU (`SCORER_ACCEL=cpu`, about 5 s per match) and the reader
+cannot be deployed: `/api/match` then answers 503 while `/api/match/text`, `/health` and
+`/api/version` keep working.
 
 ## Deploy and redeploy
 
@@ -72,6 +81,8 @@ new revision. Options, as environment variables:
 | `SCORER_ACCEL=cpu` | scorer | no GPU (while the project has no Cloud Run L4 quota) |
 | `MIN_INSTANCES=1` | scorer, reader, app | keep one instance warm (demo, grading) |
 | `GPU_ZONAL_REDUNDANCY=on` | scorer, reader | use the zonal-redundant GPU quota instead |
+| `CLOUDRUN_GPU_REGION=<region>` | scorer, reader, app | another region with L4 quota (`europe-west1` was granted too) |
+| `READER_LOAD=mount` | reader | read the weights through the bucket mount with an in-memory file cache instead of streaming them from `gs://` with vLLM's Run:ai loader (the default) |
 | `READER_NAME`, `READER_REV` | reader | another staged reader folder |
 
 **New fine-tuned model.** When the pipeline's export writes `models/scorer/<new id>/` and updates
