@@ -373,9 +373,12 @@ async def test_scorer_client_waits_through_a_cold_start():
         calls.append(1)
         if len(calls) == 1:
             return httpx.Response(429, text="Rate exceeded.")
+        if len(calls) == 2:   # Cloud Run's own error page while the instance starts, not the scorer's JSON
+            return httpx.Response(500, text="<html><h1>Error: Server Error</h1>Please try again in 30 seconds.</html>",
+                                  headers={"content-type": "text/html; charset=utf-8"})
         return httpx.Response(200, json={"cosine": [0.2], "p_match": [0.9], "p_choice": [1.0], "scale": 100.0, "bias": -16.0, "timing_ms": 1})
 
-    client = ScorerClient("http://scorer", "key", timeout_s=10.0, transport=httpx.MockTransport(handler))
+    client = ScorerClient("http://scorer", "key", timeout_s=20.0, transport=httpx.MockTransport(handler))
     data = await client.score(b"jpeg", ["pad see ew"])
-    assert data["p_match"] == [0.9] and len(calls) == 2
+    assert data["p_match"] == [0.9] and len(calls) == 3
     assert client.info["model_id"] == "all-vertex-v3-lora"      # learned from the first match, no /health poll needed
