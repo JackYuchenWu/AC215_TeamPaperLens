@@ -38,10 +38,12 @@ The reader's cold start is bounded by vLLM's streamer, not by the network: strea
 of the weights in a `us-east4` bucket (`make cloudrun-mirror-reader`) took 5 min 39 s against
 5 min 42 s cross-region, and the progress log shows the shard with hundreds of small
 vision-tower tensors taking five minutes and the three others 35 s. Reading through the bucket
-mount with Cloud Run's in-memory file cache (`READER_LOAD=mount`) did not start at all. What
-works today is `MIN_INSTANCES=1 make cloudrun-reader` before a demo or grading window; candidates
-not tried: a higher streamer concurrency (`--model-loader-extra-config`), and a pre-quantized FP8
-checkpoint (half the bytes).
+mount with Cloud Run's in-memory file cache (`READER_LOAD=mount`) does not start: with the
+`cache-dir=cr-volume:...` mount option the volume fails to mount and the container never execs.
+(A later deploy inherits a revision's volumes unless they are cleared, which is why the streamer
+deploy passes `--clear-volumes`.) What works today is `MIN_INSTANCES=1 make cloudrun-reader`
+before a demo or grading window; candidates not tried: a higher streamer concurrency
+(`--model-loader-extra-config`), and a pre-quantized FP8 checkpoint (half the bytes).
 Polling `/health` is what wakes them, so the models start loading as soon as someone opens the page.
 For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-scorer` (and `cloudrun-reader`) keeps
 one instance warm; that bills like a running machine (an L4 instance is about $0.70 per hour).

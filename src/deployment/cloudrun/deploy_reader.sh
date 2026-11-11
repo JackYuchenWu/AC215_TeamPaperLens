@@ -33,14 +33,15 @@ case "${READER_LOAD:-streamer}" in
   streamer)
     MODEL_SRC="gs://$SRC_BUCKET/models/reader/$READER_NAME/$READER_REV"
     LOAD="--load-format|runai_streamer|--model-loader-extra-config|{\"concurrency\": 16}|"
-    MODELS_VOLUME=()
+    # a deploy keeps the previous revision's volumes unless told otherwise: drop a mount-mode leftover
+    VOLUME_FLAGS=(--clear-volumes --clear-volume-mounts)
     SWAP="" ;;
   mount)
     MODEL_SRC="$MODEL_DIR"
     LOAD=""
-    MODELS_VOLUME=(--add-volume "name=gcs-cache,type=in-memory,size-limit=22Gi"
-                   --add-volume "name=models,type=cloud-storage,bucket=${SRC_BUCKET},readonly=true,mount-options=cache-dir=cr-volume:gcs-cache;file-cache-enable-parallel-downloads=true;file-cache-cache-file-for-range-read=true"
-                   --add-volume-mount "volume=models,mount-path=/gcs")
+    VOLUME_FLAGS=(--add-volume "name=gcs-cache,type=in-memory,size-limit=22Gi"
+                  --add-volume "name=models,type=cloud-storage,bucket=${SRC_BUCKET},readonly=true,mount-options=cache-dir=cr-volume:gcs-cache;file-cache-enable-parallel-downloads=true;file-cache-cache-file-for-range-read=true"
+                  --add-volume-mount "volume=models,mount-path=/gcs")
     SWAP="--swap-space|0|" ;;
   *) echo "READER_LOAD must be streamer or mount" >&2; exit 1 ;;
 esac
@@ -56,7 +57,7 @@ gcloud run deploy "$SVC_READER" --project "$PROJECT" --region "$GPU_REGION" --im
   --service-account "$SA_MODELS" --no-allow-unauthenticated \
   "${GPU_FLAGS[@]}" --cpu 8 --memory 32Gi \
   --min-instances "${MIN_INSTANCES:-0}" --max-instances 1 --concurrency 4 --timeout 600 --port 8000 \
-  ${MODELS_VOLUME[@]+"${MODELS_VOLUME[@]}"} \
+  "${VOLUME_FLAGS[@]}" \
   --set-env-vars "HF_HUB_OFFLINE=1" \
   --set-secrets "VLLM_API_KEY=$SECRET:latest" \
   --args "$ARGS" \

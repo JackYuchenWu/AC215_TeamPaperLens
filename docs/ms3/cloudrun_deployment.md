@@ -144,8 +144,9 @@ decide timeout (`api/clients/scorer.py`), so a match waits for the cold start in
   weights in a us-east4 bucket changed nothing (5 min 39 s versus 5 min 42 s cross-region): vLLM's
   streamer spends five minutes on the shard with hundreds of small tensors, so the limit is
   per-tensor request latency, not bandwidth. The bucket-mount variant with Cloud Run's file cache
-  failed to start. For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-reader` keeps an
-  instance warm (about $0.70 per hour); set it back to 0 afterwards.
+  fails to mount (the `cache-dir` option), so the copy was deleted again. For a demo or grading
+  window, `MIN_INSTANCES=1 make cloudrun-reader` keeps an instance warm (about $0.70 per hour);
+  set it back to 0 afterwards.
 - The former GPU VM, its disk, snapshots, static IP, schedule and firewall rule are deleted; the
   project has no Compute Engine resources. The CPU-only scorer that served in us-central1 before
   the GPU grant is deleted too.
