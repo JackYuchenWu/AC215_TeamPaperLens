@@ -78,7 +78,8 @@ upload with `bash src/model-finetune/sync_wandb.sh data/finetune-runs/<run>`. Se
 
 ## Deployment (Cloud Run)
 
-Three Cloud Run services in us-central1, next to the bucket; nothing else runs.
+Three Cloud Run services and nothing else: the app in us-central1 next to the bucket, the two
+GPU model services in us-east4, where the project holds Cloud Run L4 quota.
 
 ```bash
 make cloudrun-setup          # once, project owner: APIs, service accounts, secret, Docker Hub mirror
@@ -100,10 +101,11 @@ rolls out a new revision (`SKIP_BUILD=1` for a configuration-only change). A new
 is served with `SKIP_BUILD=1 make cloudrun-scorer`. **Roll back:**
 `gcloud run services update-traffic <service> --region us-central1 --to-revisions <revision>=100`.
 
-**GPU quota:** Cloud Run GPUs need the *NVIDIA L4 without zonal redundancy* quota for us-central1,
-which this project does not have yet; until it is granted the scorer runs on CPU
-(`SCORER_ACCEL=cpu`) and the reader is not deployed, so `/api/match` answers 503 while
-`/api/match/text` (the fine-tuned model's predictions), `/health` and `/api/version` work.
+**GPU quota:** Cloud Run GPUs need the *NVIDIA L4 without zonal redundancy* quota per region. The
+project was refused in us-central1 and granted 2 GPUs in us-east4 (and europe-west1), so the
+model services live there. Without the quota the scorer can run on CPU (`SCORER_ACCEL=cpu`) and
+the reader stays undeployed: `/api/match` answers 503 while `/api/match/text`, `/health` and
+`/api/version` keep working.
 
 Configuration, costs, cold starts and the monitoring setup: [src/deployment/README.md](src/deployment/README.md).
 

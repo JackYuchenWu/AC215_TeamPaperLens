@@ -32,8 +32,8 @@ case "${SCORER_ACCEL:-gpu}" in
   *)   ACCEL=("${GPU_FLAGS[@]}" --cpu 4 --memory 16Gi --concurrency 8) ;;
 esac
 
-echo "== deploying $SVC_SCORER with $MODEL_ID (${SCORER_ACCEL:-gpu})"
-gcloud run deploy "$SVC_SCORER" --project "$PROJECT" --region "$REGION" --image "$REPO/scorer:$TAG" \
+echo "== deploying $SVC_SCORER in $GPU_REGION with $MODEL_ID (${SCORER_ACCEL:-gpu})"
+gcloud run deploy "$SVC_SCORER" --project "$PROJECT" --region "$GPU_REGION" --image "$REPO/scorer:$TAG" \
   --service-account "$SA_MODELS" --no-allow-unauthenticated \
   "${ACCEL[@]}" \
   --min-instances "${MIN_INSTANCES:-0}" --max-instances 1 --timeout 120 --port 8000 \
@@ -42,8 +42,8 @@ gcloud run deploy "$SVC_SCORER" --project "$PROJECT" --region "$REGION" --image 
   --set-secrets "MODEL_API_KEY=$SECRET:latest" \
   --startup-probe "tcpSocket.port=8000,periodSeconds=10,failureThreshold=60,timeoutSeconds=10" \
   --labels "app=dishmatch,component=scorer" --quiet
-allow_invoker "$SVC_SCORER" "$SA_API"
+allow_invoker "$SVC_SCORER" "$SA_API" "$GPU_REGION"
 
-URL="$(service_url "$SVC_SCORER")"
+URL="$(service_url "$SVC_SCORER" "$GPU_REGION")"
 echo "== $URL"
 curl -s -m 600 -H "Authorization: Bearer $(gcloud auth print-identity-token)" "$URL/health"; echo

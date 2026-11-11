@@ -2,7 +2,8 @@
 # Everything lives in one project and one region, next to the bucket (STORAGE.md).
 [ -f .env ] && set -a && . ./.env && set +a
 PROJECT="${GCP_PROJECT:-ac215-513523}"
-REGION="${CLOUDRUN_REGION:-us-central1}"
+REGION="${CLOUDRUN_REGION:-us-central1}"          # the app, Cloud Build and Artifact Registry: next to the bucket
+GPU_REGION="${CLOUDRUN_GPU_REGION:-us-east4}"     # scorer and reader: where Cloud Run L4 quota was granted (us-central1 refused it)
 BUCKET="${GCS_BUCKET:-ac215-513523-dishmatch}"
 REPO="${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPO:-dishmatch}"       # our images
 DOCKERHUB="${REGION}-docker.pkg.dev/${PROJECT}/dockerhub"               # Docker Hub mirror (vLLM image)
@@ -14,7 +15,7 @@ SVC_SCORER="dishmatch-scorer"; SVC_READER="dishmatch-reader"; SVC_APP="dishmatch
 # One L4 per instance. GPU services bill per instance (no CPU throttling) and scale to zero.
 # GPU_ZONAL_REDUNDANCY=off needs the "GPUs without zonal redundancy" quota, which is cheaper but
 # granted separately; "on" uses the default GPU quota (g.co/cloudrun/gpu-quota).
-case "${GPU_ZONAL_REDUNDANCY:-on}" in
+case "${GPU_ZONAL_REDUNDANCY:-off}" in
   off) GPU_FLAGS=(--gpu 1 --gpu-type nvidia-l4 --no-gpu-zonal-redundancy --no-cpu-throttling) ;;
   *)   GPU_FLAGS=(--gpu 1 --gpu-type nvidia-l4 --gpu-zonal-redundancy --no-cpu-throttling) ;;
 esac
@@ -33,11 +34,11 @@ build_image() {
     --substitutions "_IMAGE=${REPO}/$3,_DOCKERFILE=$2,_TAG=$4" 2>&1 | grep -E 'ERROR|FAILURE|SUCCESS|STATUS|^Step' | tail -5
 }
 
-# service_url <service>: its https URL, or nothing when it does not exist (never a failing status: callers run with set -e)
-service_url() { gcloud run services describe "$1" --project "$PROJECT" --region "$REGION" --format 'value(status.url)' 2>/dev/null || true; }
+# service_url <service> [region]: its https URL, or nothing when it does not exist (never a failing status: callers run with set -e)
+service_url() { gcloud run services describe "$1" --project "$PROJECT" --region "${2:-$REGION}" --format 'value(status.url)' 2>/dev/null || true; }
 
-# allow_invoker <service> <service account>: only that account may call the (private) service
+# allow_invoker <service> <service account> [region]: only that account may call the (private) service
 allow_invoker() {
-  gcloud run services add-iam-policy-binding "$1" --project "$PROJECT" --region "$REGION" \
+  gcloud run services add-iam-policy-binding "$1" --project "$PROJECT" --region "${3:-$REGION}" \
     --member "serviceAccount:$2" --role roles/run.invoker --quiet >/dev/null
 }

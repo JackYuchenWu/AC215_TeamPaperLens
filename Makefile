@@ -17,8 +17,8 @@ help:
 	@echo "--- Serverless deployment on Cloud Run (src/deployment/cloudrun, src/deployment/README.md) ---"
 	@echo "make cloudrun-setup         one-time: APIs, service accounts, secret, Docker Hub mirror (project owner)"
 	@echo "make cloudrun-stage-reader  copy the menu reader's weights from Hugging Face into the bucket (Cloud Build)"
-	@echo "make cloudrun-scorer        build + deploy the SigLIP scorer (model from models/scorer/latest.json)"
-	@echo "make cloudrun-reader        deploy the vLLM menu reader (needs Cloud Run L4 quota)"
+	@echo "make cloudrun-scorer        build + deploy the SigLIP scorer on an L4 (model from models/scorer/latest.json)"
+	@echo "make cloudrun-reader        deploy the vLLM menu reader on an L4 (weights streamed from the bucket)"
 	@echo "make cloudrun-app           build + deploy the public app (web + api), then smoke test"
 	@echo "make cloudrun-status        services, URLs and revisions"
 	@echo "make cloudrun-smoke         end-to-end match against the public URL"
@@ -81,9 +81,11 @@ cloudrun-reader:
 cloudrun-app:
 	bash src/deployment/cloudrun/deploy_app.sh
 
+CLOUDRUN_GPU_REGION ?= us-east4
+
 cloudrun-status:
-	gcloud run services list --project $(GCP_PROJECT) --region $(CLOUDRUN_REGION) --filter="metadata.labels.app=dishmatch" \
-	  --format="table(metadata.name,status.url,status.latestReadyRevisionName,status.conditions[0].status)"
+	@for r in $(CLOUDRUN_REGION) $(CLOUDRUN_GPU_REGION); do echo "== $$r"; gcloud run services list --project $(GCP_PROJECT) --region $$r \
+	  --filter="metadata.labels.app=dishmatch" --format="table(metadata.name,status.url,status.latestReadyRevisionName,status.conditions[0].status)"; done
 
 cloudrun-smoke:
 	bash src/deployment/smoke.sh "$$(gcloud run services describe $(CLOUDRUN_SERVICE) --project $(GCP_PROJECT) --region $(CLOUDRUN_REGION) --format='value(status.url)')"
