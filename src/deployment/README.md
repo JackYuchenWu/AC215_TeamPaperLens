@@ -32,9 +32,16 @@ vLLM to stream the 19 GB of weights from the bucket, then CUDA graph capture and
 The app's `/health` reports `"status": "starting"` meanwhile and the frontend badge shows
 *warming*; the api retries a scorer that answers 429 or 503 while its instance starts. Warm, a
 match takes about 16 s for a menu the api has not read before (the reader), 0.3 s for the scorer
-stages, 1.6 s for the optional explanation. Two ways to cut the reader's cold start, not done
-yet: a copy of `models/reader/` in a `us-east4` bucket (same-region streaming is several times
-faster), and `MIN_INSTANCES=1` during a demo or grading window.
+stages, 1.6 s for the optional explanation.
+
+The reader's cold start is bounded by vLLM's streamer, not by the network: streaming from a copy
+of the weights in a `us-east4` bucket (`make cloudrun-mirror-reader`) took 5 min 39 s against
+5 min 42 s cross-region, and the progress log shows the shard with hundreds of small
+vision-tower tensors taking five minutes and the three others 35 s. Reading through the bucket
+mount with Cloud Run's in-memory file cache (`READER_LOAD=mount`) did not start at all. What
+works today is `MIN_INSTANCES=1 make cloudrun-reader` before a demo or grading window; candidates
+not tried: a higher streamer concurrency (`--model-loader-extra-config`), and a pre-quantized FP8
+checkpoint (half the bytes).
 Polling `/health` is what wakes them, so the models start loading as soon as someone opens the page.
 For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-scorer` (and `cloudrun-reader`) keeps
 one instance warm; that bills like a running machine (an L4 instance is about $0.70 per hour).
@@ -128,6 +135,7 @@ What is monitored and where to look.
 | **Traffic, latency percentiles, instance count, CPU/memory/GPU** | Cloud Run console → service → Metrics (built in) |
 | **Alerts** (e-mail): more than 5 server errors in 5 min; p95 latency over 60 s for 10 min; the public app unreachable for 10 min | Cloud Monitoring → Alerting (`make cloudrun-alerts`, policies in `cloudrun/monitoring/`) |
 | **Uptime**: `GET /api/version` every 5 min from several regions | Cloud Monitoring → Uptime checks |
+| **Dashboard** "dishmatch (Cloud Run)": requests and 5xx per minute, p95 latency and running instances per service, the uptime check | Cloud Monitoring → Dashboards (created by `make cloudrun-alerts` from `cloudrun/monitoring/dashboard.json`) |
 
 Reading the logs:
 
@@ -164,6 +172,7 @@ about $0.70 per hour, the CPU scorer about $0.30 per hour).
 | `cloudrun/cloudbuild-image.yaml` | Cloud Build config used for every image (amd64, BuildKit) |
 | `cloudrun/cloudbuild-stage-reader.yaml` | copies the reader's weights from Hugging Face into the bucket |
 | `cloudrun/deploy_scorer.sh`, `deploy_reader.sh`, `deploy_app.sh` | one script per service |
-| `cloudrun/monitoring/` | alert policies and the script that creates them with the uptime check |
+| `cloudrun/mirror_reader.sh` | copies `models/reader/` into a bucket in the GPU region; the reader streams from it when present |
+| `cloudrun/monitoring/` | alert policies, the dashboard, and the script that creates them with the uptime check |
 | `smoke.sh <url>` | end-to-end check: health, version, one full match with the sample photos |
 | `walkthrough.py` | runs the pipeline stage by stage against reachable model services and prints every prompt and raw output |

@@ -97,8 +97,10 @@ Created by `ALERT_EMAIL=... make cloudrun-alerts`:
 | Alert policy | `dishmatch: server errors on Cloud Run` (more than 5 responses with 5xx in 5 min) |
 | Alert policy | `dishmatch: slow matches` (p95 latency over 60 s for 10 min) |
 | Alert policy | `dishmatch: app unreachable` (uptime check failing for 10 min) |
+| Dashboard | `dishmatch (Cloud Run)`: requests and 5xx per minute, p95 latency, running instances per service, the uptime check |
 
-Console: https://console.cloud.google.com/monitoring/alerting?project=ac215-513523
+Console: https://console.cloud.google.com/monitoring/alerting?project=ac215-513523 and
+https://console.cloud.google.com/monitoring/dashboards/builder/3a597b0b-cbfa-43c5-9caf-1274c7c873a7?project=ac215-513523
 
 ## The full match on the GPUs
 
@@ -137,10 +139,13 @@ decide timeout (`api/clients/scorer.py`), so a match waits for the cold start in
 
 ## What is left
 
-- **Cold starts.** The reader takes about 10 minutes from zero (5 min 42 s of weight streaming
-  from the bucket in us-central1 to the GPU in us-east4, then CUDA graph capture and compilation).
-  A copy of `models/reader/` in a us-east4 bucket would cut the streaming several-fold;
-  `MIN_INSTANCES=1 make cloudrun-reader` keeps an instance warm for a demo or grading window.
+- **Cold starts.** The reader takes about 11 minutes from zero: 45 s container start, 5 min 40 s
+  of weight streaming, then about 3.5 min of CUDA graph capture and compilation. A copy of the
+  weights in a us-east4 bucket changed nothing (5 min 39 s versus 5 min 42 s cross-region): vLLM's
+  streamer spends five minutes on the shard with hundreds of small tensors, so the limit is
+  per-tensor request latency, not bandwidth. The bucket-mount variant with Cloud Run's file cache
+  failed to start. For a demo or grading window, `MIN_INSTANCES=1 make cloudrun-reader` keeps an
+  instance warm (about $0.70 per hour); set it back to 0 afterwards.
 - The former GPU VM, its disk, snapshots, static IP, schedule and firewall rule are deleted; the
   project has no Compute Engine resources. The CPU-only scorer that served in us-central1 before
   the GPU grant is deleted too.

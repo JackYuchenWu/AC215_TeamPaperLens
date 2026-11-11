@@ -6,7 +6,7 @@ CLOUDRUN_REGION ?= us-central1
 
 .PHONY: help env up down logs test test-backend test-frontend pipeline
 .PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke finetune-local vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs
-.PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts
+.PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts
 .PHONY: pipeline-smoke pipeline-full pipeline-compile
 
 help:
@@ -19,6 +19,7 @@ help:
 	@echo "make cloudrun-stage-reader  copy the menu reader's weights from Hugging Face into the bucket (Cloud Build)"
 	@echo "make cloudrun-scorer        build + deploy the SigLIP scorer on an L4 (model from models/scorer/latest.json)"
 	@echo "make cloudrun-reader        deploy the vLLM menu reader on an L4 (weights streamed from the bucket)"
+	@echo "make cloudrun-mirror-reader copy models/reader/ into a bucket in the GPU region (faster reader cold starts)"
 	@echo "make cloudrun-app           build + deploy the public app (web + api), then smoke test"
 	@echo "make cloudrun-status        services, URLs and revisions"
 	@echo "make cloudrun-smoke         end-to-end match against the public URL"
@@ -77,6 +78,9 @@ cloudrun-scorer:
 
 cloudrun-reader:
 	bash src/deployment/cloudrun/deploy_reader.sh
+
+cloudrun-mirror-reader:
+	bash src/deployment/cloudrun/mirror_reader.sh
 
 cloudrun-app:
 	bash src/deployment/cloudrun/deploy_app.sh

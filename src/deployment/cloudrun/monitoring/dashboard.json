@@ -1,0 +1,83 @@
+{
+  "displayName": "dishmatch (Cloud Run)",
+  "mosaicLayout": {
+    "columns": 12,
+    "tiles": [
+      {
+        "width": 6, "height": 4,
+        "widget": {
+          "title": "Requests per minute, by service",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "timeSeriesQuery": {"timeSeriesFilter": {
+                "filter": "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\" metadata.user_labels.\"app\"=\"dishmatch\"",
+                "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.\"service_name\""]}
+              }}
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 6, "width": 6, "height": 4,
+        "widget": {
+          "title": "Server errors (5xx) per minute, by service",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "STACKED_BAR",
+              "timeSeriesQuery": {"timeSeriesFilter": {
+                "filter": "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\" metadata.user_labels.\"app\"=\"dishmatch\" metric.label.\"response_code_class\"=\"5xx\"",
+                "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_RATE", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.\"service_name\""]}
+              }}
+            }]
+          }
+        }
+      },
+      {
+        "yPos": 4, "width": 6, "height": 4,
+        "widget": {
+          "title": "Request latency p95 (ms), by service",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "timeSeriesQuery": {"timeSeriesFilter": {
+                "filter": "metric.type=\"run.googleapis.com/request_latencies\" resource.type=\"cloud_run_revision\" metadata.user_labels.\"app\"=\"dishmatch\"",
+                "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_DELTA", "crossSeriesReducer": "REDUCE_PERCENTILE_95", "groupByFields": ["resource.label.\"service_name\""]}
+              }}
+            }]
+          }
+        }
+      },
+      {
+        "xPos": 6, "yPos": 4, "width": 6, "height": 4,
+        "widget": {
+          "title": "Running instances, by service (the GPU services cost while this is above 0)",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "timeSeriesQuery": {"timeSeriesFilter": {
+                "filter": "metric.type=\"run.googleapis.com/container/instance_count\" resource.type=\"cloud_run_revision\" metadata.user_labels.\"app\"=\"dishmatch\"",
+                "aggregation": {"alignmentPeriod": "60s", "perSeriesAligner": "ALIGN_MAX", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.label.\"service_name\""]}
+              }}
+            }]
+          }
+        }
+      },
+      {
+        "yPos": 8, "width": 12, "height": 4,
+        "widget": {
+          "title": "Uptime check: dishmatch app (/api/version), fraction of checks passed",
+          "xyChart": {
+            "dataSets": [{
+              "plotType": "LINE",
+              "timeSeriesQuery": {"timeSeriesFilter": {
+                "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" resource.type=\"uptime_url\"",
+                "aggregation": {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_FRACTION_TRUE", "crossSeriesReducer": "REDUCE_MEAN", "groupByFields": ["metric.label.\"check_id\""]}
+              }}
+            }]
+          }
+        }
+      }
+    ]
+  }
+}

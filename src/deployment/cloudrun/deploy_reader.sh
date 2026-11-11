@@ -18,6 +18,11 @@ READER_REV="${READER_REV:-c202236235762e1c871ad0ccb60c8ee5ba337b9a}"
 MODEL_DIR="/gcs/models/reader/$READER_NAME/$READER_REV"
 gcloud storage ls "gs://$BUCKET/models/reader/$READER_NAME/$READER_REV/model_card.json" >/dev/null \
   || { echo "gs://$BUCKET/models/reader/$READER_NAME/$READER_REV/ is not staged yet (no model_card.json)" >&2; exit 1; }
+# the same folder in the GPU region's mirror bucket (mirror_reader.sh), when it exists: same-region streaming is much faster
+SRC_BUCKET="$BUCKET"
+if gcloud storage ls "gs://$READER_BUCKET/models/reader/$READER_NAME/$READER_REV/model_card.json" >/dev/null 2>&1; then
+  SRC_BUCKET="$READER_BUCKET"; echo "== weights from the $GPU_REGION mirror gs://$READER_BUCKET"
+fi
 
 # How vLLM gets the 19 GB of weights (READER_LOAD):
 #   streamer (default)  --load-format runai_streamer straight from gs://: parallel chunks into the GPU, no mount
@@ -26,7 +31,7 @@ gcloud storage ls "gs://$BUCKET/models/reader/$READER_NAME/$READER_REV/model_car
 #                       the cache counts toward the 32 GiB memory limit, hence --swap-space 0 for vLLM
 case "${READER_LOAD:-streamer}" in
   streamer)
-    MODEL_SRC="gs://$BUCKET/models/reader/$READER_NAME/$READER_REV"
+    MODEL_SRC="gs://$SRC_BUCKET/models/reader/$READER_NAME/$READER_REV"
     LOAD="--load-format|runai_streamer|--model-loader-extra-config|{\"concurrency\": 16}|"
     MODELS_VOLUME=()
     SWAP="" ;;
@@ -34,7 +39,7 @@ case "${READER_LOAD:-streamer}" in
     MODEL_SRC="$MODEL_DIR"
     LOAD=""
     MODELS_VOLUME=(--add-volume "name=gcs-cache,type=in-memory,size-limit=22Gi"
-                   --add-volume "name=models,type=cloud-storage,bucket=${BUCKET},readonly=true,mount-options=cache-dir=cr-volume:gcs-cache;file-cache-enable-parallel-downloads=true;file-cache-cache-file-for-range-read=true"
+                   --add-volume "name=models,type=cloud-storage,bucket=${SRC_BUCKET},readonly=true,mount-options=cache-dir=cr-volume:gcs-cache;file-cache-enable-parallel-downloads=true;file-cache-cache-file-for-range-read=true"
                    --add-volume-mount "volume=models,mount-path=/gcs")
     SWAP="--swap-space|0|" ;;
   *) echo "READER_LOAD must be streamer or mount" >&2; exit 1 ;;
