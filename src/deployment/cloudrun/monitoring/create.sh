@@ -53,4 +53,16 @@ policy "$DIR/alert-latency.json"
 sed "s/CHECK_ID/$CHECK_ID/g" "$DIR/alert-uptime.json" > /tmp/dishmatch-alert-uptime.json
 policy /tmp/dishmatch-alert-uptime.json
 rm -f /tmp/dishmatch-alert-uptime.json
-echo "done: https://console.cloud.google.com/monitoring/alerting?project=$PROJECT"
+
+echo "== dashboard"
+DASH="$(gcloud monitoring dashboards list --project "$PROJECT" --format='value(name,displayName)' 2>/dev/null \
+        | awk -F'\t' '$2 == "dishmatch (Cloud Run)" {print $1; exit}')"
+if [ -n "$DASH" ]; then
+  echo "   exists: $DASH (delete it in the console to recreate from dashboard.json)"
+else
+  DASH="$(gcloud monitoring dashboards create --project "$PROJECT" --config-from-file "$DIR/dashboard.json" --format='value(name)')"
+  echo "   created: $DASH"
+fi
+echo "done:"
+echo "   alerts    https://console.cloud.google.com/monitoring/alerting?project=$PROJECT"
+echo "   dashboard https://console.cloud.google.com/monitoring/dashboards/builder/${DASH##*/}?project=$PROJECT"

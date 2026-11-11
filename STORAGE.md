@@ -23,6 +23,12 @@ One bucket connects every piece: **`gs://ac215-513523-dishmatch`**
 | `models/scorer/` | Export step (`merge_and_unload`, F13) | Cloud Run `dishmatch-scorer` and its deploy script |
 | `models/reader/` | Cloud Run side, once (`cloudbuild-stage-reader.yaml`) | Cloud Run `dishmatch-reader` |
 
+**A second bucket, `gs://ac215-513523-dishmatch-us-east4`,** holds only a copy of `models/reader/`
+next to the GPU region (`src/deployment/cloudrun/mirror_reader.sh`); the reader streams from it
+when it exists. It is a cache, never a source: write to the main bucket, then rerun the mirror
+script. Measured on 2026-11-11 it made no difference to the reader's cold start (vLLM's streamer,
+not the network, is the bottleneck), so it can be deleted without loss.
+
 `pipeline-runs/<run>/<variant>/` and `models/siglip-lora/<run>/` hold the same files as
 `finetune-runs/<run>/model/<variant>/` (F5–F8): the pipeline writes its training output under
 `pipeline-runs/` and copies the promoted adapter (`adapter/`, `scale_bias.json`, `model_card.json`,

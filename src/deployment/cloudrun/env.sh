@@ -5,6 +5,7 @@ PROJECT="${GCP_PROJECT:-ac215-513523}"
 REGION="${CLOUDRUN_REGION:-us-central1}"          # the app, Cloud Build and Artifact Registry: next to the bucket
 GPU_REGION="${CLOUDRUN_GPU_REGION:-us-east4}"     # scorer and reader: where Cloud Run L4 quota was granted (us-central1 refused it)
 BUCKET="${GCS_BUCKET:-ac215-513523-dishmatch}"
+READER_BUCKET="${READER_BUCKET:-${BUCKET}-${GPU_REGION}}"   # copy of models/reader/ next to the GPU (mirror_reader.sh); optional
 REPO="${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPO:-dishmatch}"       # our images
 DOCKERHUB="${REGION}-docker.pkg.dev/${PROJECT}/dockerhub"               # Docker Hub mirror (vLLM image)
 SA_MODELS="dishmatch-models@${PROJECT}.iam.gserviceaccount.com"        # scorer + reader: reads the bucket
