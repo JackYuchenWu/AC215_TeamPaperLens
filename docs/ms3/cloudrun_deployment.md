@@ -50,7 +50,7 @@ The fine-tuned model's predictions through the public API (`/api/match/text`: th
 against typed names; the api calls the private scorer with an identity token):
 
 ```
-$ curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg \
+$ curl -s -F dish_image=@docs/samples/dish_photo.jpg \
        -F "dish_names=Ginger Chicken and Broccoli, Mapo Tofu, Beef Noodle Soup" -F top_k=3 \
        https://dishmatch-asdihlneja-uc.a.run.app/api/match/text
 request_id: r_e9fba9b6 | scorer_model: all-vertex-v3-lora | timings_ms: {'decide': 11999, 'total': 11999}
@@ -115,7 +115,7 @@ After the L4 grant (scorer and reader in us-east4), `/health` on the public URL:
 A full match, dish photo plus menu photo with the explanation, against the public URL:
 
 ```
-$ curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
+$ curl -s -F dish_image=@docs/samples/dish_photo.jpg -F menu_images=@docs/samples/menu_photo.png \
        -F top_k=3 -F explain=true https://dishmatch-asdihlneja-uc.a.run.app/api/match
 request_id: r_f2788d9f
 items read: [10] | lang: en | cuisine: Chinese
