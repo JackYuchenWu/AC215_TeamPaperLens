@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Put a fine-tuned SigLIP adapter behind the scorer on the GPU VM. Run from the laptop.
 #
+#   src/deployment/pull_adapter.sh gs://ac215-513523-dishmatch/models/siglip-lora/<run>   # from the bucket
 #   src/deployment/pull_adapter.sh data/finetune-runs/lora-local   # a run folder on this machine
 #   src/deployment/pull_adapter.sh lora-vm                         # a run trained on the VM (run_on_vm.sh)
 #   src/deployment/pull_adapter.sh --off                           # back to the zero-shot base model
@@ -15,14 +16,21 @@ cd "$(dirname "$0")/../.."
 [ -f .env ] && set -a && . ./.env && set +a
 PROJECT="${GCP_PROJECT:-ac215-513523}"; ZONE="${GCP_ZONE:-us-west1-c}"; VM="${VM_NAME:-dishmatch-gpu}"
 REMOTE_USER="${VM_SSH_USER:-$(whoami | sed 's/.*\\\\//')}"
-ARG="${1:?usage: pull_adapter.sh <local run dir> | <vm run name> | --off}"
+ARG="${1:?usage: pull_adapter.sh gs://<bucket>/<run dir> | <local run dir> | <vm run name> | --off}"
 ENVF=/opt/dishmatch/src/model-server/.env
 
 if [ "$ARG" = "--off" ]; then
   COPY="true"
   SET="sudo sed -i '/^SCORER_ADAPTER=/d' $ENVF"
 else
-  if [ -d "$ARG" ]; then
+  if [[ "$ARG" == gs://* ]]; then
+    # straight from the bucket: the VM's own service account reads it (no copy through the laptop)
+    SRC="${ARG%/}"
+    RUN="${ADAPTER_NAME:-$(basename "$(dirname "$SRC")")-$(basename "$SRC")}"   # e.g. model-lora, siglip-lora-<run>
+    gcloud storage ls "$SRC/adapter/adapter_model.safetensors" >/dev/null 2>&1 \
+      || { echo "$SRC has no adapter/adapter_model.safetensors" >&2; exit 1; }
+    COPY="sudo mkdir -p /opt/dishmatch/adapters/$RUN && sudo gcloud storage rsync -r -x 'wandb/.*|checkpoint/.*' $SRC /opt/dishmatch/adapters/$RUN"
+  elif [ -d "$ARG" ]; then
     RUN="$(basename "$ARG")"
     [ -f "$ARG/adapter/adapter_model.safetensors" ] || { echo "$ARG has no adapter/ (eval-only run?)" >&2; exit 1; }
     echo "== copying $ARG to $VM"

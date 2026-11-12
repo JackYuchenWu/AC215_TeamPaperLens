@@ -74,7 +74,7 @@ upload with `bash src/model-finetune/sync_wandb.sh data/finetune-runs/<run>`. Se
 ```bash
 bash src/deployment/vm_bind_internal.sh      # once: model server listens on the VM's internal IP
 bash src/deployment/deploy_cloudrun.sh       # build, push, deploy, smoke test; rerun to redeploy
-bash src/deployment/pull_adapter.sh data/finetune-runs/all-vertex-v3/lora   # serve the fine-tuned adapter
+bash src/deployment/pull_adapter.sh gs://ac215-513523-dishmatch/finetune-runs/all-vertex-v3/model/lora   # serve the adapter from GCS
 ```
 
 **Service:** `dishmatch-api` in us-west1, with 1 vCPU, 1 GiB memory, a 300 s timeout and 0 to 3
@@ -91,14 +91,30 @@ The models answer only while the GPU VM runs, which you start with `make vm-star
 
 ## ML pipeline (Vertex AI Pipelines)
 
-`prepare-data` → `baseline-zeroshot` → `lora-train` → `compare-and-promote`, one KFP pipeline built
-from the project's containers. The raw datasets are in `gs://ac215-513523-dishmatch/raw/v1`, and a
-promoted adapter goes to `gs://…/models/siglip-lora/<run>/`.
-Details: [src/ml-workflow/README.md](src/ml-workflow/README.md).
+`prepare-data` → `baseline-zeroshot` → LoRA rank sweep (r = 4, 8, 16, 32) → `select-best` →
+`export-scorer`. It is one KFP pipeline built from the project's containers, and the best rank is
+picked on validation. The raw datasets are in `gs://ac215-513523-dishmatch/raw/v1`. The winner is
+exported as a merged model to `gs://…/models/scorer/<model_id>/`, and `latest.json` is updated only
+if it beats zero-shot and the current model. Details: [src/ml-workflow/README.md](src/ml-workflow/README.md).
+
+**Full run** `dishmatch-siglip-finetune-20261111023433`: succeeded in 8 h 05 min on one L4. Each rank
+ran 1 epoch (1,067 steps, about 2 h). W&B runs are named `full-20261111-023432-lora-r<rank>`.
+
+| Rank (alpha = 2r) | Trainable params | Val score | CNFOOD menu top-1 | BD menu top-1 | MS2 photos | CNFOOD top-1 |
+|---|---|---|---|---|---|---|
+| zero-shot | 0 | 0.914 | 0.891 | 0.937 | 0.871 | 0.524 |
+| 4 | 2.0M | 0.9815 | 0.971 | 1.000 | 0.871 | 0.743 |
+| 8 | 4.0M | 0.9833 | 0.974 | 1.000 | 0.875 | 0.761 |
+| 16 | 8.0M | 0.9848 | 0.977 | 1.000 | 0.864 | 0.780 |
+| **32** (selected) | 15.9M | **0.9857** | **0.978** | 1.000 | 0.872 | **0.793** |
+
+Accuracy rises slowly with rank, and rank 4 already gets most of the gain. Rank 32 was not exported:
+its 1-epoch score on CNFOOD (0.978) is below the served 2-epoch rank-16 model `all-vertex-v3-lora`
+(0.981), so `latest.json` still points to that model.
 
 ```bash
 bash src/ml-workflow/run.sh --smoke     # quick end-to-end run
-bash src/ml-workflow/run.sh             # full run
+bash src/ml-workflow/run.sh             # full run with the rank sweep
 ```
 
 ## API
@@ -148,8 +164,10 @@ count. Vertex training logs are under Vertex AI → Training → Custom jobs →
 
 ## Evidence
 
-- **Training run tracked in W&B:** [docs/ms3/wandb_experiment_tracking.md](docs/ms3/wandb_experiment_tracking.md),
+- **Training runs and rank sweep tracked in W&B:** [docs/ms3/wandb_experiment_tracking.md](docs/ms3/wandb_experiment_tracking.md),
   with screenshots in `docs/ms3/img/`.
+- **Pipeline run:** `gs://ac215-513523-dishmatch/finetune-runs/full-20261111-023432/sweep_summary.json`,
+  and the Vertex AI → Pipelines console.
 - **Work log, Vertex timeline and results:** [reports/ms3/finetune_worklog_2026-11-07.md](reports/ms3/finetune_worklog_2026-11-07.md).
 - **Deployed service answering curl:** the screenshot is still to be added in `docs/ms3/`, after the
   first Cloud Run deploy.

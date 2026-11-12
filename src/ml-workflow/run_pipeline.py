@@ -1,7 +1,8 @@
 """Compile the pipeline to pipeline.json and submit it to Vertex AI Pipelines.
 
-    python run_pipeline.py --smoke                # small, fast end-to-end check (~30-40 min)
-    python run_pipeline.py                        # full run: whole dataset, 2 epochs (~5 h on one L4)
+    python run_pipeline.py --smoke                # small subset, ranks 4 and 8, 60 steps each
+    python run_pipeline.py                        # full: whole dataset, ranks 4,8,16,32, 1 epoch each (~8 h)
+    python run_pipeline.py --ranks 8,16 --epochs 2
     python run_pipeline.py --compile-only
 
 Credentials: application default credentials, or an access token in GCP_TOKEN (what
@@ -27,7 +28,8 @@ def main() -> None:
     p.add_argument("--region", default=os.environ.get("VERTEX_REGION", "us-central1"))
     p.add_argument("--bucket", default=os.environ.get("GCS_BUCKET") or "ac215-513523-dishmatch")
     p.add_argument("--data-version", default="")
-    p.add_argument("--lora-r", type=int, default=16)
+    p.add_argument("--ranks", default="4,8,16,32", help="LoRA ranks to sweep (alpha = 2 x rank)")
+    p.add_argument("--epochs", type=float, default=1.0)
     p.add_argument("--no-cache", action="store_true")
     a = p.parse_args()
 
@@ -47,12 +49,15 @@ def main() -> None:
     params = {
         "raw_uri": f"{gs}/raw/v1",
         "data_uri": f"{gs}/finetune/{version}",
-        "run_root": f"{gs}/pipeline-runs/{run}",
-        "promote_uri": f"{gs}/models/siglip-lora/{run}",
-        "lora_r": a.lora_r, "lora_alpha": 2 * a.lora_r,
+        "run": run,
+        "run_root": f"{gs}/finetune-runs/{run}/model",
+        "models_root": f"{gs}/models/{'scorer-smoke' if a.smoke else 'scorer'}",
+        "summary_uri": f"{gs}/finetune-runs/{run}/sweep_summary.json",
+        "lora_ranks": [int(r) for r in a.ranks.split(",")],
+        "epochs": a.epochs,
     }
     if a.smoke:
-        params.update(limit_per_class=20, max_steps=60, eval_max_per_source=200)
+        params.update(limit_per_class=20, max_steps=60, eval_max_per_source=200, lora_ranks=[4, 8])
 
     from google.cloud import aiplatform
 
