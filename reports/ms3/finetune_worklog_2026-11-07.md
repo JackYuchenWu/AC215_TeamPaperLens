@@ -186,6 +186,41 @@ The L4 trains about as fast as the 8 GB laptop GPU (12 images/s); its advantage 
 of which the runs used under a third, so larger batches or no gradient checkpointing would speed up
 the next run.
 
+### Rank sweep: Vertex AI Pipeline, 2026-11-11
+
+Pipeline `dishmatch-siglip-finetune-20261111023433` (run `full-20261111-023432`) ran from 02:34 to
+10:40 UTC (8 h 05 min). prepare-data reused the cached dataset, the baseline took 11 min, and each
+rank took about 1 h 57 min on one L4 (1 epoch, 1,067 steps, 11 images/s). Outputs are in
+`gs://ac215-513523-dishmatch/finetune-runs/full-20261111-023432/`.
+
+| Rank | Val score | CNFOOD menu top-1 | BD menu top-1 | MS2 photos | CNFOOD top-1 |
+|---|---|---|---|---|---|
+| zero-shot | 0.914 | 0.891 | 0.937 | 0.871 | 0.524 |
+| 4 | 0.9815 | 0.971 | 1.000 | 0.871 | 0.743 |
+| 8 | 0.9833 | 0.974 | 1.000 | 0.875 | 0.761 |
+| 16 | 0.9848 | 0.977 | 1.000 | 0.864 | 0.780 |
+| **32** | **0.9857** | **0.978** | 1.000 | 0.872 | **0.793** |
+
+Rank 32 was selected on validation. The export step did not publish it, because it is below the
+served 2-epoch rank-16 model `all-vertex-v3-lora` on CNFOOD (0.978 against 0.981). The five runs
+are synced to W&B (`full-20261111-023432-*`).
+
+**Comparing with the first runs.** The sweep trains half as long as `all-vertex-v3` (1 epoch, 1,067
+steps, against 2 epochs, 2,133 steps), so its numbers are not directly comparable with the table above.
+CNFOOD English top-1 over all 241 dishes:
+
+| Run | Towers | Rank | Training | CNFOOD top-1 |
+|---|---|---|---|---|
+| `all-vertex-v3-lora` | both | 16 | 2 epochs | **0.809** |
+| `all-vertex-v3-lora-text` | text only | 16 | 2 epochs (best at step 1,500) | 0.788 |
+| `full-20261111-023432-lora-r16` | both | 16 | 1 epoch | 0.780 |
+| `full-20261111-023432-lora-r32` | both | 32 | 1 epoch | 0.793 |
+
+At the same rank, the second epoch adds about 3 points (0.780 to 0.809). The 1-epoch both-tower run
+is just below the 2-epoch text-tower run (0.780 against 0.788), so training length matters more than
+the choice of towers or the rank. Compared at the same length, both towers beat text only (0.809
+against 0.788).
+
 ## 6. Local machine housekeeping
 
 - **Docker disk moved.** Docker Desktop's 96 GB data disk moved from C: (2 GB free) to
@@ -238,15 +273,11 @@ or more, about 3.5 h on a laptop), or `bash src/model-finetune/run_on_vm.sh push
 
 1. **Results downloaded.** All three runs are in `data/finetune-runs/all-vertex-v3/{baseline,lora,lora-text}`
    (git-ignored) and in `gs://ac215-513523-dishmatch/finetune-runs/all-vertex-v3/model/`.
-2. **W&B for the MS3 screenshot.** The runs logged offline. Run `wandb login`, then
-   `wandb sync --project dishmatch-siglip data/finetune-runs/all-vertex-v3/*/wandb/offline-run-*`.
-3. **Serve the adapter.** Run `bash src/deployment/pull_adapter.sh data/finetune-runs/all-vertex-v3/lora`
-   from an account with access to the VM; `wuzongmian@gmail.com` cannot reach Compute. Then add
-   `SCORER_ADAPTER=/adapters/lora` to `src/model-server/.env` so redeploys keep it. After switching,
-   recalibrate the confidence bands, because the learned scale and bias changed.
-4. **Commit.** All the fine-tuning code is uncommitted, so the image tags end in `-dirty4`. Commit
-   it, without co-author or tool attribution per the repo convention. Push to the `milestone3`
-   branch and submit the commit hash on Canvas by 11/12.
+2. **W&B.** Done: the three `all-vertex-v3` runs and the five rank-sweep runs are synced.
+3. **Serve the adapter.** Done: `all-vertex-v3-lora` was exported to `models/scorer/` and is served
+   by the Cloud Run scorer (the VM and `pull_adapter.sh` are retired). Recalibrating the confidence
+   bands for the new scale and bias is still open.
+4. **Commit.** Done: merged into the `milestone3` branch.
 5. **Optional permissions.** For Cloud Build and online W&B from Vertex jobs (Secret Manager), the
    training account needs Cloud Build Editor, Service Account Admin and User, and Project IAM
    Admin. Then `vertex/setup.sh` and `submit.sh` without `VERTEX_SA=none` work as designed.
@@ -255,4 +286,5 @@ or more, about 3.5 h on a laptop), or `bash src/model-finetune/run_on_vm.sh push
      (`%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx`, 96 GB).
    - Decide whether to remove the Docker volume `dishmatch_model_cache`. It is in use by the old MS2
      API container.
-7. **MS3 items outside this work.** Cloud Run deployment, a Vertex AI pipeline, and monitoring.
+7. **MS3 items outside this work.** The Vertex AI pipeline ran (see the rank sweep in §5). Cloud Run
+   deployment is still blocked on `run.googleapis.com` and `roles/run.admin`.

@@ -1,38 +1,136 @@
 {
   "components": {
-    "comp-compare-and-promote": {
-      "executorLabel": "exec-compare-and-promote",
+    "comp-export-scorer": {
+      "executorLabel": "exec-export-scorer",
       "inputDefinitions": {
         "parameters": {
-          "baseline_metrics": {
-            "parameterType": "STRING"
-          },
-          "lora_metrics": {
+          "baseline": {
             "parameterType": "STRING"
           },
           "max_regression": {
             "parameterType": "NUMBER_DOUBLE"
           },
-          "min_gain": {
-            "parameterType": "NUMBER_DOUBLE"
+          "models_root": {
+            "parameterType": "STRING"
           },
-          "promote_uri": {
+          "source": {
             "parameterType": "STRING"
           }
         }
       },
       "outputDefinitions": {
-        "artifacts": {
-          "metrics": {
-            "artifactType": {
-              "schemaTitle": "system.Metrics",
-              "schemaVersion": "0.0.1"
+        "parameters": {
+          "decision": {
+            "parameterType": "STRING"
+          }
+        }
+      }
+    },
+    "comp-for-loop-1": {
+      "dag": {
+        "outputs": {
+          "parameters": {
+            "pipelinechannel--train-2-metrics_uri": {
+              "valueFromParameter": {
+                "outputParameterKey": "metrics_uri",
+                "producerSubtask": "train-2"
+              }
             }
           }
         },
+        "tasks": {
+          "train-2": {
+            "cachingOptions": {
+              "enableCache": true
+            },
+            "componentRef": {
+              "name": "comp-train-2"
+            },
+            "inputs": {
+              "parameters": {
+                "data_uri": {
+                  "componentInputParameter": "pipelinechannel--prepare-data-data_uri"
+                },
+                "epochs": {
+                  "componentInputParameter": "pipelinechannel--epochs"
+                },
+                "eval_max_per_source": {
+                  "componentInputParameter": "pipelinechannel--eval_max_per_source"
+                },
+                "lora_alpha": {
+                  "runtimeValue": {
+                    "constant": 0.0
+                  }
+                },
+                "lora_r": {
+                  "componentInputParameter": "pipelinechannel--lora_ranks-loop-item"
+                },
+                "lora_target": {
+                  "componentInputParameter": "pipelinechannel--lora_target"
+                },
+                "max_steps": {
+                  "componentInputParameter": "pipelinechannel--max_steps"
+                },
+                "name": {
+                  "runtimeValue": {
+                    "constant": "lora"
+                  }
+                },
+                "out_root": {
+                  "componentInputParameter": "pipelinechannel--run_root"
+                },
+                "run": {
+                  "componentInputParameter": "pipelinechannel--run"
+                }
+              }
+            },
+            "retryPolicy": {
+              "backoffDuration": "600s",
+              "backoffFactor": 1.0,
+              "backoffMaxDuration": "600s",
+              "maxRetryCount": 8
+            },
+            "taskInfo": {
+              "name": "lora-train"
+            }
+          }
+        }
+      },
+      "inputDefinitions": {
         "parameters": {
-          "Output": {
+          "pipelinechannel--epochs": {
+            "parameterType": "NUMBER_DOUBLE"
+          },
+          "pipelinechannel--eval_max_per_source": {
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "pipelinechannel--lora_ranks": {
+            "parameterType": "LIST"
+          },
+          "pipelinechannel--lora_ranks-loop-item": {
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "pipelinechannel--lora_target": {
             "parameterType": "STRING"
+          },
+          "pipelinechannel--max_steps": {
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "pipelinechannel--prepare-data-data_uri": {
+            "parameterType": "STRING"
+          },
+          "pipelinechannel--run": {
+            "parameterType": "STRING"
+          },
+          "pipelinechannel--run_root": {
+            "parameterType": "STRING"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "pipelinechannel--train-2-metrics_uri": {
+            "parameterType": "LIST"
           }
         }
       }
@@ -55,6 +153,43 @@
       "outputDefinitions": {
         "parameters": {
           "data_uri": {
+            "parameterType": "STRING"
+          }
+        }
+      }
+    },
+    "comp-select-best": {
+      "executorLabel": "exec-select-best",
+      "inputDefinitions": {
+        "parameters": {
+          "baseline_metrics": {
+            "parameterType": "STRING"
+          },
+          "lora_metrics": {
+            "parameterType": "LIST"
+          },
+          "summary_uri": {
+            "parameterType": "STRING"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "artifacts": {
+          "metrics": {
+            "artifactType": {
+              "schemaTitle": "system.Metrics",
+              "schemaVersion": "0.0.1"
+            }
+          }
+        },
+        "parameters": {
+          "baseline_uri": {
+            "parameterType": "STRING"
+          },
+          "best_rank": {
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "best_uri": {
             "parameterType": "STRING"
           }
         }
@@ -89,6 +224,9 @@
             "parameterType": "STRING"
           },
           "out_root": {
+            "parameterType": "STRING"
+          },
+          "run": {
             "parameterType": "STRING"
           }
         }
@@ -131,6 +269,9 @@
           },
           "out_root": {
             "parameterType": "STRING"
+          },
+          "run": {
+            "parameterType": "STRING"
           }
         }
       },
@@ -145,24 +286,34 @@
   },
   "deploymentSpec": {
     "executors": {
-      "exec-compare-and-promote": {
+      "exec-export-scorer": {
         "container": {
           "args": [
-            "--executor_input",
-            "{{$}}",
-            "--function_to_execute",
-            "compare_and_promote"
+            "--source",
+            "{{$.inputs.parameters['source']}}",
+            "--baseline",
+            "{{$.inputs.parameters['baseline']}}",
+            "--models-root",
+            "{{$.inputs.parameters['models_root']}}",
+            "--max-regression",
+            "{{$.inputs.parameters['max_regression']}}",
+            "--pipeline-job",
+            "{{$.pipeline_job_name}}",
+            "--decision-out",
+            "{{$.outputs.parameters['decision'].output_file}}"
           ],
           "command": [
-            "sh",
-            "-c",
-            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'google-cloud-storage>=2.18'  &&  python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\n",
-            "sh",
-            "-ec",
-            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
-            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef compare_and_promote(baseline_metrics: str, lora_metrics: str, promote_uri: str, min_gain: float,\n                        max_regression: float, metrics: dsl.Output[dsl.Metrics]) -> str:\n    \"\"\"Promote the adapter if menu top-1 rises on CNFOOD-241 and BD-Food33 and the MS2 photos do not\n    drop by more than max_regression. Promotion copies the run folder to promote_uri.\"\"\"\n    import json\n\n    from google.cloud import storage\n\n    client = storage.Client()\n\n    def load(uri: str) -> dict:\n        bucket, _, name = uri[len(\"gs://\"):].partition(\"/\")\n        return json.loads(client.bucket(bucket).blob(name).download_as_text())\n\n    base, lora = load(baseline_metrics)[\"test\"], load(lora_metrics)[\"test\"]\n    for key in sorted(lora):\n        for m in (\"top1\", \"menu_top1\", \"match_ece\"):\n            metrics.log_metric(f\"{key.replace('/', '_')}_{m}_zeroshot\", round(base[key][m], 4))\n            metrics.log_metric(f\"{key.replace('/', '_')}_{m}_lora\", round(lora[key][m], 4))\n    gains = {k: lora[k][\"menu_top1\"] - base[k][\"menu_top1\"] for k in (\"cnfood241/en\", \"bd33/en\") if k in lora}\n    drop = base.get(\"ccap/en\", {}).get(\"menu_top1\", 0) - lora.get(\"ccap/en\", {}).get(\"menu_top1\", 0)\n    promote = all(g >= min_gain for g in gains.values()) and drop <= max_regression\n    metrics.log_metric(\"promoted\", int(promote))\n\n    if promote:\n        src_bucket, _, src_prefix = lora_metrics[len(\"gs://\"):].partition(\"/\")\n        src_prefix = src_prefix.rsplit(\"/\", 1)[0] + \"/\"\n        dst_bucket, _, dst_prefix = promote_uri[len(\"gs://\"):].partition(\"/\")\n        sb, db = client.bucket(src_bucket), client.bucket(dst_bucket)\n        for blob in client.list_blobs(src_bucket, prefix=src_prefix):\n            rel = blob.name[len(src_prefix):]\n            if rel.startswith((\"adapter/\", \"scale_bias.json\", \"model_card.json\", \"metrics.json\")):\n                sb.copy_blob(blob, db, dst_prefix.rstrip(\"/\") + \"/\" + rel)\n    decision = {\"promoted\": promote, \"menu_top1_gain\": gains, \"ms2_photos_drop\": round(drop, 4),\n                \"adapter\": promote_uri if promote else None, \"source\": lora_metrics.rsplit(\"/\", 1)[0]}\n    print(json.dumps(decision))\n    return json.dumps(decision)\n\n"
+            "python",
+            "-m",
+            "finetune.export"
           ],
-          "image": "python:3.12-slim"
+          "image": "us-central1-docker.pkg.dev/ac215-513523/dishmatch/model-finetune:latest",
+          "resources": {
+            "cpuLimit": 8.0,
+            "memoryLimit": 32.0,
+            "resourceCpuLimit": "8",
+            "resourceMemoryLimit": "32G"
+          }
         }
       },
       "exec-prepare-data": {
@@ -191,11 +342,32 @@
           }
         }
       },
+      "exec-select-best": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "select_best"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'google-cloud-storage>=2.18'  &&  python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef select_best(baseline_metrics: str, lora_metrics: List[str], summary_uri: str, metrics: dsl.Output[dsl.Metrics]\n                ) -> NamedTuple(\"Outputs\", [(\"best_uri\", str), (\"baseline_uri\", str), (\"best_rank\", int)]):\n    \"\"\"Pick the LoRA variant with the best VALIDATION score; log every rank's numbers; write a summary.\"\"\"\n    import json\n    from collections import namedtuple\n\n    from google.cloud import storage\n\n    client = storage.Client()\n\n    def split(uri: str) -> tuple:\n        bucket, _, name = uri[len(\"gs://\"):].partition(\"/\")\n        return bucket, name\n\n    def load(uri: str) -> dict:\n        b, n = split(uri)\n        return json.loads(client.bucket(b).blob(n).download_as_text())\n\n    base = load(baseline_metrics)[\"test\"]\n    for key in (\"cnfood241/en\", \"bd33/en\", \"ccap/en\"):\n        if key in base:\n            metrics.log_metric(f\"zeroshot_{key.replace('/', '_')}_menu_top1\", round(base[key][\"menu_top1\"], 4))\n    runs = []\n    for uri in lora_metrics:\n        m = load(uri)\n        folder = uri.rsplit(\"/\", 1)[0]\n        card = load(folder + \"/model_card.json\")\n        t = m[\"test\"]\n        row = {\"rank\": card[\"lora\"][\"r\"], \"variant\": folder.rsplit(\"/\", 1)[-1], \"uri\": folder,\n               \"model_id\": card[\"config\"][\"run_name\"], \"val_score\": round(m[\"best_val_score\"], 4),\n               \"best_step\": m[\"best_step\"],\n               \"test_menu_top1\": {k: round(v[\"menu_top1\"], 4) for k, v in t.items()},\n               \"test_top1\": {k: round(v[\"top1\"], 4) for k, v in t.items()},\n               \"images_per_s\": round(m[\"train_log\"][-1][\"images_per_s\"], 1) if m.get(\"train_log\") else None,\n               \"trainable_params\": card[\"params\"][\"trainable\"]}\n        runs.append(row)\n        metrics.log_metric(f\"r{row['rank']}_val_score\", row[\"val_score\"])\n        for key in (\"cnfood241/en\", \"bd33/en\", \"ccap/en\"):\n            if key in t:\n                metrics.log_metric(f\"r{row['rank']}_{key.replace('/', '_')}_menu_top1\", row[\"test_menu_top1\"][key])\n    runs.sort(key=lambda r: r[\"rank\"])\n    best = max(runs, key=lambda r: r[\"val_score\"])\n    metrics.log_metric(\"best_rank\", best[\"rank\"])\n    summary = {\"baseline_test_menu_top1\": {k: round(v[\"menu_top1\"], 4) for k, v in base.items()}, \"runs\": runs,\n               \"best\": best[\"variant\"], \"selected_on\": \"validation score\"}\n    b, n = split(summary_uri)\n    client.bucket(b).blob(n).upload_from_string(json.dumps(summary, indent=1), content_type=\"application/json\")\n    print(json.dumps(summary))\n    out = namedtuple(\"Outputs\", [\"best_uri\", \"baseline_uri\", \"best_rank\"])\n    return out(best[\"uri\"], baseline_metrics.rsplit(\"/\", 1)[0], best[\"rank\"])\n\n"
+          ],
+          "image": "python:3.12-slim"
+        }
+      },
       "exec-train": {
         "container": {
           "args": [
             "{{$.inputs.parameters['data_uri']}}",
             "{{$.inputs.parameters['out_root']}}",
+            "{{$.inputs.parameters['run']}}",
             "{{$.inputs.parameters['name']}}",
             "{{$.inputs.parameters['lora_target']}}",
             "{{$.inputs.parameters['lora_r']}}",
@@ -208,7 +380,7 @@
           "command": [
             "bash",
             "-c",
-            "\nset -euo pipefail\npython -m finetune.train --data-dir \"$0\" --output-dir \"$1/$2\" --run-name \"$2\" --lora-target \"$3\"   --lora-r \"$4\" --lora-alpha \"$5\" --epochs \"$6\" --max-steps \"$7\" --eval-max-per-source \"$8\"   --wandb-mode offline --tags \"pipeline,$2\"\nmkdir -p \"$(dirname \"$9\")\"\nprintf '%s' \"$1/$2/metrics.json\" > \"$9\"\n"
+            "\nset -euo pipefail\nr=\"${5%.*}\"; alpha=\"${6%.*}\"            # loop items can arrive as \"4.0\" (list parameters are JSON numbers)\nvariant=\"$3\"\nif [ \"$4\" != \"none\" ]; then variant=\"$3-r$r\"; fi\nif [ \"$alpha\" = \"0\" ]; then alpha=$((2 * r)); fi\npython -m finetune.train --data-dir \"$0\" --output-dir \"$1/$variant\" --run-name \"$2-$variant\" --lora-target \"$4\" \\\n  --lora-r \"$r\" --lora-alpha \"$alpha\" --epochs \"$7\" --max-steps \"${8%.*}\" --eval-max-per-source \"${9%.*}\" \\\n  --wandb-mode offline --tags \"pipeline,$variant\"\nmkdir -p \"$(dirname \"${10}\")\"\nprintf '%s' \"$1/$variant/metrics.json\" > \"${10}\"\n"
           ],
           "image": "us-central1-docker.pkg.dev/ac215-513523/dishmatch/model-finetune:latest",
           "resources": {
@@ -230,6 +402,7 @@
           "args": [
             "{{$.inputs.parameters['data_uri']}}",
             "{{$.inputs.parameters['out_root']}}",
+            "{{$.inputs.parameters['run']}}",
             "{{$.inputs.parameters['name']}}",
             "{{$.inputs.parameters['lora_target']}}",
             "{{$.inputs.parameters['lora_r']}}",
@@ -242,7 +415,7 @@
           "command": [
             "bash",
             "-c",
-            "\nset -euo pipefail\npython -m finetune.train --data-dir \"$0\" --output-dir \"$1/$2\" --run-name \"$2\" --lora-target \"$3\"   --lora-r \"$4\" --lora-alpha \"$5\" --epochs \"$6\" --max-steps \"$7\" --eval-max-per-source \"$8\"   --wandb-mode offline --tags \"pipeline,$2\"\nmkdir -p \"$(dirname \"$9\")\"\nprintf '%s' \"$1/$2/metrics.json\" > \"$9\"\n"
+            "\nset -euo pipefail\nr=\"${5%.*}\"; alpha=\"${6%.*}\"            # loop items can arrive as \"4.0\" (list parameters are JSON numbers)\nvariant=\"$3\"\nif [ \"$4\" != \"none\" ]; then variant=\"$3-r$r\"; fi\nif [ \"$alpha\" = \"0\" ]; then alpha=$((2 * r)); fi\npython -m finetune.train --data-dir \"$0\" --output-dir \"$1/$variant\" --run-name \"$2-$variant\" --lora-target \"$4\" \\\n  --lora-r \"$r\" --lora-alpha \"$alpha\" --epochs \"$7\" --max-steps \"${8%.*}\" --eval-max-per-source \"${9%.*}\" \\\n  --wandb-mode offline --tags \"pipeline,$variant\"\nmkdir -p \"$(dirname \"${10}\")\"\nprintf '%s' \"$1/$variant/metrics.json\" > \"${10}\"\n"
           ],
           "image": "us-central1-docker.pkg.dev/ac215-513523/dishmatch/model-finetune:latest",
           "resources": {
@@ -262,50 +435,98 @@
     }
   },
   "pipelineInfo": {
-    "description": "Dataset build, zero-shot baseline, LoRA fine-tuning of SigLIP 2, comparison and promotion",
+    "description": "Dataset build, zero-shot baseline, LoRA rank sweep of SigLIP 2, selection, scorer export",
     "name": "dishmatch-siglip-finetune"
   },
   "root": {
     "dag": {
       "tasks": {
-        "compare-and-promote": {
+        "export-scorer": {
           "cachingOptions": {
             "enableCache": true
           },
           "componentRef": {
-            "name": "comp-compare-and-promote"
+            "name": "comp-export-scorer"
           },
           "dependentTasks": [
-            "train",
-            "train-2"
+            "select-best"
           ],
           "inputs": {
             "parameters": {
-              "baseline_metrics": {
+              "baseline": {
                 "taskOutputParameter": {
-                  "outputParameterKey": "metrics_uri",
-                  "producerTask": "train"
-                }
-              },
-              "lora_metrics": {
-                "taskOutputParameter": {
-                  "outputParameterKey": "metrics_uri",
-                  "producerTask": "train-2"
+                  "outputParameterKey": "baseline_uri",
+                  "producerTask": "select-best"
                 }
               },
               "max_regression": {
                 "componentInputParameter": "max_regression"
               },
-              "min_gain": {
-                "componentInputParameter": "min_gain"
+              "models_root": {
+                "componentInputParameter": "models_root"
               },
-              "promote_uri": {
-                "componentInputParameter": "promote_uri"
+              "source": {
+                "taskOutputParameter": {
+                  "outputParameterKey": "best_uri",
+                  "producerTask": "select-best"
+                }
               }
             }
           },
           "taskInfo": {
-            "name": "compare-and-promote"
+            "name": "export-scorer"
+          }
+        },
+        "for-loop-1": {
+          "componentRef": {
+            "name": "comp-for-loop-1"
+          },
+          "dependentTasks": [
+            "prepare-data",
+            "train"
+          ],
+          "inputs": {
+            "parameters": {
+              "pipelinechannel--epochs": {
+                "componentInputParameter": "epochs"
+              },
+              "pipelinechannel--eval_max_per_source": {
+                "componentInputParameter": "eval_max_per_source"
+              },
+              "pipelinechannel--lora_ranks": {
+                "componentInputParameter": "lora_ranks"
+              },
+              "pipelinechannel--lora_target": {
+                "componentInputParameter": "lora_target"
+              },
+              "pipelinechannel--max_steps": {
+                "componentInputParameter": "max_steps"
+              },
+              "pipelinechannel--prepare-data-data_uri": {
+                "taskOutputParameter": {
+                  "outputParameterKey": "data_uri",
+                  "producerTask": "prepare-data"
+                }
+              },
+              "pipelinechannel--run": {
+                "componentInputParameter": "run"
+              },
+              "pipelinechannel--run_root": {
+                "componentInputParameter": "run_root"
+              }
+            }
+          },
+          "iteratorPolicy": {
+            "parallelismLimit": 1
+          },
+          "parameterIterator": {
+            "itemInput": "pipelinechannel--lora_ranks-loop-item",
+            "items": {
+              "inputParameter": "pipelinechannel--lora_ranks"
+            }
+          },
+          "taskInfo": {
+            "name": "lora-rank-sweep"
           }
         },
         "prepare-data": {
@@ -330,6 +551,40 @@
           },
           "taskInfo": {
             "name": "prepare-data"
+          }
+        },
+        "select-best": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-select-best"
+          },
+          "dependentTasks": [
+            "for-loop-1",
+            "train"
+          ],
+          "inputs": {
+            "parameters": {
+              "baseline_metrics": {
+                "taskOutputParameter": {
+                  "outputParameterKey": "metrics_uri",
+                  "producerTask": "train"
+                }
+              },
+              "lora_metrics": {
+                "taskOutputParameter": {
+                  "outputParameterKey": "pipelinechannel--train-2-metrics_uri",
+                  "producerTask": "for-loop-1"
+                }
+              },
+              "summary_uri": {
+                "componentInputParameter": "summary_uri"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "select-best"
           }
         },
         "train": {
@@ -357,10 +612,14 @@
                 "componentInputParameter": "eval_max_per_source"
               },
               "lora_alpha": {
-                "componentInputParameter": "lora_alpha"
+                "runtimeValue": {
+                  "constant": 0.0
+                }
               },
               "lora_r": {
-                "componentInputParameter": "lora_r"
+                "runtimeValue": {
+                  "constant": 16.0
+                }
               },
               "lora_target": {
                 "runtimeValue": {
@@ -377,62 +636,20 @@
               },
               "out_root": {
                 "componentInputParameter": "run_root"
+              },
+              "run": {
+                "componentInputParameter": "run"
               }
             }
+          },
+          "retryPolicy": {
+            "backoffDuration": "600s",
+            "backoffFactor": 1.0,
+            "backoffMaxDuration": "600s",
+            "maxRetryCount": 8
           },
           "taskInfo": {
             "name": "baseline-zeroshot"
-          }
-        },
-        "train-2": {
-          "cachingOptions": {
-            "enableCache": true
-          },
-          "componentRef": {
-            "name": "comp-train-2"
-          },
-          "dependentTasks": [
-            "prepare-data",
-            "train"
-          ],
-          "inputs": {
-            "parameters": {
-              "data_uri": {
-                "taskOutputParameter": {
-                  "outputParameterKey": "data_uri",
-                  "producerTask": "prepare-data"
-                }
-              },
-              "epochs": {
-                "componentInputParameter": "epochs"
-              },
-              "eval_max_per_source": {
-                "componentInputParameter": "eval_max_per_source"
-              },
-              "lora_alpha": {
-                "componentInputParameter": "lora_alpha"
-              },
-              "lora_r": {
-                "componentInputParameter": "lora_r"
-              },
-              "lora_target": {
-                "componentInputParameter": "lora_target"
-              },
-              "max_steps": {
-                "componentInputParameter": "max_steps"
-              },
-              "name": {
-                "runtimeValue": {
-                  "constant": "lora"
-                }
-              },
-              "out_root": {
-                "componentInputParameter": "run_root"
-              }
-            }
-          },
-          "taskInfo": {
-            "name": "lora-train"
           }
         }
       }
@@ -443,7 +660,7 @@
           "parameterType": "STRING"
         },
         "epochs": {
-          "defaultValue": 2.0,
+          "defaultValue": 1.0,
           "isOptional": true,
           "parameterType": "NUMBER_DOUBLE"
         },
@@ -457,15 +674,15 @@
           "isOptional": true,
           "parameterType": "NUMBER_INTEGER"
         },
-        "lora_alpha": {
-          "defaultValue": 32.0,
+        "lora_ranks": {
+          "defaultValue": [
+            4.0,
+            8.0,
+            16.0,
+            32.0
+          ],
           "isOptional": true,
-          "parameterType": "NUMBER_INTEGER"
-        },
-        "lora_r": {
-          "defaultValue": 16.0,
-          "isOptional": true,
-          "parameterType": "NUMBER_INTEGER"
+          "parameterType": "LIST"
         },
         "lora_target": {
           "defaultValue": "both",
@@ -482,18 +699,19 @@
           "isOptional": true,
           "parameterType": "NUMBER_INTEGER"
         },
-        "min_gain": {
-          "defaultValue": 0.0,
-          "isOptional": true,
-          "parameterType": "NUMBER_DOUBLE"
-        },
-        "promote_uri": {
+        "models_root": {
           "parameterType": "STRING"
         },
         "raw_uri": {
           "parameterType": "STRING"
         },
+        "run": {
+          "parameterType": "STRING"
+        },
         "run_root": {
+          "parameterType": "STRING"
+        },
+        "summary_uri": {
           "parameterType": "STRING"
         }
       }
