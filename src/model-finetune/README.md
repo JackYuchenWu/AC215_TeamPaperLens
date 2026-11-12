@@ -115,16 +115,16 @@ wandb sync --project dishmatch-siglip data/finetune-runs/<run>/wandb/offline-run
 
 With the key in `.env`, `run_local.sh` and `run_on_vm.sh start` log online directly.
 
-### Serve the adapter
+### Serve the model
+
+The scorer serves a merged model, not a raw adapter. Export a run to
+`gs://…/models/scorer/<model_id>/` (the pipeline's `export-scorer` step does this automatically),
+then redeploy the Cloud Run scorer, which loads the model named in `models/scorer/latest.json`:
 
 ```bash
-bash src/deployment/pull_adapter.sh data/finetune-runs/lora-local   # a local run folder
-bash src/deployment/pull_adapter.sh lora-vm                         # a run trained on the VM
-bash src/deployment/pull_adapter.sh --off                           # back to the base model
+bash src/model-finetune/vertex/export_scorer.sh gs://ac215-513523-dishmatch/finetune-runs/<run>/model/<variant>
+SKIP_BUILD=1 make cloudrun-scorer
 ```
-
-The scorer merges the LoRA into the base weights at startup (no extra latency) and reports the
-run in `/health`.
 
 ## Tests
 

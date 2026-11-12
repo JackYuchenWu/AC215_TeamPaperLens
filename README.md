@@ -10,7 +10,7 @@ matches the photo against the items.
 |---|---|---|
 | Menu reading | PaddleOCR + rules | Qwen3.5-9B (vLLM) as a Cloud Run GPU service |
 | Matching | zero-shot CLIP B/32 | SigLIP 2 So400m + LoRA fine-tuned on Chinese and Bangladeshi dishes, merged and served from the bucket |
-| Training | local CPU containers | serverless Vertex AI custom job (1× L4), tracked in W&B; a Vertex AI pipeline runs data → train → compare → promote |
+| Training | local CPU containers | serverless Vertex AI custom job (1× L4), tracked in W&B; a Vertex AI pipeline runs data → baseline → LoRA rank sweep → select → export |
 | Deployment | local Docker Compose | everything on Cloud Run: the public app (web + api) and two private model services, all scaling to zero |
 | Monitoring | – | structured JSON logs in Cloud Logging, request ids, alert policies, an uptime check |
 | New code | – | `src/finetune-data`, `src/model-finetune`, `src/ml-workflow`, `src/deployment/cloudrun`, the scorer serving an exported model |
@@ -23,8 +23,8 @@ matches the photo against the items.
                                          ├──► Cloud Run "dishmatch-scorer"  SigLIP 2 + LoRA (private)
                                          └──► Cloud Run "dishmatch-reader"  vLLM Qwen3.5-9B, 1× L4 (private)
                                                    both read their weights from gs://ac215-513523-dishmatch/models/ (mounted)
- Vertex AI pipeline: raw/ ──► finetune/ shards ──► baseline + LoRA training (1× L4, W&B) ──► compare ──► models/siglip-lora/<run>/
-                                                                                   export (merge) ──► models/scorer/<model_id>/ ──► the scorer
+ Vertex AI pipeline: raw/ ──► finetune/ shards ──► baseline + LoRA rank sweep (1× L4, W&B) ──► select-best
+                                                                                   export-scorer (merge) ──► models/scorer/<model_id>/ ──► the scorer
 ```
 
 The bucket is the contract between training and serving: [STORAGE.md](STORAGE.md).
@@ -111,14 +111,30 @@ Configuration, costs, cold starts and the monitoring setup: [src/deployment/READ
 
 ## ML pipeline (Vertex AI Pipelines)
 
-`prepare-data` → `baseline-zeroshot` → `lora-train` → `compare-and-promote`, one KFP pipeline built
-from the project's containers. The raw datasets are in `gs://ac215-513523-dishmatch/raw/v1`, and a
-promoted adapter goes to `gs://…/models/siglip-lora/<run>/`.
-Details: [src/ml-workflow/README.md](src/ml-workflow/README.md).
+`prepare-data` → `baseline-zeroshot` → LoRA rank sweep (r = 4, 8, 16, 32) → `select-best` →
+`export-scorer`. It is one KFP pipeline built from the project's containers, and the best rank is
+picked on validation. The raw datasets are in `gs://ac215-513523-dishmatch/raw/v1`. The winner is
+exported as a merged model to `gs://…/models/scorer/<model_id>/`, and `latest.json` is updated only
+if it beats zero-shot and the current model. Details: [src/ml-workflow/README.md](src/ml-workflow/README.md).
+
+**Full run** `dishmatch-siglip-finetune-20261111023433`: succeeded in 8 h 05 min on one L4. Each rank
+ran 1 epoch (1,067 steps, about 2 h). W&B runs are named `full-20261111-023432-lora-r<rank>`.
+
+| Rank (alpha = 2r) | Trainable params | Val score | CNFOOD menu top-1 | BD menu top-1 | MS2 photos | CNFOOD top-1 |
+|---|---|---|---|---|---|---|
+| zero-shot | 0 | 0.914 | 0.891 | 0.937 | 0.871 | 0.524 |
+| 4 | 2.0M | 0.9815 | 0.971 | 1.000 | 0.871 | 0.743 |
+| 8 | 4.0M | 0.9833 | 0.974 | 1.000 | 0.875 | 0.761 |
+| 16 | 8.0M | 0.9848 | 0.977 | 1.000 | 0.864 | 0.780 |
+| **32** (selected) | 15.9M | **0.9857** | **0.978** | 1.000 | 0.872 | **0.793** |
+
+Accuracy rises slowly with rank, and rank 4 already gets most of the gain. Rank 32 was not exported:
+its 1-epoch score on CNFOOD (0.978) is below the served 2-epoch rank-16 model `all-vertex-v3-lora`
+(0.981), so `latest.json` still points to that model.
 
 ```bash
 bash src/ml-workflow/run.sh --smoke     # quick end-to-end run
-bash src/ml-workflow/run.sh             # full run
+bash src/ml-workflow/run.sh             # full run with the rank sweep
 ```
 
 ## API
@@ -148,11 +164,11 @@ lines for that request. Errors are returned as `{"error", "detail", "request_id"
 
 Specification with every JSON format: [API.md](API.md). Module guide: [src/api-service/README.md](src/api-service/README.md).
 
-**Tests:** 53 unit tests with fake models (no network, no weights), plus the smoke test against a deployment.
+**Tests:** 58 unit tests with fake models (no network, no weights), plus the smoke test against a deployment.
 
 ```bash
-make test             # api-service + dishmatch-core (37)
-make finetune-test    # finetune-data + model-finetune (16)
+make test             # api-service + dishmatch-core (39)
+make finetune-test    # finetune-data + model-finetune (19)
 make cloudrun-smoke   # integration: health, version, one full match on the public URL
 ```
 
@@ -174,8 +190,10 @@ count and GPU use per service. Vertex training logs are under Vertex AI → Trai
 
 ## Evidence
 
-- **Training run tracked in W&B:** [docs/ms3/wandb_experiment_tracking.md](docs/ms3/wandb_experiment_tracking.md),
+- **Training runs and rank sweep tracked in W&B:** [docs/ms3/wandb_experiment_tracking.md](docs/ms3/wandb_experiment_tracking.md),
   with screenshots in `docs/ms3/img/`.
+- **Pipeline run:** `gs://ac215-513523-dishmatch/finetune-runs/full-20261111-023432/sweep_summary.json`,
+  and the Vertex AI → Pipelines console.
 - **Work log, Vertex timeline and results:** [reports/ms3/finetune_worklog_2026-11-07.md](reports/ms3/finetune_worklog_2026-11-07.md).
 - **Deployed app:** https://dishmatch-155769169649.us-central1.run.app (interactive API docs at
   `/docs`); the verification transcript is in [docs/ms3/cloudrun_deployment.md](docs/ms3/cloudrun_deployment.md).

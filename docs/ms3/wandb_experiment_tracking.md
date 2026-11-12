@@ -16,6 +16,37 @@ Every fine-tuning run of the SigLIP 2 matcher is tracked in Weights & Biases.
 | `all-vertex-v3-lora` | `dumi7r8e` | LoRA r=16 on both towers (served model) | 2,133 | 11 images/s | 7.2 GB |
 | `all-vertex-v3-lora-text` | `j0to54aj` | LoRA r=16 on the text tower only (ablation) | 2,133 | 42 images/s | 3.6 GB |
 
+## LoRA rank sweep (Vertex AI Pipeline)
+
+The pipeline run `dishmatch-siglip-finetune-20261111023433` trained one LoRA per rank on both towers,
+1 epoch each (1,067 steps), alpha = 2 × rank, on one L4. All five runs are synced to the same project,
+tagged `pipeline` and the variant name.
+
+| W&B run | Run id | Trainable params | Val score | CNFOOD menu top-1 | BD menu top-1 | MS2 photos | CNFOOD top-1 |
+|---|---|---|---|---|---|---|---|
+| `full-20261111-023432-baseline` | `clc0w1ks` | 0 | 0.914 | 0.891 | 0.937 | 0.871 | 0.524 |
+| `full-20261111-023432-lora-r4` | `f7wzvz29` | 2.0M | 0.9815 | 0.971 | 1.000 | 0.871 | 0.743 |
+| `full-20261111-023432-lora-r8` | `bexf6qcj` | 4.0M | 0.9833 | 0.974 | 1.000 | 0.875 | 0.761 |
+| `full-20261111-023432-lora-r16` | `pxcxgw01` | 8.0M | 0.9848 | 0.977 | 1.000 | 0.864 | 0.780 |
+| **`full-20261111-023432-lora-r32`** | `x89q5jgs` | 15.9M | **0.9857** | **0.978** | 1.000 | 0.872 | **0.793** |
+
+![W&B: test metrics of the five sweep runs](img/wandb_sweep_test.png)
+
+The five sweep runs, filtered by `full-2026`. Test CNFOOD top-1 and menu top-1, MS2-photo menu
+top-1 and BD menu top-1. Each bar is one run (baseline, r4, r8, r16, r32).
+
+![W&B: training loss and validation score of the sweep runs](img/wandb_sweep_curves.png)
+
+Training loss and validation selection score over the 1,067 steps. The ranks overlap almost
+completely: all reach about 0.98 by step 500.
+
+- **Effect of rank:** accuracy rises slowly with rank; rank 4 already gets most of the gain over
+  zero-shot. All ranks train at the same speed (about 11 images/s), because the frozen So400m
+  forward and backward passes dominate.
+- **Selected:** rank 32, on the validation score.
+- **Served:** still `all-vertex-v3-lora` (rank 16, 2 epochs). The 1-epoch rank-32 model scores
+  slightly lower on CNFOOD (0.978 against 0.981), so the export step kept the current model.
+
 ## What is logged
 
 | Group | Keys | When |
@@ -30,6 +61,16 @@ Every fine-tuning run of the SigLIP 2 matcher is tracked in Weights & Biases.
 CNFOOD-241.
 
 ## Screenshots
+
+### All 8 runs: CNFOOD validation top-1 and the runs table
+
+![CNFOOD validation top-1 for all 8 runs](img/wandb_val_all_runs.png)
+
+Zero-shot is the red point at step 0 (0.52). Blue: the first runs (2 epochs; dark = both towers, light = text only). Orange: the rank sweep (1 epoch; light to dark = r4 to r32).
+
+![W&B runs table with test metrics](img/wandb_runs_table_all.png)
+
+Test columns, left to right: CNFOOD-241 menu top-1, BD-Food33 menu top-1, MS2-photo menu top-1, CNFOOD-241 top-1; then the LoRA target and rank.
 
 ### Project overview: the three runs
 
@@ -92,6 +133,11 @@ uploaded with the trainer image, using the key from `.env`:
 ```bash
 gcloud storage cp -r gs://ac215-513523-dishmatch/finetune-runs/all-vertex-v3/model data/finetune-runs/all-vertex-v3
 bash src/model-finetune/sync_wandb.sh data/finetune-runs/all-vertex-v3
+# the rank sweep: only the wandb/ folders are needed
+for v in baseline lora-r4 lora-r8 lora-r16 lora-r32; do
+  gcloud storage cp -r gs://ac215-513523-dishmatch/finetune-runs/full-20261111-023432/model/$v/wandb data/finetune-runs/sweep/$v/
+done
+bash src/model-finetune/sync_wandb.sh data/finetune-runs/sweep
 ```
 
 For live logging from the job, store the key in Secret Manager as `wandb-api-key`. Then run the job
