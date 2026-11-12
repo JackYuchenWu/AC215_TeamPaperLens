@@ -2,8 +2,8 @@
 
     cd src/api-service && uv run python ../deployment/walkthrough.py [--dish PATH] [--menu PATH ...] [--out FILE]
 
-Defaults to the committed MS2 sample images and writes the full trace as JSON (default
-reports/v2/walkthrough_<timestamp>.json). Needs reachable model services (VLLM_URL, SCORER_URL and
+Defaults to the sample images in docs/samples/ and writes the full trace as JSON (default
+data/walkthrough/walkthrough_<timestamp>.json). Needs reachable model services (VLLM_URL, SCORER_URL and
 MODEL_API_KEY in the repo's .env, e.g. src/model-server/docker-compose.yml on a GPU machine).
 """
 
@@ -49,8 +49,8 @@ async def main() -> int:
     from dishmatch_core.schemas import Explanation, MenuDoc, MenuDocLLM
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dish", default=str(ROOT / "reports/ms2/sample/dish_photo.jpg"))
-    ap.add_argument("--menu", nargs="+", default=[str(ROOT / "reports/ms2/sample/menu_photo.png")])
+    ap.add_argument("--dish", default=str(ROOT / "docs/samples/dish_photo.jpg"))
+    ap.add_argument("--menu", nargs="+", default=[str(ROOT / "docs/samples/menu_photo.png")])
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -201,7 +201,7 @@ async def main() -> int:
     else:
         print("abstained: no explanation requested")
 
-    out = Path(args.out) if args.out else ROOT / "reports" / "v2" / f"walkthrough_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    out = Path(args.out) if args.out else ROOT / "data" / "walkthrough" / f"walkthrough_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(trace, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nfull trace written to {out}")

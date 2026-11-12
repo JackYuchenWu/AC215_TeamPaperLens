@@ -63,7 +63,7 @@ Unchanged from v0.2.0 except for the two added response fields marked below.
 | `explain` | bool | no, default false | Add the one-sentence explanation |
 
 ```bash
-curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
+curl -s -F dish_image=@docs/samples/dish_photo.jpg -F menu_images=@docs/samples/menu_photo.png \
      -F top_k=2 -F explain=true http://136.118.16.123/api/match
 ```
 
@@ -231,7 +231,7 @@ Returns a `MatchResponse`. `menus` holds a synthetic menu built from the names; 
 `null`; `decision.reason` is `null`; `timings_ms` has `decide` and `total` only.
 
 ```bash
-curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg \
+curl -s -F dish_image=@docs/samples/dish_photo.jpg \
      -F "dish_names=Ginger Chicken and Broccoli, Mapo Tofu, Beef Noodle Soup" -F top_k=3 http://136.118.16.123/api/match/text
 ```
 

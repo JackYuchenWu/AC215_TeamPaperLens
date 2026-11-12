@@ -42,9 +42,9 @@ Against the deployed app (`make cloudrun-status` prints the URL) or `http://loca
 ```bash
 URL=https://<the dishmatch service URL>
 curl -s $URL/health
-curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F menu_images=@reports/ms2/sample/menu_photo.png \
+curl -s -F dish_image=@docs/samples/dish_photo.jpg -F menu_images=@docs/samples/menu_photo.png \
      -F top_k=3 -F explain=true $URL/api/match | python -m json.tool
-curl -s -F dish_image=@reports/ms2/sample/dish_photo.jpg -F "dish_names=Ginger Chicken and Broccoli, Mapo Tofu" $URL/api/match/text
+curl -s -F dish_image=@docs/samples/dish_photo.jpg -F "dish_names=Ginger Chicken and Broccoli, Mapo Tofu" $URL/api/match/text
 bash src/deployment/smoke.sh $URL        # end-to-end: health, version, one full match with the sample photos
 ```
 
