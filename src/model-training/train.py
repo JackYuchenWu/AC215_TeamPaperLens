@@ -131,7 +131,8 @@ def main() -> None:
         for im in images:
             im.close()
         embed_seconds = time.perf_counter() - t0
-        log.info("%s: embedded %d images in %.1fs (%.3fs/img)", model_name, len(samples), embed_seconds, embed_seconds / len(samples))
+        log.info("%s: embedded %d images in %.1fs (%.3fs/img)", model_name, len(samples), embed_seconds,
+                 embed_seconds / len(samples))
         np.savez_compressed(out / "embeddings" / f"{model_name.replace('/', '__')}.npz",
                             ids=np.array([s["image_id"] for s in samples]), vectors=img_vecs.astype(np.float32))
         if model_name == primary:
@@ -202,29 +203,37 @@ def main() -> None:
     model_card = {
         "model_version": paths.model_version(), "data_version": paths.data_version(), "created_at": experiment_log["created_at"],
         "task": "rank menu dish names against a dish photo (zero-shot CLIP)", "model": primary,
-        "prompt_template": best["prompt_template"], "prompt": best["prompt"], "ocr_engine": proc_manifest.get("ocr_engine_used"),
-        "menu_parser": proc_manifest.get("menu_parser"), "metrics": {k: best[k] for k in best if k.startswith(("menu_", "global_"))},
+        "prompt_template": best["prompt_template"], "prompt": best["prompt"],
+        "ocr_engine": proc_manifest.get("ocr_engine_used"), "menu_parser": proc_manifest.get("menu_parser"),
+        "metrics": {k: best[k] for k in best if k.startswith(("menu_", "global_"))},
         "processed_fingerprint": upstream_sha, "chroma": chroma_info,
     }
     (out / "model_card.json").write_text(json.dumps(model_card, indent=2), encoding="utf-8")
 
     lines = ["# Baseline experiments (zero-shot CLIP)", "",
-             f"Data version `{paths.data_version()}` ({proc_manifest.get('n_images')} images, {proc_manifest.get('n_menus')} synthetic menus), "
+             f"Data version `{paths.data_version()}` ({proc_manifest.get('n_images')} images, "
+             f"{proc_manifest.get('n_menus')} synthetic menus), "
              f"OCR engine `{proc_manifest.get('ocr_engine_used')}`, parser `{proc_manifest.get('menu_parser')}`.", "",
-             "| model | template | candidates | top-1 | top-3 | MRR | missing | global R@1 | global R@5 | s/img |", "|---|---|---|---|---|---|---|---|---|---|"]
+             "| model | template | candidates | top-1 | top-3 | MRR | missing | global R@1 | global R@5 | s/img |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
-        lines.append(f"| {r['model'].split('/')[-1]} | {r['prompt_template']} | {r['candidates']} | {r['menu_top1_acc']:.3f} | {r['menu_top3_acc']:.3f} | "
-                     f"{r['menu_mrr']:.3f} | {r['truth_missing_from_candidates']} | {r['global_text2img_recall1']:.3f} | {r['global_text2img_recall5']:.3f} | {r['image_embed_seconds_per_img']:.3f} |")
+        lines.append(f"| {r['model'].split('/')[-1]} | {r['prompt_template']} | {r['candidates']} "
+                     f"| {r['menu_top1_acc']:.3f} | {r['menu_top3_acc']:.3f} | {r['menu_mrr']:.3f} "
+                     f"| {r['truth_missing_from_candidates']} | {r['global_text2img_recall1']:.3f} "
+                     f"| {r['global_text2img_recall5']:.3f} | {r['image_embed_seconds_per_img']:.3f} |")
     lines += ["", f"**Chosen for the API:** `{primary}` with template `{best['prompt_template']}` "
-              f"(top-1 {best['menu_top1_acc']:.3f} on OCR candidates, {best['truth_missing_from_candidates']} samples whose true name the OCR/parser lost).",
+              f"(top-1 {best['menu_top1_acc']:.3f} on OCR candidates, "
+              f"{best['truth_missing_from_candidates']} samples whose true name the OCR/parser lost).",
               "", "*top-k* = true dish within the top k of its menu's candidates (chance = 1/dishes-per-menu). "
-              "*missing* = samples whose true name was not among the OCR-extracted candidates (an upper bound on what better OCR/parsing could recover). "
+              "*missing* = samples whose true name was not among the OCR-extracted candidates "
+              "(an upper bound on what better OCR/parsing could recover). "
               "*global R@k* = text-to-image retrieval of the right photo among all images."]
     (out / "metrics.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     files = [p for p in out.rglob("*") if p.is_file() and p.name != "manifest.json"]
     versioning.write_manifest(manifest_path, {**config, "config_hash": versioning.config_hash(config),
-                                              "created_at": experiment_log["created_at"], "files": versioning.hash_files(files, out)})
+                                              "created_at": experiment_log["created_at"],
+                                              "files": versioning.hash_files(files, out)})
     log.info("Wrote %s, metrics.md, model_card.json, manifest.json", out / "experiment_log.json")
 
 

@@ -1,0 +1,196 @@
+# Continuous integration (MS4): lint, test with coverage, and build on every push and pull request.
+# Deployment (CD) is MS5; nothing here touches GCP, and no secrets are needed.
+#
+#   lint           flake8 over src/; ESLint + Prettier + tsc over the frontend
+#   test-backend   pytest for api-service + dishmatch-core, one step per layer
+#                  (unit / integration / system), coverage gate >= 50%
+#   test-frontend  Vitest (component, API-client and user-journey tests) with coverage thresholds
+#   build          docker compose build, then boot the stack and probe it through the frontend
+#
+# Model services (vLLM reader, SigLIP scorer) need GPUs and are not started here: the backend
+# tests inject fake model clients through create_app(components), and the build job only checks
+# that both containers start and serve /health (which reports the model stages as down).
+# Results: each job's summary page shows the per-layer counts and coverage tables; the XML/HTML
+# reports are uploaded as artifacts. See TESTING.md.
+
+name: CI
+
+on:
+  push:
+    branches: [main, milestone4]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  lint:
+    name: Lint (flake8, ESLint, Prettier, tsc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: flake8
+        run: |
+          pip install "flake8>=7.0"
+          flake8 src
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/frontend-app/package-lock.json
+      - name: npm ci
+        working-directory: src/frontend-app
+        run: npm ci --no-audit --no-fund
+      - name: ESLint + Prettier
+        working-directory: src/frontend-app
+        run: npm run lint
+      - name: TypeScript type check
+        working-directory: src/frontend-app
+        run: npm run typecheck
+
+  test-backend:
+    name: Backend tests + coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/api-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install (base deps + dev group; no torch/OCR extras)
+        run: uv sync
+      # one step per test layer (markers set by tests/conftest.py); coverage accumulates across them
+      - name: Unit tests
+        run: >
+          uv run pytest ../dishmatch-core/tests tests -m unit
+          --cov --cov-report= --junitxml=test-results-unit.xml
+      - name: Integration tests
+        if: success() || failure()
+        run: >
+          uv run pytest ../dishmatch-core/tests tests -m integration
+          --cov --cov-append --cov-report= --junitxml=test-results-integration.xml
+      - name: System tests
+        if: success() || failure()
+        run: >
+          uv run pytest ../dishmatch-core/tests tests -m system
+          --cov --cov-append --cov-report= --junitxml=test-results-system.xml
+      - name: Coverage gate (>= 50% of api + dishmatch_core)
+        if: success() || failure()
+        run: |
+          uv run coverage xml -o coverage.xml
+          uv run coverage html -d htmlcov
+          uv run coverage report --fail-under=50
+      - name: Test and coverage summary
+        if: always()
+        run: |
+          {
+            echo "## Backend tests"
+            echo "| layer | passed | failed | skipped |"
+            echo "|---|---|---|---|"
+            for layer in unit integration system; do
+              f="test-results-$layer.xml"
+              if [ -f "$f" ]; then
+                uv run python - "$f" "$layer" <<'EOF'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          s = root if root.tag == "testsuite" else root.find("testsuite")
+          t, f, e, k = (int(s.get(a, 0)) for a in ("tests", "failures", "errors", "skipped"))
+          print(f"| {sys.argv[2]} | {t - f - e - k} | {f + e} | {k} |")
+          EOF
+              fi
+            done
+            echo
+            echo "## Backend coverage"
+            echo '```'
+            uv run coverage report --sort=cover || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            src/api-service/coverage.xml
+            src/api-service/htmlcov/
+            src/api-service/test-results-*.xml
+
+  test-frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/frontend-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Vitest with coverage (thresholds in vite.config.ts)
+        run: npm run test:coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          [ -f coverage/coverage-summary.json ] || exit 0
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const row = (k) => `| ${k} | ${t[k].covered}/${t[k].total} | ${t[k].pct}% |`;
+            console.log(["## Frontend coverage", "| metric | covered | % |", "|---|---|---|",
+              ...["lines", "statements", "functions", "branches"].map(row)].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: src/frontend-app/coverage/
+
+  build:
+    name: Build images + boot smoke test
+    runs-on: ubuntu-latest
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose build
+        run: docker compose build
+      - name: Start api-service and frontend-app
+        run: docker compose up -d
+      - name: Wait for the API through the frontend proxy
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "stack did not become healthy" >&2
+          exit 1
+      - name: Probe endpoints
+        run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/api/version
+          curl -fsS http://localhost:8000/openapi.json > /dev/null
+          curl -fsS http://localhost:3000/ | grep -qi "<div id=\"root\""
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v

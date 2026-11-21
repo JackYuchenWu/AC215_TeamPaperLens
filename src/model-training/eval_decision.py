@@ -36,7 +36,7 @@ from PIL import Image  # noqa: E402
 from dishmatch_core import decision, merge, prompts, synth_menu  # noqa: E402
 from dishmatch_core.labels import normalize_name  # noqa: E402
 from dishmatch_core.preprocess import load_image, resize_max_side, to_jpeg_bytes  # noqa: E402
-from dishmatch_core.schemas import Candidate, MenuDoc, MenuDocLLM  # noqa: E402
+from dishmatch_core.schemas import Candidate, MenuDoc  # noqa: E402
 
 
 def load_env() -> None:
@@ -66,7 +66,8 @@ def build_menus(records: list[dict], n_menus: int, per_menu: int, seed: int, out
         for image_id in pending:
             name = by_id[image_id]["dish_name"].lower()
             if len(chunk) < per_menu and name not in used:
-                chunk.append(image_id); used.add(name)
+                chunk.append(image_id)
+                used.add(name)
             else:
                 rest.append(image_id)
         pending = rest
@@ -162,7 +163,8 @@ async def main() -> int:
     args = ap.parse_args()
 
     data, out = Path(args.data), Path(args.out)
-    records = [json.loads(l) for l in (data / "raw" / "v1" / "records.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    lines = (data / "raw" / "v1" / "records.jsonl").read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines if line.strip()]
     menus = build_menus(records, args.menus, args.per_menu, args.seed, out)
     print(f"{len(menus)} menus x {args.per_menu} dishes = {sum(len(m['items']) for m in menus)} samples")
 
@@ -266,10 +268,12 @@ async def main() -> int:
     (report_dir / f"decision_comparison_{stamp}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     md = [f"# Decision model comparison ({stamp})", "",
           f"{len(menus)} synthetic menus x {args.per_menu} dishes; {n_done} samples scored; "
-          f"{missing} true dishes lost by stage 1 ({s.vllm_model}, prompt {prompts.PROMPT_VERSION}). Chance top-1 = {1 / args.per_menu:.2f}.", "",
+          f"{missing} true dishes lost by stage 1 ({s.vllm_model}, prompt {prompts.PROMPT_VERSION}). "
+          f"Chance top-1 = {1 / args.per_menu:.2f}.", "",
           "| decider | top-1 | top-3 | MRR | latency s |", "|---|---|---|---|---|"]
     for r in rows:
-        md.append(f"| {r['decider']} | {r['top1']:.3f} | {r['top3']:.3f} | {r['mrr']:.3f} | {r['latency_s'] if r['latency_s'] is not None else ''} |")
+        latency = r["latency_s"] if r["latency_s"] is not None else ""
+        md.append(f"| {r['decider']} | {r['top1']:.3f} | {r['top3']:.3f} | {r['mrr']:.3f} | {latency} |")
     (report_dir / f"decision_comparison_{stamp}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
     await d1.aclose()

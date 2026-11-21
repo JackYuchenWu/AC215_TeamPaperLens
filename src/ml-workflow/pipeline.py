@@ -39,6 +39,7 @@ def on_gpu(task):
     task.set_retry(num_retries=GPU_RETRIES, backoff_duration="600s", backoff_factor=1.0, backoff_max_duration="600s")
     return task
 
+
 # $0 data uri  $1 out_root  $2 run  $3 variant name  $4 lora_target  $5 rank  $6 alpha (0 = 2*rank)
 # $7 epochs  $8 max_steps  $9 eval_max_per_source  $10 metrics output path.
 # LoRA variants are named <name>-r<rank>; the W&B / model-card run name is <run>-<variant>.

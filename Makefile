@@ -5,6 +5,7 @@ GCP_PROJECT ?= ac215-513523
 CLOUDRUN_REGION ?= us-central1
 
 .PHONY: help env up down logs test test-backend test-frontend pipeline
+.PHONY: lint lint-python lint-frontend test-unit test-integration test-system coverage ci-local
 .PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke finetune-local vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs
 .PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts cloudrun-stop cloudrun-start
 .PHONY: pipeline-smoke pipeline-full pipeline-compile
@@ -13,6 +14,11 @@ help:
 	@echo "make env          copy .env.example to .env (if missing)"
 	@echo "make up | down    start / stop frontend (:3000) + backend (:8000) with Docker Compose"
 	@echo "make test         backend tests (in the api image) + frontend tests"
+	@echo "--- CI checks, runnable locally (same commands as .github/workflows/ci.yml; see TESTING.md) ---"
+	@echo "make lint         flake8 over src/ + ESLint, Prettier and tsc over the frontend"
+	@echo "make test-unit | test-integration | test-system   one backend test layer"
+	@echo "make coverage     backend coverage (fails under 50%) + frontend coverage"
+	@echo "make ci-local     lint + coverage + docker compose build: what CI runs on every push"
 	@echo "make pipeline     offline data pipeline (docker-compose.pipeline.yml)"
 	@echo "--- Serverless deployment on Cloud Run (src/deployment/cloudrun, src/deployment/README.md) ---"
 	@echo "make cloudrun-setup         one-time: APIs, service accounts, secret, Docker Hub mirror (project owner)"
@@ -54,12 +60,36 @@ logs:
 
 test: test-backend test-frontend
 
+# Backend tests run inside the api-service image (Python 3.12 + the dev dependency group), so the
+# only local requirement is Docker. CI runs the same pytest commands with uv on the runner.
+PYTEST_IN_IMAGE = MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm --no-deps --entrypoint "" api-service 	python -m pytest /app/dishmatch-core/tests /app/api-service/tests
+
 test-backend: env
 	$(COMPOSE) build api-service
-	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm --no-deps --entrypoint "" api-service python -m pytest -q /app/dishmatch-core/tests /app/api-service/tests
+	$(PYTEST_IN_IMAGE) -q
+
+test-unit test-integration test-system: env
+	$(COMPOSE) build api-service
+	$(PYTEST_IN_IMAGE) -q -m $(@:test-%=%)
 
 test-frontend:
-	cd src/frontend-app && npm ci --silent && npm test -- --run
+	cd src/frontend-app && npm ci --silent && npm test
+
+coverage: env
+	$(COMPOSE) build api-service
+	$(PYTEST_IN_IMAGE) -q --cov --cov-report=term-missing --cov-fail-under=50
+	cd src/frontend-app && npm ci --silent && npm run test:coverage
+
+lint: lint-python lint-frontend
+
+lint-python:
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR):/repo" -w /repo python:3.12-slim 		sh -c "pip install -q --root-user-action=ignore 'flake8>=7.0' && flake8 src"
+
+lint-frontend:
+	cd src/frontend-app && npm ci --silent && npm run lint && npm run typecheck
+
+ci-local: lint coverage
+	$(COMPOSE) build
 
 # --- offline pipeline ----------------------------------------------------------------------
 pipeline: env

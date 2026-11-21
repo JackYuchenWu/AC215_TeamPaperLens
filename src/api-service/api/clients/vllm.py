@@ -22,14 +22,15 @@ class VllmMenuReader:
     name = "vllm"
 
     def __init__(self, base_url: str, api_key: str, model: str, timeout_s: float = 120.0, max_tokens: int = 3000,
-                 auth: httpx.Auth | None = None):
+                 auth: httpx.Auth | None = None, transport: httpx.AsyncBaseTransport | None = None):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.max_tokens = max_tokens
         self.timeout_s = timeout_s
         # one httpx client for both the OpenAI calls and /health, so the service-to-service token
         # (Cloud Run) rides on every request; "Authorization" keeps carrying MODEL_API_KEY
-        self._http = httpx.AsyncClient(timeout=timeout_s, auth=auth)
+        # (``transport`` lets tests answer with an httpx.MockTransport instead of a live server)
+        self._http = httpx.AsyncClient(timeout=timeout_s, auth=auth, transport=transport)
         # retries with backoff on 429 / 5xx: Cloud Run sheds requests while the reader's instance starts
         self._client = AsyncOpenAI(base_url=self.base_url, api_key=api_key or "none", timeout=timeout_s, max_retries=5,
                                    http_client=self._http)

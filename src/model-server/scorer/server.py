@@ -180,7 +180,8 @@ def score(req: ScoreRequest) -> ScoreResponse:
     t0 = time.perf_counter()
     with _lock, torch.inference_mode():
         img_in = proc(images=im, return_tensors="pt").to(_state["device"])
-        img = _pooled(model.get_image_features(**{k: (v.to(model.dtype) if v.is_floating_point() else v) for k, v in img_in.items()}))
+        img_in = {k: (v.to(model.dtype) if v.is_floating_point() else v) for k, v in img_in.items()}
+        img = _pooled(model.get_image_features(**img_in))
         img = img / img.norm(dim=-1, keepdim=True)
         txt_in = proc(text=req.texts, padding="max_length", max_length=TEXT_MAX_LENGTH, truncation=True,
                       return_tensors="pt").to(_state["device"])

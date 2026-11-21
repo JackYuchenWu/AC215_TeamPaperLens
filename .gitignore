@@ -7,6 +7,8 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+coverage.xml
+test-results*.xml
 
 # Virtual environments
 .venv/
@@ -51,6 +53,7 @@ docker-compose.override.yml
 
 # Node (frontend)
 node_modules/
+coverage/
 
 # Vertex AI: last image built by src/model-finetune/vertex/build_image.sh (local pointer)
 src/model-finetune/vertex/.last_image

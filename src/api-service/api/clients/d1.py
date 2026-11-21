@@ -16,10 +16,12 @@ log = logging.getLogger("api.d1")
 class D1Client:
     name = "d1-server"
 
-    def __init__(self, base_url: str, api_key: str, timeout_s: float = 60.0):
+    def __init__(self, base_url: str, api_key: str, timeout_s: float = 60.0,
+                 transport: httpx.AsyncBaseTransport | None = None):
         self.base_url = base_url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self._client = httpx.AsyncClient(base_url=self.base_url, headers=self._headers, timeout=timeout_s)
+        self._client = httpx.AsyncClient(base_url=self.base_url, headers=self._headers, timeout=timeout_s,
+                                         transport=transport)
 
     async def ask(self, state: Any, questions: dict[str, dict], jpeg: bytes | None, set_size: int = 16) -> dict[str, Any]:
         body = {"state": state, "questions": questions, "set_size": set_size,

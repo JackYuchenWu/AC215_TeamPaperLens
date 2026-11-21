@@ -64,6 +64,14 @@ stage 0 (useful while calibrating). The deployed values are set by `src/deployme
 cd src/api-service && uv sync && uv run python -m pytest -q ../dishmatch-core/tests tests
 ```
 
-or `make test-backend` to run them inside the image. All tests use fake clients: no network, no
-weights. They cover the flow, the partial-failure policy, request ids, the error body and the
-per-model health. `src/deployment/smoke.sh <url>` is the integration test against a deployment.
+or `make test-backend` to run them inside the image. All tests use fake clients (`tests/fakes.py`):
+no network, no weights. They are split by layer, and `-m unit|integration|system` picks one:
+
+| Directory | Layer | What it covers |
+|---|---|---|
+| `tests/unit/` | unit | model clients against `httpx.MockTransport`, auth, settings, cache, errors |
+| `tests/integration/` | integration | the app through `TestClient`: the flow, the partial-failure policy, request ids, the error body, per-model health |
+| `tests/system/` | system | user flows over real HTTP against uvicorn, using the photos in `docs/samples/` |
+
+`src/deployment/smoke.sh <url>` checks a live deployment. Coverage, CI and the full strategy are in
+[TESTING.md](../../TESTING.md).

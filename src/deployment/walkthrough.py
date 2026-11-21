@@ -46,7 +46,7 @@ async def main() -> int:
     from api.config import Settings
     from dishmatch_core import decision, merge, prompts
     from dishmatch_core.preprocess import load_image, resize_max_side, to_jpeg_bytes
-    from dishmatch_core.schemas import Explanation, MenuDoc, MenuDocLLM
+    from dishmatch_core.schemas import MenuDoc, MenuDocLLM
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--dish", default=str(ROOT / "docs/samples/dish_photo.jpg"))
@@ -83,7 +83,8 @@ async def main() -> int:
     else:
         hr("STAGE 0  gate (d1-2B)  one call per image, state=None, media=the image")
         qd, qm = prompts.gate_question("dish"), prompts.gate_question("menu")
-        print("dish question :", json.dumps(qd)); print("menu question :", json.dumps(qm))
+        print("dish question :", json.dumps(qd))
+        print("menu question :", json.dumps(qm))
         t = time.perf_counter()
         gate = await asyncio.gather(d1.ask(None, qd, dish), *[d1.ask(None, qm, m) for m in menus])
         print(f"raw answers   : {json.dumps(gate)}   ({time.perf_counter() - t:.2f}s)")
@@ -108,9 +109,12 @@ async def main() -> int:
         usage = getattr(reader, "last_usage", {})
         print(f"\n--- menu {i}: raw model output ({len(raw)} chars, {dt:.1f}s, prompt {usage.get('prompt_tokens')} tokens, "
               f"completion {usage.get('completion_tokens')} tokens) ---\n{raw}")
-        print(f"--- parsed: language={doc.menu_language} currency={doc.currency} cuisine={doc.cuisine_hint} items={len(doc.items)}")
+        print(f"--- parsed: language={doc.menu_language} currency={doc.currency} "
+              f"cuisine={doc.cuisine_hint} items={len(doc.items)}")
         for it in doc.items:
-            print(f"   {it.id} {'food ' if it.is_food else 'drink'} {it.name_original!r} -> {it.name_english!r} | {it.price} {it.currency or ''} | {it.description_visual}")
+            kind = "food " if it.is_food else "drink"
+            print(f"   {it.id} {kind} {it.name_original!r} -> {it.name_english!r} | "
+                  f"{it.price} {it.currency or ''} | {it.description_visual}")
         docs.append(doc)
         trace["stage1"]["menus"].append({"raw": raw, "seconds": round(dt, 2), "parsed": doc.model_dump()})
 
@@ -137,8 +141,10 @@ async def main() -> int:
         print("cosine / p_match=sigmoid(scale*cos+bias) / p_choice=softmax(scale*cos):")
         for cid, co, pm, pc in zip(ids, res["cosine"], res["p_match"], res["p_choice"]):
             print(f"  {cid}: cos={co:.4f}  p_match={pm:.3f}  p_choice={pc:.3f}")
-        p_match = dict(zip(ids, res["p_match"])); p_choice = dict(zip(ids, res["p_choice"]))
-        choice = max(p_choice, key=p_choice.get); conf = p_choice[choice]
+        p_match = dict(zip(ids, res["p_match"]))
+        p_choice = dict(zip(ids, res["p_choice"]))
+        choice = max(p_choice, key=p_choice.get)
+        conf = p_choice[choice]
         p_choice[prompts.NONE_OPTION] = max(0.0, 1.0 - max(p_match.values()))
         trace["stage2"] = {"texts": texts, "result": res, "seconds": round(dt, 2)}
     elif single:
@@ -168,9 +174,12 @@ async def main() -> int:
         p_choice, choice, conf = decision.parse_choice_answer(a2, [c.id for c in short])
         for cid in ids:
             p_choice.setdefault(cid, 0.0)
-        print(f"two passes ({dt:.2f}s): pass 1 {len(q1)} yes/no over all, shortlist {short_ids}; pass 2 choice over the shortlist")
-        print("raw pass 1:", json.dumps(a1)[:1500]); print("raw pass 2:", json.dumps(a2, indent=1))
-        trace["stage2"] = {"state": state, "pass1": {"questions": q1, "answers": a1}, "pass2": {"questions": q2, "answers": a2}, "seconds": round(dt, 2)}
+        print(f"two passes ({dt:.2f}s): pass 1 {len(q1)} yes/no over all, shortlist {short_ids}; "
+              "pass 2 choice over the shortlist")
+        print("raw pass 1:", json.dumps(a1)[:1500])
+        print("raw pass 2:", json.dumps(a2, indent=1))
+        trace["stage2"] = {"state": state, "pass1": {"questions": q1, "answers": a1},
+                           "pass2": {"questions": q2, "answers": a2}, "seconds": round(dt, 2)}
 
     ranked = decision.rank(cands, p_match, p_choice)
     verdict = decision.decide(ranked, p_choice, choice, conf, decision.Thresholds(s.tau_none, s.tau_match))
@@ -182,7 +191,8 @@ async def main() -> int:
     rule = "P(none)=1-max P(match); " if use_siglip else ""
     print(f"decision rule : winner=argmax P(choice); {rule}abstain if P(none)>{s.tau_none} or P(match_winner)<{s.tau_match}")
     print(f"decision      : {verdict.model_dump()}")
-    trace["ranking"] = [r.model_dump() for r in ranked]; trace["decision"] = verdict.model_dump()
+    trace["ranking"] = [r.model_dump() for r in ranked]
+    trace["decision"] = verdict.model_dump()
 
     # ---- explanation ------------------------------------------------------------------------
     hr("EXPLANATION (Qwen3.5-4B)  optional, after the decision; never changes it")
@@ -201,7 +211,8 @@ async def main() -> int:
     else:
         print("abstained: no explanation requested")
 
-    out = Path(args.out) if args.out else ROOT / "data" / "walkthrough" / f"walkthrough_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out = Path(args.out) if args.out else ROOT / "data" / "walkthrough" / f"walkthrough_{stamp}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(trace, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nfull trace written to {out}")

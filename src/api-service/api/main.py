@@ -126,7 +126,8 @@ def create_app(components: Components | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError):
         """Missing or malformed form fields: the same {"error", "detail"} body as every other error."""
-        errors = [{"field": ".".join(str(p) for p in e.get("loc", ()) if p != "body") or "request", "msg": e.get("msg", "invalid")}
+        errors = [{"field": ".".join(str(p) for p in e.get("loc", ()) if p != "body") or "request",
+                   "msg": e.get("msg", "invalid")}
                   for e in exc.errors()]
         first = errors[0] if errors else {"field": "request", "msg": "invalid request"}
         body = ErrorBody(error=f"{first['field']}: {first['msg']}", detail={"field": first["field"], "errors": errors},
@@ -198,8 +199,9 @@ def create_app(components: Components | None = None) -> FastAPI:
                 "model_card": {k: v for k, v in c.model_card.items() if k != "experiments"},
                 "cache": {"menus": len(c.menu_cache), "hits": c.menu_cache.hits, "misses": c.menu_cache.misses}}
 
-    @app.post("/api/match", response_model=MatchResponse, responses={400: {"model": ErrorBody}, 422: {"model": ErrorBody},
-                                                                      503: {"model": ErrorBody}, 504: {"model": ErrorBody}})
+    @app.post("/api/match", response_model=MatchResponse,
+              responses={400: {"model": ErrorBody}, 422: {"model": ErrorBody},
+                         503: {"model": ErrorBody}, 504: {"model": ErrorBody}})
     async def match(request: Request, dish_image: UploadFile = File(...), menu_images: list[UploadFile] = File(...),
                     top_k: int | None = Form(None), explain: bool | None = Form(None)):
         c = comps()

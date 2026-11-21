@@ -57,7 +57,8 @@ def data_fingerprint(data_dir: Path) -> dict:
     from dishmatch_core.versioning import content_fingerprint
 
     return {"fingerprint": content_fingerprint(m), "ft_data_version": m.get("ft_data_version"),
-            "config_hash": m.get("config_hash"), "counts": m.get("counts"), "input_fingerprint": m.get("inputs", {}).get("input_fingerprint")}
+            "config_hash": m.get("config_hash"), "counts": m.get("counts"),
+            "input_fingerprint": m.get("inputs", {}).get("input_fingerprint")}
 
 
 def init_wandb(cfg: TrainConfig, extra: dict):

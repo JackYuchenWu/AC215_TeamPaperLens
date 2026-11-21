@@ -22,5 +22,20 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // `npm run test:coverage` (CI): text table in the log, HTML + lcov + JSON summary in coverage/
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/__tests__/**',
+        'src/main.tsx',
+        'src/setupTests.ts',
+        'src/vite-env.d.ts',
+        'src/types.ts',
+        'src/mocks/**',
+      ],
+      reporter: ['text', 'html', 'lcov', 'json-summary'],
+      thresholds: { lines: 70, statements: 70, functions: 70, branches: 60 },
+    },
   },
 });

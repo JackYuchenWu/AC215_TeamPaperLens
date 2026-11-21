@@ -1,5 +1,7 @@
 # Dish-to-Menu Matcher
 
+[![CI](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml/badge.svg?branch=milestone4)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml)
+
 Upload a dish photo and one or more menu photos. The API returns which menu item the dish is, with a
 ranked list and a confidence level. Qwen3.5-9B reads the menus, and SigLIP 2 So400m, fine-tuned with
 LoRA, matches the photo against the items.
@@ -194,13 +196,14 @@ appears in that request's log lines.
 Every JSON format is in [API.md](API.md). The module guide is
 [src/api-service/README.md](src/api-service/README.md).
 
-**Tests:** 58 unit tests with fake models (no network, no weights), the frontend tests, and a smoke
-test against a deployment.
+**Tests:** 83 backend tests (56 unit, 20 integration, 7 system, all with fake models: no network,
+no weights), 52 frontend tests, 19 fine-tuning tests, and a smoke test against a deployment. See
+[TESTING.md](TESTING.md) for what each layer covers.
 
 ```bash
-make test             # api-service + dishmatch-core (39) and the frontend
+make test             # api-service + dishmatch-core (83) and the frontend (52)
 make finetune-test    # finetune-data + model-finetune (19)
-make cloudrun-smoke   # integration: health, version, one full match on the public URL
+make cloudrun-smoke   # health, version, one full match on the public URL
 ```
 
 ## 5. Monitoring
@@ -237,6 +240,31 @@ The full description is in [src/deployment/README.md](src/deployment/README.md#m
 | Serverless training on Vertex AI | job `all-vertex-v3` (id `4074732445486809088`); specs in [src/model-finetune/vertex/jobs/](src/model-finetune/vertex/jobs/) |
 | Vertex AI pipeline run | `dishmatch-siglip-finetune-20261111023433`; `gs://ac215-513523-dishmatch/finetune-runs/full-20261111-023432/sweep_summary.json` |
 | Deployed service answering requests | [docs/ms3/cloudrun_deployment.md](docs/ms3/cloudrun_deployment.md): `curl` calls and responses against the live URL |
+
+## Continuous integration and testing
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push and pull
+request:
+
+| Job | What it checks |
+|---|---|
+| `lint` | flake8 over `src/`; ESLint, Prettier and tsc over the frontend |
+| `test-backend` | pytest by layer (unit, integration, system), with coverage; fails below 50% |
+| `test-frontend` | Vitest component, API-client and user-journey tests, with coverage thresholds |
+| `build` | `docker compose build`, then the stack boots and `/health` answers through the frontend proxy |
+
+Each run's summary page shows the test counts per layer and the coverage tables. Current local
+figures: backend 80%, frontend 96% of lines.
+
+```bash
+make lint             # the CI lint checks, locally
+make test-unit        # or test-integration / test-system
+make coverage         # backend (gate: 50%) + frontend coverage
+make ci-local         # lint + coverage + image build
+```
+
+The testing strategy, the tools, and how to run every check by hand are in
+[TESTING.md](TESTING.md).
 
 ## Local development
 

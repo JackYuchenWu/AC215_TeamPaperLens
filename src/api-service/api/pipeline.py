@@ -209,7 +209,8 @@ async def _decide(c: Components, dish: bytes, cands: list[Candidate], cuisine: s
     return p_match, p_choice, choice, conf
 
 
-async def orchestrate(c: Components, dish_bytes: bytes, menu_bytes: list[bytes], top_k: int | None, explain: bool | None) -> MatchResponse:
+async def orchestrate(c: Components, dish_bytes: bytes, menu_bytes: list[bytes], top_k: int | None,
+                      explain: bool | None) -> MatchResponse:
     s = c.settings
     top_k = top_k or s.top_k
     explain = s.explain_default if explain is None else explain

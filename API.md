@@ -355,7 +355,7 @@ On `/api/match/stream`, the same body arrives as an `error` event with an added 
 | `top_k` capped at 10 | `api/pipeline.py` |
 | `/docs` and `/openapi.json` forwarded; `proxy_buffering off` on the stream path; 32 MB body limit | `src/frontend-app/nginx.conf` |
 | Stream reader, stage-driven button, "waking up" state, photo resize before upload | `src/frontend-app/src/api.ts`, `App.tsx`, `PrimaryButton.tsx` |
-| Tests: stream event order with fake clients, error shape, `scorer_model` present | `src/api-service/tests/test_api.py`, frontend tests |
+| Tests: stream event order with fake clients, error shape, `scorer_model` present | `src/api-service/tests/integration/test_api.py`, frontend tests (see TESTING.md) |
 | `src/api-service/README.md` updated: SigLIP scorer instead of d1-server, this file linked | docs |
 
 Version string in `create_app()` becomes `0.3.0`.

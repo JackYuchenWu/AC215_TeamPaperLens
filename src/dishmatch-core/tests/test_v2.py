@@ -103,7 +103,6 @@ def test_confidence_is_perplexity_based():
 
 def test_decide_reports_confidence_fields():
     cands = _cands(3)
-    ids = [c.id for c in cands]
     p_match = {"m0-01": 0.3, "m0-02": 0.3, "m0-03": 0.1}
     p_choice = {"m0-01": 0.45, "m0-02": 0.45, "m0-03": 0.10, prompts.NONE_OPTION: 0.0}
     ranked = decision.rank(cands, p_match, p_choice)

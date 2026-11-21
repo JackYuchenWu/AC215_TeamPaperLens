@@ -203,8 +203,10 @@ def verify(out_dir: Path, sb: dict) -> None:
     m = AutoModel.from_pretrained(str(out_dir))
     AutoProcessor.from_pretrained(str(out_dir))
     scale, bias = float(m.logit_scale.exp()), float(m.logit_bias)
-    if not (math.isclose(scale, sb["logit_scale"], rel_tol=2e-3) and math.isclose(bias, sb["logit_bias"], rel_tol=2e-3, abs_tol=2e-3)):
-        raise RuntimeError(f"reloaded scale/bias {scale:.4f}/{bias:.4f} != trained {sb['logit_scale']:.4f}/{sb['logit_bias']:.4f}")
+    if not (math.isclose(scale, sb["logit_scale"], rel_tol=2e-3)
+            and math.isclose(bias, sb["logit_bias"], rel_tol=2e-3, abs_tol=2e-3)):
+        raise RuntimeError(f"reloaded scale/bias {scale:.4f}/{bias:.4f} != "
+                           f"trained {sb['logit_scale']:.4f}/{sb['logit_bias']:.4f}")
     if any("lora_" in n for n, _ in m.named_parameters()):
         raise RuntimeError("saved model still contains LoRA parameters")
     log.info("verified: reloads with AutoModel/AutoProcessor, scale %.4f, bias %.4f, dtype %s", scale, bias,
