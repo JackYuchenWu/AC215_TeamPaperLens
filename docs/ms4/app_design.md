@@ -139,7 +139,7 @@ so they run on Cloud Run. The deployed app runs all four parts on Cloud Run.
 | Training | PyTorch, PEFT, Weights and Biases, Vertex AI custom jobs, Kubeflow Pipelines |
 | Storage | Google Cloud Storage |
 | Packaging and deployment | Docker, Docker Compose, Cloud Run |
-| Testing and CI | pytest, Vitest, Testing Library, flake8, ESLint, Prettier, GitHub Actions |
+| Testing and CI | pytest, Vitest, Testing Library, Playwright, flake8, ESLint, Prettier, GitHub Actions |
 
 We used the following design patterns.
 
@@ -247,7 +247,7 @@ All code lives under `src`. Each folder is one component with its own dependenci
 
 | Group | Folder | What it holds |
 |---|---|---|
-| Frontend | `src/frontend-app` | The React app. The `components` folder holds the interface parts, `api.ts` holds the API client, and `__tests__` holds the tests. The nginx settings are here too. |
+| Frontend | `src/frontend-app` | The React app. The `components` folder holds the interface parts, `api.ts` holds the API client, `__tests__` holds the component tests, and `e2e` holds the browser tests. The nginx settings are here too. |
 | Backend | `src/api-service` | The FastAPI app. The file `main.py` defines the endpoints, `pipeline.py` runs the steps of a match, and `clients` holds one client for each model. The tests are split into unit, integration and system folders. |
 | Backend | `src/dishmatch-core` | The shared package with the data formats, the prompts and the decision rules. |
 | Backend | `src/model-server` | The two model services, which are the scorer server and the settings for the menu reader. |

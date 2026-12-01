@@ -1,4 +1,4 @@
-"""Fake model clients and request helpers shared by the unit, integration and system tests.
+"""Fake model clients and request helpers shared by the unit, integration, system and browser tests.
 
 The fakes implement the same async interface as the real clients in api/clients (read_menu,
 explain, judge, ask, score, healthy) and return canned, deterministic answers, so the whole
@@ -132,6 +132,13 @@ class FakeScorer:
 
     async def healthy(self) -> bool:
         return True
+
+
+def dish_or_menu(jpeg: bytes) -> str:
+    """Stand-in for the SigLIP gate: tells a dish photo from a menu photo by size. The pipeline
+    resizes the dish to at most 512 px (DISH_MAX_SIDE) and keeps menus up to 2048 px, and the menu
+    sample is larger than 512 px, so a long side above 512 means a menu."""
+    return "menu" if max(Image.open(io.BytesIO(jpeg)).size) > 512 else "dish"
 
 
 def png(size: tuple[int, int] = (64, 48)) -> bytes:

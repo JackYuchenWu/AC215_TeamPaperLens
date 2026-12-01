@@ -149,7 +149,7 @@ loading state and the error state.
 
 ## Tests and continuous integration
 
-GitHub Actions runs four jobs on every push and every pull request.
+GitHub Actions runs five jobs on every push and every pull request.
 
 | Job | What it checks |
 |---|---|
@@ -157,15 +157,17 @@ GitHub Actions runs four jobs on every push and every pull request.
 | Backend tests | The unit, integration and system tests with pytest. The job fails when coverage is below 50 percent. |
 | Frontend tests | The component tests, the API client tests and a full user journey with Vitest. |
 | Build | Both Docker images are built and started. The job then checks that the app answers. |
+| End to end tests | A real browser drives both containers, with fake models behind the API. |
 
-The backend has 83 tests and 80 percent coverage. The frontend has 52 tests and 96 percent line
-coverage. Each run shows the test counts and the coverage on its summary page.
+The backend has 83 tests and 80 percent coverage. The frontend has 53 tests and 96 percent line
+coverage. Four more tests run in a real browser. Each run shows the test counts and the coverage on its summary page.
 
 You can run the same checks on your machine.
 
 ```bash
 make lint
 make test
+make test-e2e
 make coverage
 ```
 

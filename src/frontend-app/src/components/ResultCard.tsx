@@ -31,8 +31,10 @@ export default function ResultCard({ response }: Props) {
   const level = confidenceLevel(decision.confidence_level);
   const label = CONFIDENCE_LABEL[level];
   const score = clamp01(decision.confidence_score);
-  const price = formatPrice(winner.price, winner.currency);
-  const lang = menus.find((m) => m.menu_index === winner.menu_index)?.menu_language;
+  const menu = menus.find((m) => m.menu_index === winner.menu_index);
+  // the reader often gives the currency once for the whole menu and not for each item
+  const price = formatPrice(winner.price, winner.currency ?? menu?.currency ?? null);
+  const lang = menu?.menu_language;
   const others = ranking.filter((r) => r.id !== winner.id).slice(0, 2);
 
   return (

@@ -54,6 +54,8 @@ docker-compose.override.yml
 # Node (frontend)
 node_modules/
 coverage/
+playwright-report/
+test-results/
 
 # Vertex AI: last image built by src/model-finetune/vertex/build_image.sh (local pointer)
 src/model-finetune/vertex/.last_image

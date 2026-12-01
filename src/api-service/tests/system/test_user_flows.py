@@ -23,17 +23,14 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-import io
-
 import httpx
 import pytest
 import uvicorn
-from PIL import Image
 
 from api.config import Settings
 from api.main import create_app
 from api.pipeline import Components
-from tests.fakes import FakeDecider, FakeReader, FakeScorer, png
+from tests.fakes import FakeDecider, FakeReader, FakeScorer, dish_or_menu, png
 
 SAMPLES = Path(__file__).resolve().parents[4] / "docs" / "samples"
 
@@ -50,13 +47,6 @@ def _sample(name: str, fallback_size: tuple[int, int]) -> tuple[str, bytes, str]
 
 DISH = _sample("dish_photo.jpg", (224, 224))
 MENU = _sample("menu_photo.png", (1000, 1488))
-
-
-def dish_or_menu(jpeg: bytes) -> str:
-    """Stand-in for the SigLIP gate: tells the two photos apart by size. The pipeline resizes the
-    dish to at most 512 px (DISH_MAX_SIDE) and keeps menus up to 2048 px, and the menu sample is
-    larger than 512 px, so a long side above 512 means a menu."""
-    return "menu" if max(Image.open(io.BytesIO(jpeg)).size) > 512 else "dish"
 
 
 def _free_port() -> int:

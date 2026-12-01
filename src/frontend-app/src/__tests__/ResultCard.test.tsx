@@ -19,6 +19,15 @@ describe('ResultCard', () => {
     expect(container.textContent).not.toMatch(/%/);
   });
 
+  it("uses the menu's currency when the item has none", () => {
+    const response: MatchResponse = {
+      ...highConfidence,
+      ranking: highConfidence.ranking.map((r) => ({ ...r, currency: null })),
+    };
+    render(<ResultCard response={response} />);
+    expect(screen.getByText('120 THB')).toBeTruthy();
+  });
+
   it('fills the bar from confidence_score and colours it by confidence_level', () => {
     render(<ResultCard response={highConfidence} />);
     expect(screen.getByText('High confidence')).toBeTruthy();

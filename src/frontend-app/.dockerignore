@@ -3,3 +3,5 @@ dist
 coverage
 .git
 *.log
+playwright-report
+test-results

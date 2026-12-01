@@ -5,7 +5,7 @@ GCP_PROJECT ?= ac215-513523
 CLOUDRUN_REGION ?= us-central1
 
 .PHONY: help env up down logs test test-backend test-frontend pipeline
-.PHONY: lint lint-python lint-frontend test-unit test-integration test-system coverage ci-local
+.PHONY: lint lint-python lint-frontend test-unit test-integration test-system test-e2e coverage ci-local
 .PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke finetune-local vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs
 .PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts cloudrun-stop cloudrun-start
 .PHONY: pipeline-smoke pipeline-full pipeline-compile
@@ -17,6 +17,7 @@ help:
 	@echo "--- CI checks, runnable locally (same commands as .github/workflows/ci.yml; see TESTING.md) ---"
 	@echo "make lint         flake8 over src/ + ESLint, Prettier and tsc over the frontend"
 	@echo "make test-unit | test-integration | test-system   one backend test layer"
+	@echo "make test-e2e     browser tests (Playwright) against both containers, API on fake models"
 	@echo "make coverage     backend coverage (fails under 50%) + frontend coverage"
 	@echo "make ci-local     lint + coverage + docker compose build: what CI runs on every push"
 	@echo "make pipeline     offline data pipeline (docker-compose.pipeline.yml)"
@@ -74,6 +75,16 @@ test-unit test-integration test-system: env
 
 test-frontend:
 	cd src/frontend-app && npm ci --silent && npm test
+
+# Browser end-to-end tests: both containers, with the API on fake models (docker-compose.e2e.yml),
+# driven by Playwright. PW_CHANNEL=chrome uses the installed Google Chrome instead of downloading
+# Playwright's own Chromium. The stack is stopped afterwards, whatever the result.
+E2E_COMPOSE = $(COMPOSE) -f docker-compose.yml -f docker-compose.e2e.yml
+
+test-e2e:
+	$(E2E_COMPOSE) up -d --build
+	cd src/frontend-app && npm ci --silent && { [ -n "$$PW_CHANNEL" ] || npx playwright install chromium; } && npx playwright test; \
+	  status=$$?; cd ../.. && $(E2E_COMPOSE) down; exit $$status
 
 coverage: env
 	$(COMPOSE) build api-service
