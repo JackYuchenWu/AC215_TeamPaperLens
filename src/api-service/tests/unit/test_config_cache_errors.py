@@ -92,8 +92,8 @@ def test_build_components_wires_the_real_clients_from_settings():
     assert isinstance(build_components(Settings(DECISION_MODEL="d1")).decider, D1Client)
 
 
-def test_build_components_refuses_the_unbuilt_lite_backend():
+def test_build_components_accepts_only_the_remote_backend():
     from api.main import build_components
 
-    with pytest.raises(RuntimeError, match="lite"):
+    with pytest.raises(RuntimeError, match="must be remote"):
         build_components(Settings(MODEL_BACKEND="lite"))

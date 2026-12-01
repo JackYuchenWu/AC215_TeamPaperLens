@@ -1,5 +1,5 @@
 # Build context is ./src so the shared dishmatch-core package can be copied in.
-# Thin image: no torch, no OCR. (Milestone M4 adds a LITE=1 build argument for local engines.)
+# Thin image: no torch, no OCR. The models run as separate GPU services.
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 ENV PYTHONUNBUFFERED=1 \

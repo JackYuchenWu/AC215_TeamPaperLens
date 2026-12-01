@@ -39,8 +39,8 @@ log = setup_logging("api-service")
 def build_components(settings: Settings | None = None) -> Components:
     settings = settings or Settings()
     card = settings.apply_model_card()
-    if settings.model_backend == "lite":
-        raise RuntimeError("MODEL_BACKEND=lite is not built yet (milestone M4); use remote")
+    if settings.model_backend != "remote":
+        raise RuntimeError("MODEL_BACKEND must be remote: both models run as separate GPU services")
     from api.clients.auth import model_auth
     from api.clients.d1 import D1Client
     from api.clients.scorer import ScorerClient
