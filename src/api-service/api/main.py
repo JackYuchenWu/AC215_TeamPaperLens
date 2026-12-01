@@ -10,7 +10,7 @@ The backend holds no model weights: menu reading goes to vLLM (the reader), gate
 the SigLIP scorer. On Cloud Run both are private services reached with an identity token
 (api/clients/auth.py). Every response carries a request id (X-Request-Id header, ``request_id``
 in the body) that also tags the structured log lines. ``create_app(components)`` lets tests
-inject fake clients. The target design is API.md.
+inject fake clients. The API specification is API.md.
 """
 
 from __future__ import annotations

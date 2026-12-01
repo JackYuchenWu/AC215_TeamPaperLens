@@ -89,7 +89,7 @@ The last command writes its report into the folder `coverage`.
 
 A smoke test script checks a running app from the outside. It calls the health endpoint and the
 version endpoint, then sends the sample photos for one full match. It needs both models, so it is
-not part of CI. The script needs curl and a `python` command.
+not part of CI. The script needs curl and Python.
 
 ```bash
 bash src/deployment/smoke.sh http://localhost:8000

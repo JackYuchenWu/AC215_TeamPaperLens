@@ -10,7 +10,8 @@ Two models do the work. Qwen 3.5 reads the menu photos. SigLIP 2, which we fine 
 photos, matches the dish photo against the menu items.
 
 You can try the deployed app at https://dishmatch-155769169649.us-central1.run.app. The models
-sleep when nobody uses the app, so the first match can take several minutes.
+sleep when nobody uses the app. After a quiet period they need about 12 minutes to start, and the
+badge in the corner shows `warming` until they are ready.
 
 ## Documents
 

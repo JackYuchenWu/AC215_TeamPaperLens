@@ -1,4 +1,5 @@
-// Mirrors the backend schemas (PLAN_V2.md section 2.5). Keep field names identical.
+// Mirrors the backend schemas in src/dishmatch-core/dishmatch_core/schemas.py.
+// Keep field names identical.
 
 export interface MenuItem {
   id: string;
@@ -80,6 +81,6 @@ export interface ApiErrorBody {
 /** What the header badge shows. */
 export type Badge = 'live' | 'warming' | 'lite';
 
-/** Screen states from PLAN_V2.md section 4.2. */
+/** Screen states. The wireframes are in docs/ms4/app_design.md. */
 export type Status =
   'idle' | 'ready' | 'gating' | 'reading' | 'matching' | 'result' | 'abstained' | 'error';

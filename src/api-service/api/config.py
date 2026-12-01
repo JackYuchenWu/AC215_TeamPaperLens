@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # id-token: the services are private Cloud Run services; send a Google identity token for
     #           this service account in X-Serverless-Authorization (api/clients/auth.py)
     model_auth: str = Field("none", alias="MODEL_AUTH")
-    # siglip: SigLIP 2 scorer service on the GPU VM (gate + match); the default
+    # siglip: the SigLIP 2 scorer service (gate + match); the default
     # qwen:   the menu-reading VLM judges with first-token log-probabilities (ablation)
     # d1:     LiquidAI d1-2B through d1-server (experiments only)
     decision_model: str = Field("siglip", alias="DECISION_MODEL")
