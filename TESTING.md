@@ -1,69 +1,96 @@
 # Testing
 
+This document explains how we test Dish Match, which tools we use, and how you can run the tests
+yourself.
+
 ## Strategy
 
-The app's two models need GPUs, and CI has none. So the backend tests swap the model clients for
-fakes (`src/api-service/tests/fakes.py`) that return fixed answers. Everything else runs for real:
-the routes, image checks, pipeline, cache and error handling. The real model clients are tested
-separately, against hand-written HTTP responses served by `httpx.MockTransport`.
+The two models need GPUs, and the CI machines have none. The backend tests therefore replace the
+two model clients with fakes that return fixed answers. Everything else runs for real. This
+includes the endpoints, the photo checks, the steps of a match, the cache and the error handling.
+The real model clients have their own tests, which answer them with prepared HTTP responses.
 
-| Layer | Location | What it tests |
-|---|---|---|
-| Unit (56) | `src/api-service/tests/unit/`, `src/dishmatch-core/tests/` | Model clients, auth, config, cache, errors; menu parsing, merging, decision rules |
-| Integration (20) | `src/api-service/tests/integration/` | The FastAPI app end to end in-process: every endpoint, the photo check, ranking, abstaining, cache, error responses |
-| System (7) | `src/api-service/tests/system/` | Full user flows over real HTTP against a running server, with the sample photos in `docs/samples/` |
-| Frontend (52) | `src/frontend-app/src/__tests__/` | Components, the API client, and a full user journey in the UI |
+The tests are split into four layers.
+
+| Layer | Tests | Location | What it covers |
+|---|---|---|---|
+| Unit | 56 | `src/api-service/tests/unit` and `src/dishmatch-core/tests` | Single functions and classes. Examples are the model clients, the settings, the cache, the menu merging and the decision rules. |
+| Integration | 20 | `src/api-service/tests/integration` | The whole API running inside the test process. The tests call every endpoint and check the ranking, the cache and the error responses. |
+| System | 7 | `src/api-service/tests/system` | Complete user flows over real HTTP against a running server, using the sample photos. |
+| Frontend | 52 | `src/frontend-app/src/__tests__` | The interface components, the API client and one complete user journey through the page. |
 
 ## Tools
 
-- **Backend:** pytest, pytest-asyncio, pytest-cov, httpx, uvicorn, flake8
-- **Frontend:** Vitest, Testing Library, `@vitest/coverage-v8`, ESLint, Prettier, TypeScript
+| Area | Tools |
+|---|---|
+| Backend tests | pytest, `pytest-asyncio`, `pytest-cov`, httpx, Uvicorn |
+| Backend lint | flake8 |
+| Frontend tests | Vitest, Testing Library, the V8 coverage provider for Vitest |
+| Frontend lint | ESLint, Prettier, the TypeScript compiler |
 
 ## Coverage
 
-| Area | Coverage | Minimum enforced in CI |
+| Area | Coverage today | Minimum that CI enforces |
 |---|---|---|
-| Backend (`api` + `dishmatch_core`) | 80% | 50% |
-| Frontend | 96% of lines | 70% |
+| Backend | 80 percent | 50 percent |
+| Frontend | 96 percent of lines | 70 percent |
+
+The backend number covers the API code and the shared core package.
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request:
+GitHub Actions runs the [CI workflow](.github/workflows/ci.yml) on every push and every pull
+request. The workflow has four jobs.
 
-- **Lint:** flake8, ESLint, Prettier and the TypeScript type check.
-- **Backend tests:** the unit, integration and system layers, then the coverage check.
-- **Frontend tests:** Vitest with coverage.
-- **Build:** builds both Docker images, starts them, and checks that `/health` answers.
+1. **Lint** runs flake8, ESLint, Prettier and the TypeScript type check.
+2. **Backend tests** runs the unit, integration and system layers. It fails when coverage is
+   below the minimum.
+3. **Frontend tests** runs Vitest with coverage.
+4. **Build** builds both Docker images, starts them, and checks that the app answers.
 
-Each run's summary page shows the test counts and coverage. The reports can be downloaded from the
-run's **Artifacts**.
+The summary page of each run shows the test counts for each layer and the coverage tables. You can
+download the full reports from the Artifacts section of the run.
 
-## Running the tests manually
+## Run the tests yourself
 
-With Docker and make:
+The simplest way needs Docker, Node.js and make.
 
-```bash
-make lint          # all linters
-make test          # all backend and frontend tests
-make test-unit     # one layer: test-unit, test-integration or test-system
-make coverage      # coverage reports, with the 50% check
-```
+| Command | What it runs |
+|---|---|
+| `make lint` | Every linter |
+| `make test` | Every backend test and every frontend test |
+| `make test-unit` | One backend layer. The other two commands are `make test-integration` and `make test-system`. |
+| `make coverage` | The tests with coverage reports and the 50 percent check |
 
-Without make. Backend (needs [uv](https://docs.astral.sh/uv/)):
+You can also run the tools directly. The backend needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cd src/api-service
 uv sync
-uv run pytest ../dishmatch-core/tests tests              # all layers
-uv run pytest ../dishmatch-core/tests tests -m system    # one layer: unit, integration or system
-uv run pytest ../dishmatch-core/tests tests --cov --cov-report=html   # report in htmlcov/
+uv run pytest ../dishmatch-core/tests tests
 ```
 
-Frontend:
+Add `-m unit`, `-m integration` or `-m system` to the last command to run one layer. Add
+`--cov --cov-report=html` to write a coverage report into the folder `htmlcov`.
+
+The frontend needs Node.js.
 
 ```bash
 cd src/frontend-app
 npm ci
-npm run lint && npm run typecheck
-npm run test:coverage                                    # report in coverage/
+npm run lint
+npm run typecheck
+npm run test:coverage
+```
+
+The last command writes its report into the folder `coverage`.
+
+## Check a running app
+
+A smoke test script checks a running app from the outside. It calls the health endpoint and the
+version endpoint, then sends the sample photos for one full match. It needs both models, so it is
+not part of CI. The script needs curl and a `python` command.
+
+```bash
+bash src/deployment/smoke.sh http://localhost:8000
 ```
