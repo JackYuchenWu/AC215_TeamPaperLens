@@ -55,6 +55,12 @@ permissions:
   contents: read
   id-token: write
 
+# an explicit `shell: bash` runs every step with -eo pipefail, so a failed Cloud Build inside
+# `build_image ... | grep | tail` fails the step instead of submitting a pipeline on missing images
+defaults:
+  run:
+    shell: bash
+
 env:
   GCP_PROJECT: ac215-513523
   GCS_BUCKET: ac215-513523-dishmatch
