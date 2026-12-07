@@ -1,0 +1,24 @@
+{
+  "displayName": "dishmatch: app unreachable",
+  "documentation": {
+    "content": "The uptime check on the public app (GET /api/version every 5 minutes from several regions) failed for 10 minutes. The web or api container of the `dishmatch` Cloud Run service is not serving: check the service's revisions and logs in the Cloud Run console, or `make cloudrun-status` and `make cloudrun-logs`.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "uptime check failing",
+      "conditionThreshold": {
+        "filter": "resource.type = \"uptime_url\" AND metric.type = \"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.labels.check_id = \"CHECK_ID\"",
+        "aggregations": [
+          {"alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_NEXT_OLDER", "crossSeriesReducer": "REDUCE_COUNT_FALSE", "groupByFields": ["resource.label.*"]}
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 1,
+        "duration": "600s",
+        "trigger": {"count": 1}
+      }
+    }
+  ],
+  "alertStrategy": {"autoClose": "1800s"}
+}

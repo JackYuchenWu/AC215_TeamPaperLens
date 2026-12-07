@@ -1,144 +1,186 @@
-# Dish-to-Menu Matcher — AC215 Milestone 2
+# Dish Match
 
-Restaurant menus rarely have pictures. Our app takes a **photo of a dish** and a **photo of the
-menu**, reads the menu (OCR), extracts the dish names (parser), ranks the names against the
-photo with **CLIP**, and returns the most likely dish names.
+[![CI](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml/badge.svg?branch=milestone4)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml)
 
-This repository contains the Milestone 2 backend: a reproducible, containerized pipeline
-(data ingestion, preprocessing, baseline model + experiments) and a FastAPI service the
-frontend will call. See [PLAN.md](PLAN.md) for the design rationale.
+Dish Match finds a dish on a menu. You upload a photo of a dish and one or more photos of a menu.
+The app tells you which menu item the dish is, how confident it is, and which other items are
+close.
 
-## Project structure
+Two models do the work. Qwen 3.5 reads the menu photos. SigLIP 2, which we fine tuned on dish
+photos, matches the dish photo against the menu items.
 
-```
-.
-├── docker-compose.yml          API + ChromaDB; pipeline stages behind the `pipeline` profile
-├── Makefile                    make run | all | pipeline | api | test | down
-├── .env.example                configuration template (copy to .env)
-├── PLAN.md                     MS2 plan, architecture, versioning scheme, next steps
-├── data/                       bind-mounted artifacts (git-ignored); the dataset archive lives here
-├── reports/ms2/                evidence: logs, sample input -> output, metrics
-└── src/
-    ├── dishmatch-core/         shared package: OCR engines, menu parsers, CLIP matcher, versioning, metrics
-    ├── data-collector/         dataset -> data/raw/<v>/        (manifest with SHA-256s)
-    ├── data-processor/         raw -> data/processed/<v>/      (224px images, synthetic menus, OCR, dish names)
-    ├── model-training/         processed -> data/models/<v>/   (zero-shot CLIP experiments, model card, Chroma index)
-    ├── api-service/            FastAPI: /api/match, /api/menu/parse, /api/match/text, /api/similar
-    ├── frontend-app/           (placeholder, owned by the frontend work)
-    └── deployment/ ml-workflow/ model-deploy/ mcp-service/   (template placeholders for later milestones)
-```
+You can try the deployed app at https://dishmatch-155769169649.us-central1.run.app. The models
+sleep when nobody uses the app. After a quiet period they need about 12 minutes to start, and the
+badge in the corner shows `warming` until they are ready.
 
-Every service has its own `Dockerfile`, `pyproject.toml` (managed with [uv](https://docs.astral.sh/uv/)),
-`README.md` and, where meaningful, `tests/`.
+## Documents
 
-## Pipeline
+| Document | What it covers |
+|---|---|
+| [Application design](docs/ms4/app_design.md) | The interface, the architecture, the data flow and the code organization |
+| [API.md](API.md) | Every endpoint with example requests and responses |
+| [TESTING.md](TESTING.md) | The testing strategy, the tools and how to run the tests |
+| [Milestone 3 report](docs/ms3/README.md) | Model training, the training pipeline, cloud deployment and monitoring |
+| [STORAGE.md](STORAGE.md) | The layout of the cloud storage bucket |
 
-```
- data/chinese_food_caption.tar.gz
-          │
-          ▼
- ┌─────────────────┐  raw/v1   ┌─────────────────┐ processed/v1 ┌─────────────────┐ models/v1
- │ data-collector  │──────────►│ data-processor  │─────────────►│ model-training  │──────────┐
- └─────────────────┘ images +  └─────────────────┘ images224/   └─────────────────┘ experiment│
-   720 dish photos   manifest    resize, synthetic   menus/ ocr/     CLIP zero-shot   log, model│
-   + captions                    menus, OCR, parse   dishes/         grid + Chroma    card      │
-                                                                      index ─────► chromadb     │
-                                                                                                ▼
-                        dish photo + menu photo ──► api-service (FastAPI :8000) ──► ranked dish names
-```
+## Components
 
-**Dataset.** [`zmao/chinese_food_caption`](https://huggingface.co/datasets/zmao/chinese_food_caption):
-720 photos of Chinese dishes whose filename is the caption. Used for evaluation only at this
-milestone. Because the dataset has no menus, the processor renders **synthetic menus** that list
-the sampled dish names with prices, section headers, descriptions and footer noise (varied fonts,
-case, dot leaders, blur, rotation), with exact ground truth, so OCR, extraction and ranking all
-get real metrics.
-
-## Quick start
-
-Prerequisites: Docker Desktop with Compose v2 (no GPU needed). The dataset archive
-`data/chinese_food_caption.tar.gz` is already in `data/` (the collector downloads it if missing).
-
-```bash
-cp .env.example .env        # or: make env
-docker compose up --build   # or: make run  -> ChromaDB + API only
-```
-
-This builds the API image and starts ChromaDB and the API on <http://localhost:8000>
-(interactive docs at `/docs`). **It does not run the data pipeline or re-evaluate the model**:
-the collect/process/train stages are behind the Compose profile `pipeline`, so they only run
-when you ask for them:
-
-```bash
-docker compose --profile pipeline up --build   # or: make all  -> collect -> process -> train, then API
-make pipeline                                  # the three stages only, no API
-make collect | make process | make train       # a single stage
-```
-
-Stages run in order (each waits for the previous one to finish successfully) and index the
-embeddings in ChromaDB. On a laptop CPU the first run takes roughly 10 to 15 minutes including
-model downloads; later runs skip stages whose `manifest.json` already matches the configuration
-(`docker compose --profile pipeline run --rm -e FORCE=true <stage>` to redo one).
-
-Without a pipeline run (for example on a fresh clone, since `data/` is git-ignored) the API still
-serves `/api/match`, `/api/menu/parse` and `/api/match/text` using `PRIMARY_CLIP_MODEL` and
-`PROMPT_TEMPLATE` from `.env`; only `/api/similar` (ChromaDB index) and the manifest lineage in
-`/api/version` need the pipeline outputs.
-If ports 8000 or 8011 are busy on your machine, change `API_PORT` / `CHROMA_EXTERNAL_PORT` in `.env`.
-
-Other commands:
-
-```bash
-make api          # same as make run
-make test         # unit tests (core package + API contract tests, no downloads)
-make down         # stop; make clean also removes the Chroma/model-cache volumes
-```
-
-Try the API once it is up (these sample files are produced by the pipeline; `reports/ms2/sample/` has a committed pair):
-
-```bash
-curl -s -F dish_image=@data/processed/v1/images224/img_0000.jpg -F menu_image=@data/processed/v1/menus/menu_000.png -F top_k=3 http://localhost:8000/api/match
-```
-
-## Data and model versioning
-
-| Variable | Default | Names |
+| Component | Folder | What it does |
 |---|---|---|
-| `DATA_VERSION` | `v1` | `data/raw/<v>`, `data/processed/<v>` |
-| `MODEL_VERSION` | `v1` | `data/models/<v>` |
+| Frontend | `src/frontend-app` | The web page. It is built with React and served by nginx. |
+| API | `src/api-service` | The backend. It receives the photos, calls the two models and returns the answer. It is built with FastAPI. |
+| Shared package | `src/dishmatch-core` | The data formats, the prompts and the decision rules that the other Python components share. |
+| Model services | `src/model-server` | The menu reader and the scorer. Each one runs as its own service and needs a GPU. |
+| Training | `src/finetune-data`, `src/model-finetune`, `src/ml-workflow` | The code that prepares the data, fine tunes the scorer and runs the training pipeline on Vertex AI. |
+| Deployment | `src/deployment` | The scripts that deploy the app to Cloud Run and set up monitoring. |
 
-Each stage writes a `manifest.json` containing its configuration hash, the dataset id and
-archive SHA-256 (collector), the SHA-256 of the upstream manifest it consumed (processor,
-trainer) and the SHA-256 of every file it produced. `GET /api/version` reports the versions and
-manifests behind the running API, so any prediction can be traced to an exact data snapshot.
-This is the lightweight alternative to DVC we chose for MS2; the manifests are DVC-compatible
-inputs if we adopt it later.
+## Run the app locally
 
-## Configuration
+You need Docker. Start the app from the top folder of the repository.
 
-All configuration is via environment variables (`.env`, loaded by Compose). Key knobs:
+```bash
+make up
+```
 
-| Variable | Default | Effect |
-|---|---|---|
-| `OCR_ENGINE` | `paddle` | `paddle` (PaddleOCR 3) or `tesseract`; Paddle falls back to Tesseract if it cannot load |
-| `MENU_PARSER` | `rules` | `rules` or `llm` (Qwen2.5-0.5B-Instruct) |
-| `RUN_LLM_PARSER_EXPERIMENT` | `false` | also run the LLM parser in the processor and log its recall |
-| `DISHES_PER_MENU` | `10` | menu size (chance level for top-1 is 1/this) |
-| `CLIP_MODELS` | B/32, B/16 | checkpoints evaluated by the trainer |
-| `PRIMARY_CLIP_MODEL` | B/32 | checkpoint served by the API and indexed in Chroma |
-| `MAX_IMAGES`, `MAX_EVAL_SAMPLES` | all | subsample for quick smoke tests |
+This command builds and starts the frontend container and the API container. You can then open
+these addresses.
 
-Secrets: none are needed locally. For GCP (later milestones) keep service-account keys outside
-the repo and point `GOOGLE_APPLICATION_CREDENTIALS` at a mounted path; never commit `.env`.
+| What | Address |
+|---|---|
+| The app | http://localhost:3000 |
+| The API | http://localhost:8000 |
+| The interactive API page | http://localhost:8000/docs |
 
-## Results
+Stop the app with this command.
 
-See [reports/ms2/](reports/ms2/) for pipeline logs, a sample request/response and the
-experiment table produced by `model-training` (`data/models/v1/metrics.md`).
+```bash
+make down
+```
 
-## Next steps
+### Connect the models
 
-1. Frontend (`src/frontend-app`) calling `/api/match` and `/api/menu/parse`.
-2. Real menu photos: collect a small labelled set and compare OCR on photos vs renders.
-3. Adapt CLIP: linear probe / light fine-tuning on dish photos; try larger checkpoints.
-4. Deploy `api-service` to Cloud Run with images in Artifact Registry (`src/deployment`).
+The frontend and the API start without the models, but a match needs both model services. Both
+need a GPU, so they do not run inside the two local containers. The API finds them through three
+settings in the file `.env`, which `make up` creates from `.env.example` the first time.
+
+| Setting | Meaning |
+|---|---|
+| `VLLM_URL` | The address of the menu reader |
+| `SCORER_URL` | The address of the scorer |
+| `MODEL_API_KEY` | The key that both model services expect |
+
+If your Google account has access to our cloud project, you can connect the local app to the
+deployed models. The default addresses in `.env` already match the steps below.
+
+1. Install the tunnel tool once.
+
+   ```bash
+   gcloud components install cloud-run-proxy
+   ```
+
+2. Open a tunnel to the menu reader and leave it running in its own terminal.
+
+   ```bash
+   gcloud run services proxy dishmatch-reader --region us-east4 --port 8001 --project ac215-513523
+   ```
+
+3. Open a tunnel to the scorer and leave it running in another terminal.
+
+   ```bash
+   gcloud run services proxy dishmatch-scorer --region us-east4 --port 8003 --project ac215-513523
+   ```
+
+4. Print the model key and write it after `MODEL_API_KEY=` in the file `.env`.
+
+   ```bash
+   gcloud secrets versions access latest --secret model-api-key --project ac215-513523
+   ```
+
+5. Run `make up`. The models sleep when idle, so the badge shows `warming` for up to 12 minutes
+   before it turns to `live`.
+
+On a machine with an NVIDIA GPU you can instead run both model services yourself. The steps are in
+the [model server guide](src/model-server/README.md).
+
+When the models cannot be reached, the page still loads. The badge in the corner shows `lite`, and
+a match shows an error sentence.
+
+### See the interface without the models
+
+The frontend has a mock mode that answers with a stored sample response. It needs Node.js and no
+backend.
+
+```bash
+cd src/frontend-app
+npm install
+VITE_MOCK=1 npm run dev
+```
+
+Then open http://localhost:5173.
+
+## Use the app
+
+1. Open the app and wait until the badge in the corner shows `live`.
+2. Add a photo of your dish. You can use `docs/samples/dish_photo.jpg`.
+3. Add one to five photos of the menu. You can use `docs/samples/menu_photo.png`.
+4. Press **Find my dish**. The button shows the current step while the app works.
+5. Read the best match and its confidence. Open **See what we read** to check every item the app
+   found on the menu.
+
+You can also call the API directly.
+
+```bash
+curl -s -F dish_image=@docs/samples/dish_photo.jpg -F menu_images=@docs/samples/menu_photo.png http://localhost:8000/api/match
+```
+
+## Demo
+
+This screenshot shows the frontend after a real match. It was taken on 1 December 2026 from the
+local app at `http://localhost:3000`. The local API called the two models on Cloud Run.
+
+![The app showing the best match for the sample dish photo](docs/ms4/img/screenshot_4_result.png)
+
+The frontend sent the two sample photos to `POST /api/match`. The API answered with status 200
+after 18.5 seconds. The reader found 10 items on the menu, which took 18.2 seconds, and the scorer
+chose Ginger Chicken and Broccoli with high confidence.
+
+The [application design](docs/ms4/app_design.md) shows a screenshot of every screen, including the
+loading state and the error state.
+
+## Tests and continuous integration
+
+GitHub Actions runs five jobs on every push and every pull request.
+
+| Job | What it checks |
+|---|---|
+| Lint | flake8 on the Python code. ESLint, Prettier and the TypeScript compiler on the frontend. |
+| Backend tests | The unit, integration and system tests with pytest. The job fails when coverage is below 50 percent. |
+| Frontend tests | The component tests, the API client tests and a full user journey with Vitest. |
+| Build | Both Docker images are built and started. The job then checks that the app answers. |
+| End to end tests | A real browser drives both containers, with fake models behind the API. |
+
+The backend has 83 tests and 80 percent coverage. The frontend has 53 tests and 96 percent line
+coverage. Four more tests run in a real browser. Each run shows the test counts and the coverage on its summary page.
+
+You can run the same checks on your machine.
+
+```bash
+make lint
+make test
+make test-e2e
+make coverage
+```
+
+[TESTING.md](TESTING.md) explains the strategy and every command.
+
+## Model training and cloud deployment
+
+We fine tuned the scorer with LoRA on two public sets of dish photos. The training runs on Vertex
+AI, and a Vertex AI pipeline automates the steps from data preparation to model export. On the
+CNFOOD 241 test set the fine tuned scorer picks the right item from a menu of ten 98 percent of
+the time. The model scored 89 percent before fine tuning.
+
+The deployed app runs on Cloud Run as three services. One public service holds the frontend and
+the API. Two private services run the models on GPUs and shut down when they are idle.
+
+The [Milestone 3 report](docs/ms3/README.md) has the details, the commands and the results.

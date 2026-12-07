@@ -1,198 +1,230 @@
-"""api-service: FastAPI backend for the dish-to-menu matcher.
+"""api-service: FastAPI backend for the dish-to-menu matcher (v2).
 
-Endpoints
-    GET  /health              liveness + which components are loaded
-    GET  /api/version         data/model versions and lineage the API was built from
-    POST /api/menu/parse      menu image -> OCR lines + extracted dish names
-    POST /api/match           dish image + menu image -> ranked dish names (the proposal's flow)
-    POST /api/match/text      dish image + comma-separated names -> ranked names (skips OCR)
-    POST /api/similar         dish image -> nearest dataset dishes from ChromaDB (image->image)
+    GET  /health            which stages are reachable
+    GET  /api/version       mode, model ids, prompt version, thresholds, data/model versions
+    POST /api/match         dish_image + menu_images[1..N] -> MatchResponse
+    POST /api/menu/parse    menu_images -> parsed menus
+    POST /api/match/text    dish_image + dish_names -> ranking (stage 2 only)
 
-The heavy components (CLIP, OCR, parser, Chroma) are created once at startup and kept on
-``app.state`` so tests can inject fakes.
+The backend holds no model weights: menu reading goes to vLLM (the reader), gate and decision to
+the SigLIP scorer. On Cloud Run both are private services reached with an identity token
+(api/clients/auth.py). Every response carries a request id (X-Request-Id header, ``request_id``
+in the body) that also tags the structured log lines. ``create_app(components)`` lets tests
+inject fake clients. The API specification is API.md.
 """
 
 from __future__ import annotations
 
-import io
-import json
 import logging
 import os
+import secrets
 import time
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image, ImageOps, UnidentifiedImageError
+from fastapi.responses import JSONResponse
 
-from dishmatch_core import paths
+from api import pipeline
+from api.config import Settings
+from api.errors import PipelineError
+from api.pipeline import Components
 from dishmatch_core.logging_utils import setup_logging
+from dishmatch_core.schemas import ErrorBody, HealthResponse, MatchResponse, MenuDoc
 
 log = setup_logging("api-service")
 
 
-@dataclass
-class Components:
-    matcher: Any = None
-    ocr: Any = None
-    parser: Any = None
-    chroma_collection: Any = None
-    model_card: dict = field(default_factory=dict)
-    prompt_template: str = "food"
-    versions: dict = field(default_factory=dict)
+def build_components(settings: Settings | None = None) -> Components:
+    settings = settings or Settings()
+    card = settings.apply_model_card()
+    if settings.model_backend != "remote":
+        raise RuntimeError("MODEL_BACKEND must be remote: both models run as separate GPU services")
+    from api.clients.auth import model_auth
+    from api.clients.d1 import D1Client
+    from api.clients.scorer import ScorerClient
+    from api.clients.vllm import VllmMenuReader
 
-
-def _read_json(path: Path) -> dict:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {}
-
-
-def load_components() -> Components:
-    """Build the real components from env + the model card written by model-training."""
-    from dishmatch_core.clip_matcher import ClipMatcher
-    from dishmatch_core.menu_parser import get_menu_parser
-    from dishmatch_core.ocr import get_ocr_engine
-
-    c = Components()
-    models_dir = paths.models_dir()
-    c.model_card = _read_json(models_dir / "model_card.json")
-    if not c.model_card:
-        log.warning("No model card at %s (pipeline not run?); using PRIMARY_CLIP_MODEL/PROMPT_TEMPLATE from env", models_dir)
-    model_name = c.model_card.get("model") or os.environ.get("PRIMARY_CLIP_MODEL", "openai/clip-vit-base-patch32")
-    # Order: explicit env > model card written by model-training > "menu" (best template for B/32 in MS2)
-    c.prompt_template = os.environ.get("PROMPT_TEMPLATE") or c.model_card.get("prompt_template", "menu")
-    c.matcher = ClipMatcher(model_name)
-    c.ocr = get_ocr_engine()
-    c.parser = get_menu_parser()
-    c.versions = {
-        "data_version": paths.data_version(),
-        "model_version": paths.model_version(),
-        "model": model_name,
-        "prompt_template": c.prompt_template,
-        "ocr_engine": getattr(c.ocr, "name", None),
-        "menu_parser": getattr(c.parser, "name", None),
-        "raw_manifest": {k: v for k, v in _read_json(paths.raw_dir() / "manifest.json").items()
-                         if k in ("dataset", "archive_sha256", "n_images", "config_hash", "created_at")},
-        "processed_manifest": {k: v for k, v in _read_json(paths.processed_dir() / "manifest.json").items()
-                               if k in ("config_hash", "created_at", "ocr_engine_used", "n_menus", "upstream_fingerprint")},
-        "model_card": {k: v for k, v in c.model_card.items() if k != "chroma"},
-    }
-    if os.environ.get("SKIP_CHROMA", "false").lower() != "true":
-        try:
-            from dishmatch_core.chroma_utils import collection_name, get_chroma_client
-
-            client = get_chroma_client(retries=5, wait=2.0)
-            c.chroma_collection = client.get_collection(collection_name(paths.data_version(), model_name))
-            log.info("Chroma collection ready: %s (%d vectors)", c.chroma_collection.name, c.chroma_collection.count())
-        except Exception as exc:  # noqa: BLE001
-            log.warning("ChromaDB unavailable, /api/similar disabled: %s", exc)
-    return c
+    reader = VllmMenuReader(settings.vllm_url, settings.model_api_key, settings.vllm_model,
+                            timeout_s=settings.read_timeout_s, max_tokens=settings.menu_max_tokens,
+                            auth=model_auth(settings.model_auth, settings.vllm_url))
+    scorer = ScorerClient(settings.scorer_url, settings.model_api_key, timeout_s=settings.decide_timeout_s,
+                          auth=model_auth(settings.model_auth, settings.scorer_url))
+    decider = D1Client(settings.d1_url, settings.model_api_key, timeout_s=settings.decide_timeout_s) \
+        if settings.decision_model == "d1" else None
+    return Components(settings=settings, reader=reader, decider=decider, scorer=scorer, model_card=card)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if getattr(app.state, "components", None) is None:
-        t0 = time.perf_counter()
-        app.state.components = load_components()
-        log.info("Components loaded in %.1fs", time.perf_counter() - t0)
+        app.state.components = build_components()
+        log.info("components ready: mode=%s vlm=%s d1=%s", app.state.components.settings.model_backend,
+                 app.state.components.settings.vllm_url, app.state.components.settings.d1_url)
     yield
 
 
 def create_app(components: Components | None = None) -> FastAPI:
-    app = FastAPI(title="Dish-to-Menu Matcher API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Dish-to-Menu Matcher API", version="0.3.0", lifespan=lifespan)
     app.state.components = components
-    origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins or ["*"], allow_methods=["*"], allow_headers=["*"])
+    app.state.health_cache = (0.0, None)
+    settings = components.settings if components else Settings()
+    app.add_middleware(CORSMiddleware, allow_origins=settings.origins(), allow_methods=["*"], allow_headers=["*"],
+                       expose_headers=["X-Request-Id"])
+
+    def request_id(request: Request) -> str | None:
+        return getattr(request.state, "request_id", None)
+
+    @app.middleware("http")
+    async def _request_log(request: Request, call_next):
+        """One structured line per request (monitoring: status, latency, errors in Cloud Logging),
+        tagged with the request id that the response carries as X-Request-Id and in its body."""
+        rid = request.headers.get("x-request-id") or f"r_{secrets.token_hex(4)}"
+        request.state.request_id = rid
+        t0 = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            response.headers["X-Request-Id"] = rid
+            status = response.status_code
+            return response
+        finally:
+            ms = round((time.perf_counter() - t0) * 1000, 1)
+            if request.url.path != "/health" or status >= 500:      # keep health probes out of the logs
+                log.log(logging.WARNING if status >= 500 else logging.INFO,
+                        "%s %s %d %.0fms", request.method, request.url.path, status, ms,
+                        extra={"fields": {"event": "request", "request_id": rid, "method": request.method,
+                                          "path": request.url.path, "status": status, "latency_ms": ms}})
+
+    def _log_match(result, n_menus: int) -> None:
+        """Per-match metrics for monitoring: stage timings, menu size, decision, confidence."""
+        try:
+            d = result.model_dump() if hasattr(result, "model_dump") else dict(result)
+            dec = d.get("decision") or {}
+            log.info("match done", extra={"fields": {
+                "event": "match", "menus": n_menus, "timings_ms": d.get("timings_ms"),
+                "n_candidates": dec.get("n_candidates"), "abstained": dec.get("abstained"),
+                "confidence_score": dec.get("confidence_score"), "confidence_level": dec.get("confidence_level")}})
+        except Exception:  # noqa: BLE001 - logging must never break a response
+            log.debug("could not log match metrics", exc_info=True)
 
     def comps() -> Components:
         c = app.state.components
         if c is None:
-            raise HTTPException(503, "components not loaded yet")
+            raise PipelineError("components not loaded yet", {"status": 503})
         return c
 
-    async def read_image(upload: UploadFile, what: str) -> Image.Image:
-        data = await upload.read()
-        if not data:
-            raise HTTPException(400, f"{what}: empty file")
-        try:
-            im = Image.open(io.BytesIO(data))
-            im.load()
-        except (UnidentifiedImageError, OSError) as exc:
-            raise HTTPException(400, f"{what}: not a valid image ({exc})") from exc
-        return ImageOps.exif_transpose(im).convert("RGB")
+    @app.exception_handler(PipelineError)
+    async def _pipeline_error(request: Request, exc: PipelineError):
+        status = exc.status_code if exc.status_code != 500 else int(exc.detail.get("status", 500))
+        if status >= 500:
+            log.warning("%s: %s %s", exc.__class__.__name__, exc.message, exc.detail)
+        body = ErrorBody(error=exc.message, detail=exc.detail, request_id=request_id(request))
+        return JSONResponse(status_code=status, content=body.model_dump())
 
-    def parse_menu(c: Components, menu_img: Image.Image) -> dict:
-        t0 = time.perf_counter()
-        lines = c.ocr.read(menu_img)
-        t_ocr = time.perf_counter() - t0
-        names = c.parser.extract([l.text for l in lines])
-        return {"ocr_engine": getattr(c.ocr, "name", None), "menu_parser": getattr(c.parser, "name", None),
-                "ocr_lines": [l.to_dict() for l in lines], "dish_names": names,
-                "timings": {"ocr_s": round(t_ocr, 3), "parse_s": round(time.perf_counter() - t0 - t_ocr, 3)}}
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(request: Request, exc: RequestValidationError):
+        """Missing or malformed form fields: the same {"error", "detail"} body as every other error."""
+        errors = [{"field": ".".join(str(p) for p in e.get("loc", ()) if p != "body") or "request",
+                   "msg": e.get("msg", "invalid")}
+                  for e in exc.errors()]
+        first = errors[0] if errors else {"field": "request", "msg": "invalid request"}
+        body = ErrorBody(error=f"{first['field']}: {first['msg']}", detail={"field": first["field"], "errors": errors},
+                         request_id=request_id(request))
+        return JSONResponse(status_code=400, content=body.model_dump())
 
-    def rank(c: Components, dish_img: Image.Image, names: list[str], top_k: int) -> dict:
-        t0 = time.perf_counter()
-        ranking = c.matcher.rank(dish_img, names, c.prompt_template)
-        return {"model": getattr(c.matcher, "model_name", None), "prompt_template": c.prompt_template,
-                "ranking": [{"rank": i + 1, "name": r["name"], "score": round(r["score"], 4), "cosine": round(r["cosine"], 4)}
-                            for i, r in enumerate(ranking[:top_k])],
-                "timings": {"rank_s": round(time.perf_counter() - t0, 3)}}
+    async def _status(client) -> str:
+        """``ready`` | ``starting`` | ``down`` for a model client; fakes may only offer healthy()."""
+        if client is None:
+            return "down"
+        if hasattr(client, "status"):
+            return await client.status()
+        return "ready" if await client.healthy() else "down"
 
     @app.get("/")
     def index():
-        return {"service": "dish-to-menu matcher", "docs": "/docs", "health": "/health", "version": "/api/version"}
+        return {"service": "dish-to-menu matcher", "api": app.version, "docs": "/docs", "health": "/health",
+                "version": "/api/version"}
 
-    @app.get("/health")
-    def health():
+    @app.get("/health", response_model=HealthResponse)
+    async def health():
         c = app.state.components
-        return {"status": "ok" if c else "starting",
-                "components": {"clip": bool(c and c.matcher), "ocr": bool(c and c.ocr), "parser": bool(c and c.parser),
-                               "chroma": bool(c and c.chroma_collection)}}
+        if c is None:
+            return HealthResponse(status="starting", mode="unknown", stages={})
+        ts, cached = app.state.health_cache
+        if cached is not None and time.monotonic() - ts < 10:
+            return cached
+        # Asking the model services also wakes them when they are scaled to zero (Cloud Run): a
+        # client that polls /health while "starting" is warming the models up for its first match.
+        read_state = await _status(c.reader)
+        if c.use_siglip:
+            decide_state, decide_name = await _status(c.scorer), "scorer"
+        elif c.use_qwen_judge:
+            decide_state, decide_name = read_state, "reader"
+        else:
+            decide_state, decide_name = await _status(c.decider), "decider"
+        read_ok, decide_ok = read_state == "ready", decide_state == "ready"
+        stages = {"gate": decide_ok and c.settings.gate_enabled, "read": read_ok, "decide": decide_ok, "explain": read_ok}
+        if read_ok and decide_ok:
+            status = "ok"
+        elif "starting" in (read_state, decide_state):
+            status = "starting"
+        else:
+            status = "degraded"
+        scorer_info = getattr(c.scorer, "info", None) or {}
+        models = {"reader": {"ready": read_ok, "state": read_state, "model": c.settings.vllm_model}}
+        if decide_name != "reader":
+            models[decide_name] = {"ready": decide_ok, "state": decide_state,
+                                   "model": scorer_info.get("model_id") or c.settings.scorer_model_name}
+        resp = HealthResponse(status=status, mode=c.settings.model_backend, stages=stages, models=models)
+        app.state.health_cache = (time.monotonic(), resp)
+        return resp
 
     @app.get("/api/version")
     def version():
-        return comps().versions
-
-    @app.post("/api/menu/parse")
-    async def menu_parse(menu_image: UploadFile = File(...)):
         c = comps()
-        return parse_menu(c, await read_image(menu_image, "menu_image"))
+        s = c.settings
+        info = getattr(c.scorer, "info", None) or {}
+        return {"api": app.version, **c.versions(),
+                "models": {"reader": {"model": s.vllm_model},
+                           "scorer": {"model_id": info.get("model_id"), "dir": info.get("model_dir"),
+                                      "base_model": info.get("base_model") or s.scorer_model_name,
+                                      "base_revision": info.get("base_revision"), "lora": info.get("lora"),
+                                      "data_fingerprint": info.get("data"), "source": info.get("source")}},
+                "thresholds": {"tau_none": s.tau_none, "tau_match": s.tau_match,
+                               "conf_high": s.conf_high, "conf_medium": s.conf_medium,
+                               "gate_menu_min": s.gate_menu_min, "gate_food_min": s.gate_food_min},
+                "limits": {"top_k": s.top_k, "max_menu_images": s.max_menu_images},
+                "model_card": {k: v for k, v in c.model_card.items() if k != "experiments"},
+                "cache": {"menus": len(c.menu_cache), "hits": c.menu_cache.hits, "misses": c.menu_cache.misses}}
 
-    @app.post("/api/match")
-    async def match(dish_image: UploadFile = File(...), menu_image: UploadFile = File(...), top_k: int = Form(5)):
+    @app.post("/api/match", response_model=MatchResponse,
+              responses={400: {"model": ErrorBody}, 422: {"model": ErrorBody},
+                         503: {"model": ErrorBody}, 504: {"model": ErrorBody}})
+    async def match(request: Request, dish_image: UploadFile = File(...), menu_images: list[UploadFile] = File(...),
+                    top_k: int | None = Form(None), explain: bool | None = Form(None)):
         c = comps()
-        dish = await read_image(dish_image, "dish_image")
-        menu = await read_image(menu_image, "menu_image")
-        parsed = parse_menu(c, menu)
-        if not parsed["dish_names"]:
-            raise HTTPException(422, "No dish names could be read from the menu image")
-        ranked = rank(c, dish, parsed["dish_names"], top_k)
-        return {"menu": parsed, **ranked, "timings": {**parsed["timings"], **ranked["timings"]}}
+        dish = await dish_image.read()
+        menus = [await m.read() for m in menu_images]
+        result = await pipeline.orchestrate(c, dish, menus, top_k, explain)
+        result.request_id = request_id(request)
+        _log_match(result, len(menus))
+        return result
 
-    @app.post("/api/match/text")
-    async def match_text(dish_image: UploadFile = File(...), dish_names: str = Form(...), top_k: int = Form(5)):
+    @app.post("/api/menu/parse", response_model=dict[str, list[MenuDoc]])
+    async def menu_parse(menu_images: list[UploadFile] = File(...)):
+        c = comps()
+        return {"menus": await pipeline.parse_only(c, [await m.read() for m in menu_images])}
+
+    @app.post("/api/match/text", response_model=MatchResponse)
+    async def match_text(request: Request, dish_image: UploadFile = File(...), dish_names: str = Form(...),
+                         top_k: int | None = Form(None)):
         c = comps()
         names = [n.strip() for n in dish_names.replace("\n", ",").split(",") if n.strip()]
-        if not names:
-            raise HTTPException(400, "dish_names must contain at least one name")
-        return rank(c, await read_image(dish_image, "dish_image"), names, top_k)
-
-    @app.post("/api/similar")
-    async def similar(dish_image: UploadFile = File(...), top_k: int = Form(5)):
-        c = comps()
-        if c.chroma_collection is None:
-            raise HTTPException(503, "ChromaDB index not available")
-        vec = c.matcher.embed_images([await read_image(dish_image, "dish_image")])[0].tolist()
-        res = c.chroma_collection.query(query_embeddings=[vec], n_results=top_k, include=["metadatas", "distances"])
-        return {"collection": c.chroma_collection.name,
-                "results": [{"image_id": i, "dish_name": m.get("dish_name"), "caption": m.get("caption"),
-                             "similarity": round(1.0 - d, 4)} for i, m, d in
-                            zip(res["ids"][0], res["metadatas"][0], res["distances"][0])]}
+        result = await pipeline.match_text(c, await dish_image.read(), names, top_k)
+        result.request_id = request_id(request)
+        return result
 
     return app
 
@@ -203,4 +235,5 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("api.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8000")), log_level=logging.getLevelName(log.level).lower())
+    uvicorn.run("api.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8000")),
+                log_level=logging.getLevelName(log.level).lower())

@@ -7,6 +7,8 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+coverage.xml
+test-results*.xml
 
 # Virtual environments
 .venv/
@@ -25,6 +27,7 @@ credentials*.json
 
 # Pipeline artifacts (bind-mounted into the containers)
 data/
+Datasets/
 !data/.gitkeep
 .cache/
 
@@ -50,3 +53,12 @@ docker-compose.override.yml
 
 # Node (frontend)
 node_modules/
+coverage/
+playwright-report/
+test-results/
+
+# Vertex AI: last image built by src/model-finetune/vertex/build_image.sh (local pointer)
+src/model-finetune/vertex/.last_image
+
+# uv lockfiles are not committed (images resolve from pyproject.toml)
+uv.lock

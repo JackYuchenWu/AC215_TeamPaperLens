@@ -1,0 +1,121 @@
+{
+  "mode": "remote",
+  "menus": [
+    {
+      "menu_index": 0,
+      "menu_language": "th",
+      "currency": "THB",
+      "cuisine_hint": "Thai",
+      "items": [
+        {
+          "id": "m0-01",
+          "section": "Noodles",
+          "name_original": "ผัดไทยกุ้งสด",
+          "name_english": "Pad Thai with fresh shrimp",
+          "description_visual": "stir-fried thin rice noodles with shrimp, egg, bean sprouts, crushed peanuts and a lime wedge",
+          "price": 120,
+          "currency": "THB",
+          "is_food": true
+        },
+        {
+          "id": "m0-02",
+          "section": "Noodles",
+          "name_original": "ราดหน้าหมู",
+          "name_english": "Rad Na with pork",
+          "description_visual": "wide rice noodles under a thick brown gravy with pork and Chinese broccoli",
+          "price": 110,
+          "currency": "THB",
+          "is_food": true
+        },
+        {
+          "id": "m0-03",
+          "section": "Rice",
+          "name_original": "ข้าวผัดกุ้ง",
+          "name_english": "Shrimp fried rice",
+          "description_visual": "fried rice with shrimp, egg and spring onion, cucumber slices on the side",
+          "price": 100,
+          "currency": "THB",
+          "is_food": true
+        },
+        {
+          "id": "m0-04",
+          "section": "Drinks",
+          "name_original": "ชาเย็น",
+          "name_english": "Thai iced tea",
+          "description_visual": "orange milky iced tea in a tall glass",
+          "price": 50,
+          "currency": "THB",
+          "is_food": false
+        }
+      ]
+    }
+  ],
+  "ranking": [
+    {
+      "id": "m0-01",
+      "menu_index": 0,
+      "name_original": "ผัดไทยกุ้งสด",
+      "name_english": "Pad Thai with fresh shrimp",
+      "description_visual": "stir-fried thin rice noodles with shrimp, egg, bean sprouts, crushed peanuts and a lime wedge",
+      "section": "Noodles",
+      "price": 120,
+      "currency": "THB",
+      "p_match": 0.91,
+      "p_choice": 0.78,
+      "rank": 1
+    },
+    {
+      "id": "m0-03",
+      "menu_index": 0,
+      "name_original": "ข้าวผัดกุ้ง",
+      "name_english": "Shrimp fried rice",
+      "description_visual": "fried rice with shrimp, egg and spring onion, cucumber slices on the side",
+      "section": "Rice",
+      "price": 100,
+      "currency": "THB",
+      "p_match": 0.34,
+      "p_choice": 0.15,
+      "rank": 2
+    },
+    {
+      "id": "m0-02",
+      "menu_index": 0,
+      "name_original": "ราดหน้าหมู",
+      "name_english": "Rad Na with pork",
+      "description_visual": "wide rice noodles under a thick brown gravy with pork and Chinese broccoli",
+      "section": "Noodles",
+      "price": 110,
+      "currency": "THB",
+      "p_match": 0.12,
+      "p_choice": 0.05,
+      "rank": 3
+    }
+  ],
+  "decision": {
+    "winner_id": "m0-01",
+    "confidence": 0.78,
+    "abstained": false,
+    "p_none": 0.02,
+    "reason": "Thin noodles with shrimp and peanuts; the other noodle dish is covered in gravy.",
+    "perplexity": 1.28,
+    "confidence_score": 0.78,
+    "confidence_level": "high",
+    "n_candidates": 3
+  },
+  "timings_ms": {
+    "preprocess": 15,
+    "gate": 90,
+    "read": 4200,
+    "decide": 160,
+    "explain": 900,
+    "total": 5400
+  },
+  "versions": {
+    "vlm_model": "qwen3.5-4b",
+    "decision_model": "LiquidAI/d1-2B",
+    "prompt_version": "2.0",
+    "data_version": "v2",
+    "model_version": "v2"
+  },
+  "warnings": []
+}

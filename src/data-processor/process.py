@@ -169,8 +169,9 @@ def main() -> None:
         for m in menus:
             for it in m["items"]:
                 r = rec_by_id[it["image_id"]]
-                f.write(json.dumps({"image_id": r["id"], "image_path": f"images224/{r['id']}.jpg", "menu_id": m["menu_id"],
-                                    "dish_name": r["dish_name"], "caption": r["caption"], "split": "eval"}, ensure_ascii=False) + "\n")
+                row = {"image_id": r["id"], "image_path": f"images224/{r['id']}.jpg", "menu_id": m["menu_id"],
+                       "dish_name": r["dish_name"], "caption": r["caption"], "split": "eval"}
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     with timed(log, "hashing outputs"):
         files = [p for p in out.rglob("*") if p.is_file() and p.name != "manifest.json"]

@@ -1,0 +1,29 @@
+# Vertex AI CustomJobSpec for run baseline-vertex (submitted 2026-11-07T23:29:08Z by vertex/submit.sh)
+workerPoolSpecs:
+  - machineSpec:
+      machineType: g2-standard-8
+      acceleratorType: NVIDIA_L4
+      acceleratorCount: 1
+    replicaCount: 1
+    diskSpec:
+      bootDiskType: pd-ssd
+      bootDiskSizeGb: 100
+    containerSpec:
+      imageUri: us-central1-docker.pkg.dev/ac215-513523/dishmatch/model-finetune:48d6e8cb85a6-dirty
+      args:
+        - "--lora-target"
+        - "none"
+        - "--run-name"
+        - "baseline-vertex"
+        - "--data-dir"
+        - "gs://ac215-513523-dishmatch/finetune/v1"
+        - "--wandb-mode"
+        - "offline"
+        - "--tags"
+        - "vertex,data-v1,baseline"
+      env:
+        - {name: WANDB_PROJECT, value: "dishmatch-siglip"}
+        - {name: WANDB_DIR, value: /tmp}
+        - {name: HF_HOME, value: /tmp/huggingface}
+baseOutputDirectory:
+  outputUriPrefix: gs://ac215-513523-dishmatch/finetune-runs/baseline-vertex

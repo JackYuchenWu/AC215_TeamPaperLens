@@ -1,0 +1,18 @@
+# Python lint config for CI (.github/workflows/ci.yml) and `make lint`.
+[flake8]
+max-line-length = 130
+# E203: whitespace before ':' in slices (black-style); W503/W504: line break around binary operators;
+# E704: one-line `def f(): ...` stubs in Protocols; E741: `l` as a loop variable for a line
+extend-ignore = E203, E704, E741, W503, W504
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    .pytest_cache,
+    node_modules,
+    data,
+    Datasets,
+    ac215-project
+per-file-ignores =
+    # __init__ files re-export names
+    __init__.py: F401

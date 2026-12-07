@@ -1,0 +1,24 @@
+{
+  "displayName": "dishmatch: server errors on Cloud Run",
+  "documentation": {
+    "content": "More than 5 responses with status 5xx in 5 minutes from any dishmatch Cloud Run service (app, scorer or reader). Look at the structured logs: Logs Explorer, filter `resource.type=\"cloud_run_revision\" AND jsonPayload.event=\"request\" AND jsonPayload.status>=500`, or `make cloudrun-logs`. A `request_id` in a log line is also the X-Request-Id of the failed response.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "5xx responses > 5 per 5 min",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = \"5xx\" AND metadata.user_labels.app = \"dishmatch\"",
+        "aggregations": [
+          {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM", "groupByFields": ["resource.labels.service_name"]}
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 5,
+        "duration": "0s",
+        "trigger": {"count": 1}
+      }
+    }
+  ],
+  "alertStrategy": {"autoClose": "1800s"}
+}

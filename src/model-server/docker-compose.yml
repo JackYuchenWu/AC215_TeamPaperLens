@@ -1,0 +1,130 @@
+# Model services for a machine with an NVIDIA GPU (local development). The deployed app runs the
+# same two containers as Cloud Run services instead (src/deployment/cloudrun).
+#   vllm       Qwen3.5-9B (FP8), OpenAI-compatible API, reads menus (host 127.0.0.1:8001)
+#   scorer     SigLIP 2 So400m + the fine-tuned LoRA, image-text matching + gate (host 127.0.0.1:8003)
+#   d1-server  LiquidAI/d1-2B, experiments only (profile "experiments", host 127.0.0.1:8002)
+# Ports are bound to loopback (MODEL_BIND_ADDR). The app's docker-compose.yml reaches them through
+# host.docker.internal, or through the shared Docker network "dishmatch" (http://vllm:8000,
+# http://scorer:8000) with DISHMATCH_NET_EXTERNAL=true. Both services require MODEL_API_KEY.
+#
+#   cp .env.example .env   # set MODEL_API_KEY
+#   docker compose up -d
+
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.33.0
+    container_name: dishmatch-vllm
+    restart: unless-stopped
+    ipc: host
+    command:
+      - --model
+      - ${VLM_MODEL_ID:-Qwen/Qwen3.5-9B}
+      - --revision
+      - ${VLM_MODEL_REVISION:-c202236235762e1c871ad0ccb60c8ee5ba337b9a}
+      - --served-model-name
+      - ${VLLM_MODEL:-qwen3.5-9b}
+      - --api-key
+      - ${MODEL_API_KEY}
+      - --dtype
+      - bfloat16
+      # FP8 weights: halves the memory traffic that bounds single-request decoding on the L4
+      - --quantization
+      - ${VLLM_QUANTIZATION:-fp8}
+      # JSON without pretty-printing: fewer tokens to generate
+      - --structured-outputs-config
+      - '{"backend": "xgrammar", "disable_any_whitespace": true}'
+      # n-gram speculative decoding: repeated JSON keys are predicted from the prompt/output itself
+      - --speculative-config
+      - '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4, "prompt_lookup_min": 2}'
+      - --max-model-len
+      - "${VLLM_MAX_MODEL_LEN:-16384}"
+      - --max-num-seqs
+      - "${VLLM_MAX_NUM_SEQS:-4}"
+      - --gpu-memory-utilization
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.80}"
+      - --limit-mm-per-prompt
+      - '{"image": 1}'
+    ports:
+      - "${MODEL_BIND_ADDR:-127.0.0.1}:8001:8000"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    networks: [dishmatch]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 600s
+      retries: 5
+
+  scorer:
+    build: ./scorer
+    container_name: dishmatch-scorer
+    restart: unless-stopped
+    environment:
+      MODEL_API_KEY: ${MODEL_API_KEY}
+      # one exported model folder (STORAGE.md, models/scorer/<model_id>/): LoRA merged in, nothing downloaded
+      #   gcloud storage rsync -r gs://ac215-513523-dishmatch/models/scorer/<model_id> <MODELS_DIR>/scorer/<model_id>
+      SCORER_MODEL_DIR: /models/scorer/${SCORER_MODEL_ID:-all-vertex-v3-lora}
+    ports:
+      - "${MODEL_BIND_ADDR:-127.0.0.1}:8003:8000"
+    volumes:
+      - ${MODELS_DIR:-../../data/models}:/models:ro
+    networks: [dishmatch]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 5
+
+  d1-server:
+    build: ./d1-server
+    container_name: dishmatch-d1
+    profiles: [experiments]
+    restart: "no"
+    environment:
+      MODEL_API_KEY: ${MODEL_API_KEY}
+      D1_MODEL: ${D1_MODEL_ID:-LiquidAI/d1-2B}
+      D1_REVISION: ${D1_MODEL_REVISION:-10e7671d44e4b37700020b1eed3f594c5f2af0b4}
+      D1_COMPILE: ${D1_COMPILE:-false}
+      HF_HOME: /root/.cache/huggingface
+    ports:
+      - "127.0.0.1:8002:8000"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    networks: [dishmatch]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      retries: 5
+
+volumes:
+  hf_cache:
+
+networks:
+  dishmatch:
+    name: dishmatch
+    external: true

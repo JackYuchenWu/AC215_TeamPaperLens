@@ -5,6 +5,7 @@
 **/.git
 **/node_modules
 data/
+Datasets/
 reports/
 .env
 .env.*

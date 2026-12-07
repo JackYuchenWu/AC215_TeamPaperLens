@@ -1,0 +1,22 @@
+# Cloud Build for the fine-tuning image (the image is ~12 GB with CUDA; building in the cloud
+# avoids pushing it from a laptop). Submitted by vertex/build_image.sh with the ./src context.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - --build-arg=GIT_SHA=${_GIT_SHA}
+      - -f
+      - model-finetune/Dockerfile
+      - -t
+      - ${_IMAGE}:${_GIT_SHA}
+      - -t
+      - ${_IMAGE}:latest
+      - .
+images:
+  - ${_IMAGE}:${_GIT_SHA}
+  - ${_IMAGE}:latest
+options:
+  machineType: E2_HIGHCPU_8
+  diskSizeGb: 100
+timeout: 3600s
