@@ -1,0 +1,514 @@
+Scaling demo on gke_ac215-513523_us-central1_dishmatch, Mon, Dec  7, 2026  4:35:17 AM
+
+$ kubectl -n dishmatch get deploy,hpa,pods -o wide
+NAME                  READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                               SELECTOR
+deployment.apps/api   2/2     2            2           49m   api          us-central1-docker.pkg.dev/ac215-513523/dishmatch/api:bc5a5530c521   app=api
+deployment.apps/web   2/2     2            2           49m   web          us-central1-docker.pkg.dev/ac215-513523/dishmatch/web:bc5a5530c521   app=web
+
+NAME                                      REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 1%/60%   2         6         2          49m
+horizontalpodautoscaler.autoscaling/web   Deployment/web   cpu: 0%/70%   2         4         2          49m
+
+NAME                       READY   STATUS    RESTARTS   AGE     IP             NODE                                       NOMINATED NODE   READINESS GATES
+pod/api-7d9896c6bb-mh4wk   1/1     Running   0          35m     10.109.0.20    gk3-dishmatch-nap-17qdck2y-1628cd82-4k5b   <none>           <none>
+pod/api-7d9896c6bb-plpqz   1/1     Running   0          8m29s   10.109.0.134   gk3-dishmatch-nap-17qdck2y-8d657061-xxgq   <none>           <none>
+pod/web-5bb745df84-pxfng   1/1     Running   0          35m     10.109.0.133   gk3-dishmatch-nap-17qdck2y-8d657061-xxgq   <none>           1/1
+pod/web-5bb745df84-zf8jl   1/1     Running   0          32m     10.109.0.21    gk3-dishmatch-nap-17qdck2y-1628cd82-4k5b   <none>           1/1
+
+===== Part 1: manual scaling =====
+# take manual control: detach the HPA from the api Deployment
+
+$ kubectl -n dishmatch patch hpa api --type merge -p {"spec":{"scaleTargetRef":{"name":"api-paused"}}}
+horizontalpodautoscaler.autoscaling/api patched
+
+$ kubectl -n dishmatch scale deploy/api --replicas=5
+deployment.apps/api scaled
+
+$ kubectl -n dishmatch rollout status deploy/api --timeout=5m
+Waiting for deployment "api" rollout to finish: 2 out of 5 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 of 5 updated replicas are available...
+Waiting for deployment "api" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "api" rollout to finish: 4 of 5 updated replicas are available...
+deployment "api" successfully rolled out
+
+--- 04:35:36 after scaling up to 5
+api   2     6     2     2     1
+api   5/5   5     5     49m
+api-7d9896c6bb-mh4wk   3m    68Mi   
+api-7d9896c6bb-plpqz   3m    64Mi   
+
+$ kubectl -n dishmatch get pods -l app=api -o wide
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                       NOMINATED NODE   READINESS GATES
+api-7d9896c6bb-5nwv4   1/1     Running   0          17s     10.109.1.6     gk3-dishmatch-nap-17qdck2y-a66d1502-sqjn   <none>           <none>
+api-7d9896c6bb-l2qmv   1/1     Running   0          17s     10.109.1.7     gk3-dishmatch-nap-17qdck2y-a66d1502-sqjn   <none>           <none>
+api-7d9896c6bb-mh4wk   1/1     Running   0          35m     10.109.0.20    gk3-dishmatch-nap-17qdck2y-1628cd82-4k5b   <none>           <none>
+api-7d9896c6bb-plpqz   1/1     Running   0          8m48s   10.109.0.134   gk3-dishmatch-nap-17qdck2y-8d657061-xxgq   <none>           <none>
+api-7d9896c6bb-qv9xf   1/1     Running   0          18s     10.109.1.5     gk3-dishmatch-nap-17qdck2y-a66d1502-sqjn   <none>           <none>
+
+$ kubectl -n dishmatch scale deploy/api --replicas=2
+deployment.apps/api scaled
+
+--- 04:35:58 after scaling down to 2
+api   2     6     2     2     1
+api   2/2   2     2     49m
+api-7d9896c6bb-mh4wk   3m    68Mi   
+api-7d9896c6bb-plpqz   3m    64Mi   
+
+$ kubectl -n dishmatch get pods -l app=api -o wide
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                       NOMINATED NODE   READINESS GATES
+api-7d9896c6bb-mh4wk   1/1     Running   0          36m     10.109.0.20    gk3-dishmatch-nap-17qdck2y-1628cd82-4k5b   <none>           <none>
+api-7d9896c6bb-plpqz   1/1     Running   0          9m10s   10.109.0.134   gk3-dishmatch-nap-17qdck2y-8d657061-xxgq   <none>           <none>
+# hand control back to the HPA
+
+$ kubectl -n dishmatch patch hpa api --type merge -p {"spec":{"scaleTargetRef":{"name":"api"}}}
+horizontalpodautoscaler.autoscaling/api patched
+
+===== Part 2: automatic scaling under load (HPA, target 60% CPU) =====
+
+$ kubectl apply -f src/deployment/k8s/loadtest.yaml
+configmap/loadtest-script created
+job.batch/loadtest created
+
+--- 04:36:02 under load
+api   2     6     2     2     1
+api   2/2   2     2     50m
+api-7d9896c6bb-mh4wk   3m    68Mi   
+api-7d9896c6bb-plpqz   3m    64Mi   
+
+--- 04:36:18 under load
+api   2     6     2     2     1
+api   2/2   2     2     50m
+api-7d9896c6bb-mh4wk   3m    68Mi   
+api-7d9896c6bb-plpqz   3m    64Mi   
+
+--- 04:36:34 under load
+api   2     6     2     2     46
+api   2/2   2     2     50m
+api-7d9896c6bb-mh4wk   23m    68Mi   
+api-7d9896c6bb-plpqz   240m   64Mi   
+
+--- 04:36:50 under load
+api   2     6     4     4     169
+api   4/4   4     4     50m
+api-7d9896c6bb-mh4wk   886m   70Mi   
+api-7d9896c6bb-plpqz   815m   65Mi   
+api-7d9896c6bb-vftgw   259m   60Mi   
+api-7d9896c6bb-zjg2z   289m   60Mi   
+
+--- 04:37:06 under load
+api   2     6     4     4     169
+api   4/4   4     4     51m
+api-7d9896c6bb-mh4wk   886m   70Mi   
+api-7d9896c6bb-plpqz   815m   65Mi   
+api-7d9896c6bb-vftgw   259m   60Mi   
+api-7d9896c6bb-zjg2z   289m   60Mi   
+
+--- 04:37:22 under load
+api   2     6     6     6     111
+api   4/6   6     4     51m
+api-7d9896c6bb-mh4wk   833m   70Mi   
+api-7d9896c6bb-plpqz   794m   65Mi   
+api-7d9896c6bb-vftgw   57m    61Mi   
+api-7d9896c6bb-zjg2z   465m   61Mi   
+
+--- 04:37:39 under load
+api   2     6     6     6     131
+api   6/6   6     6     51m
+api-7d9896c6bb-mh4wk   833m   70Mi   
+api-7d9896c6bb-plpqz   794m   65Mi   
+api-7d9896c6bb-vftgw   57m    61Mi   
+api-7d9896c6bb-zjg2z   465m   61Mi   
+
+--- 04:37:55 under load
+api   2     6     6     6     121
+api   6/6   6     6     51m
+api-7d9896c6bb-dwfh9   83m    67Mi   
+api-7d9896c6bb-mh4wk   862m   70Mi   
+api-7d9896c6bb-nlm7m   494m   67Mi   
+api-7d9896c6bb-plpqz   733m   65Mi   
+api-7d9896c6bb-vftgw   626m   61Mi   
+api-7d9896c6bb-zjg2z   877m   61Mi   
+
+--- 04:38:11 under load
+api   2     6     6     6     121
+api   6/6   6     6     52m
+api-7d9896c6bb-dwfh9   83m    67Mi   
+api-7d9896c6bb-mh4wk   862m   70Mi   
+api-7d9896c6bb-nlm7m   494m   67Mi   
+api-7d9896c6bb-plpqz   733m   65Mi   
+api-7d9896c6bb-vftgw   626m   61Mi   
+api-7d9896c6bb-zjg2z   877m   61Mi   
+
+--- 04:38:27 under load
+api   2     6     6     6     122
+api   6/6   6     6     52m
+api-7d9896c6bb-dwfh9   54m    67Mi   
+api-7d9896c6bb-mh4wk   843m   70Mi   
+api-7d9896c6bb-nlm7m   694m   67Mi   
+api-7d9896c6bb-plpqz   707m   65Mi   
+api-7d9896c6bb-vftgw   595m   61Mi   
+api-7d9896c6bb-zjg2z   789m   61Mi   
+
+--- 04:38:43 under load
+api   2     6     6     6     132
+api   6/6   6     6     52m
+api-7d9896c6bb-dwfh9   54m    67Mi   
+api-7d9896c6bb-mh4wk   843m   70Mi   
+api-7d9896c6bb-nlm7m   694m   67Mi   
+api-7d9896c6bb-plpqz   707m   65Mi   
+api-7d9896c6bb-vftgw   595m   61Mi   
+api-7d9896c6bb-zjg2z   789m   61Mi   
+
+--- 04:38:59 under load
+api   2     6     6     6     132
+api   6/6   6     6     52m
+api-7d9896c6bb-dwfh9   488m   67Mi   
+api-7d9896c6bb-mh4wk   831m   70Mi   
+api-7d9896c6bb-nlm7m   682m   68Mi   
+api-7d9896c6bb-plpqz   746m   65Mi   
+api-7d9896c6bb-vftgw   561m   61Mi   
+api-7d9896c6bb-zjg2z   759m   61Mi   
+
+--- 04:39:15 under load
+api   2     6     6     6     138
+api   6/6   6     6     53m
+api-7d9896c6bb-dwfh9   488m   67Mi   
+api-7d9896c6bb-mh4wk   831m   70Mi   
+api-7d9896c6bb-nlm7m   682m   68Mi   
+api-7d9896c6bb-plpqz   746m   65Mi   
+api-7d9896c6bb-vftgw   561m   61Mi   
+api-7d9896c6bb-zjg2z   759m   61Mi   
+
+--- 04:39:31 under load
+api   2     6     6     6     138
+api   6/6   6     6     53m
+api-7d9896c6bb-dwfh9   500m   67Mi   
+api-7d9896c6bb-mh4wk   841m   70Mi   
+api-7d9896c6bb-nlm7m   674m   67Mi   
+api-7d9896c6bb-plpqz   786m   65Mi   
+api-7d9896c6bb-vftgw   671m   61Mi   
+api-7d9896c6bb-zjg2z   691m   61Mi   
+
+--- 04:39:48 under load
+api   2     6     6     6     138
+api   6/6   6     6     53m
+api-7d9896c6bb-dwfh9   500m   67Mi   
+api-7d9896c6bb-mh4wk   841m   70Mi   
+api-7d9896c6bb-nlm7m   674m   67Mi   
+api-7d9896c6bb-plpqz   786m   65Mi   
+api-7d9896c6bb-vftgw   671m   61Mi   
+api-7d9896c6bb-zjg2z   691m   61Mi   
+
+--- 04:40:04 under load
+api   2     6     6     6     141
+api   6/6   6     6     54m
+api-7d9896c6bb-dwfh9   548m   67Mi   
+api-7d9896c6bb-mh4wk   854m   70Mi   
+api-7d9896c6bb-nlm7m   681m   67Mi   
+api-7d9896c6bb-plpqz   743m   66Mi   
+api-7d9896c6bb-vftgw   676m   62Mi   
+api-7d9896c6bb-zjg2z   685m   61Mi   
+
+--- 04:40:20 under load
+api   2     6     6     6     137
+api   6/6   6     6     54m
+api-7d9896c6bb-dwfh9   548m   67Mi   
+api-7d9896c6bb-mh4wk   854m   70Mi   
+api-7d9896c6bb-nlm7m   681m   67Mi   
+api-7d9896c6bb-plpqz   743m   66Mi   
+api-7d9896c6bb-vftgw   676m   62Mi   
+api-7d9896c6bb-zjg2z   685m   61Mi   
+
+--- 04:40:36 under load
+api   2     6     6     6     141
+api   6/6   6     6     54m
+api-7d9896c6bb-dwfh9   588m   67Mi   
+api-7d9896c6bb-mh4wk   827m   70Mi   
+api-7d9896c6bb-nlm7m   659m   68Mi   
+api-7d9896c6bb-plpqz   732m   65Mi   
+api-7d9896c6bb-vftgw   691m   61Mi   
+api-7d9896c6bb-zjg2z   706m   61Mi   
+
+--- 04:40:52 under load
+api   2     6     6     6     141
+api   6/6   6     6     54m
+api-7d9896c6bb-dwfh9   540m   67Mi   
+api-7d9896c6bb-mh4wk   870m   70Mi   
+api-7d9896c6bb-nlm7m   669m   68Mi   
+api-7d9896c6bb-plpqz   767m   66Mi   
+api-7d9896c6bb-vftgw   694m   61Mi   
+api-7d9896c6bb-zjg2z   700m   61Mi   
+
+--- 04:41:08 under load
+api   2     6     6     6     85
+api   6/6   6     6     55m
+api-7d9896c6bb-dwfh9   540m   67Mi   
+api-7d9896c6bb-mh4wk   870m   70Mi   
+api-7d9896c6bb-nlm7m   669m   68Mi   
+api-7d9896c6bb-plpqz   767m   66Mi   
+api-7d9896c6bb-vftgw   694m   61Mi   
+api-7d9896c6bb-zjg2z   700m   61Mi   
+
+--- 04:41:25 under load
+api   2     6     6     6     3
+api   6/6   6     6     55m
+api-7d9896c6bb-dwfh9   2m     67Mi   
+api-7d9896c6bb-mh4wk   542m   69Mi   
+api-7d9896c6bb-nlm7m   77m    67Mi   
+api-7d9896c6bb-plpqz   712m   65Mi   
+api-7d9896c6bb-vftgw   189m   61Mi   
+api-7d9896c6bb-zjg2z   405m   61Mi   
+
+$ kubectl -n dishmatch logs job/loadtest --tail=40
+
+running (4m59.9s), 01/60 VUs, 470266 complete and 0 interrupted iterations
+default   [ 100% ] 01/60 VUs  4m59.9s/5m00.0s
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 470282  1567.591817/s
+    checks_succeeded...: 100.00% 470282 out of 470282
+    checks_failed......: 0.00%   0 out of 470282
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=22.5ms  p(95)=101.93ms p(99)=210.4ms 
+      { expected_response:true }...: avg=22.5ms  p(95)=101.93ms p(99)=210.4ms 
+    http_req_failed................: 0.00%  0 out of 470282
+    http_reqs......................: 470282 1567.591817/s
+
+    EXECUTION
+    iteration_duration.............: avg=22.71ms p(95)=102.19ms p(99)=210.77ms
+    iterations.....................: 470282 1567.591817/s
+    vus............................: 1      min=1           max=59
+    vus_max........................: 60     min=60          max=60
+
+    NETWORK
+    data_received..................: 362 MB 1.2 MB/s
+    data_sent......................: 48 MB  162 kB/s
+
+
+
+
+running (5m00.0s), 00/60 VUs, 470282 complete and 0 interrupted iterations
+default ✓ [ 100% ] 00/60 VUs  5m0s
+# load finished: the HPA scales down after its 2-minute stabilization window
+
+--- 04:41:41 after the load
+api   2     6     6     6     3
+api   6/6   6     6     55m
+api-7d9896c6bb-dwfh9   2m     67Mi   
+api-7d9896c6bb-mh4wk   542m   69Mi   
+api-7d9896c6bb-nlm7m   77m    67Mi   
+api-7d9896c6bb-plpqz   712m   65Mi   
+api-7d9896c6bb-vftgw   189m   61Mi   
+api-7d9896c6bb-zjg2z   405m   61Mi   
+
+--- 04:41:57 after the load
+api   2     6     6     6     3
+api   6/6   6     6     55m
+api-7d9896c6bb-dwfh9   2m    67Mi   
+api-7d9896c6bb-mh4wk   5m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   4m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:42:14 after the load
+api   2     6     6     6     3
+api   6/6   6     6     56m
+api-7d9896c6bb-dwfh9   2m    67Mi   
+api-7d9896c6bb-mh4wk   5m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   4m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:42:30 after the load
+api   2     6     6     6     1
+api   6/6   6     6     56m
+api-7d9896c6bb-dwfh9   2m    67Mi   
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:42:46 after the load
+api   2     6     6     6     1
+api   6/6   6     6     56m
+api-7d9896c6bb-dwfh9   2m    67Mi   
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:43:02 after the load
+api   2     6     6     6     1
+api   6/6   6     6     57m
+api-7d9896c6bb-dwfh9   2m    67Mi   
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:43:18 after the load
+api   2     6     6     6     1
+api   6/6   6     6     57m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   4m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:43:35 after the load
+api   2     6     5     5     0
+api   5/5   5     5     57m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:43:51 after the load
+api   2     6     5     5     0
+api   5/5   5     5     57m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:44:07 after the load
+api   2     6     5     5     0
+api   5/5   5     5     58m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:44:24 after the load
+api   2     6     5     5     0
+api   5/5   5     5     58m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   9m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+api-7d9896c6bb-zjg2z   3m    61Mi   
+
+--- 04:44:41 after the load
+api   2     6     4     4     0
+api   4/4   4     4     58m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   9m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+
+--- 04:44:57 after the load
+api   2     6     4     4     0
+api   4/4   4     4     58m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+
+--- 04:45:13 after the load
+api   2     6     4     4     0
+api   4/4   4     4     59m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+
+--- 04:45:28 after the load
+api   2     6     4     4     0
+api   4/4   4     4     59m
+api-7d9896c6bb-mh4wk   3m    69Mi   
+api-7d9896c6bb-nlm7m   2m    67Mi   
+api-7d9896c6bb-plpqz   3m    65Mi   
+api-7d9896c6bb-vftgw   3m    61Mi   
+
+$ kubectl -n dishmatch describe hpa api
+Name:                                                  api
+Namespace:                                             dishmatch
+Labels:                                                app.kubernetes.io/part-of=dishmatch
+Annotations:                                           dishmatch/git-sha: bc5a5530c521
+CreationTimestamp:                                     Sun, 06 Dec 2026 22:46:02 -0500
+Reference:                                             Deployment/api
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  0% (2m) / 60%
+Min replicas:                                          2
+Max replicas:                                          6
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Pods  Value: 2  Period: 30 seconds
+  Scale Down:
+    Stabilization Window: 120 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Pods  Value: 1  Period: 60 seconds
+Deployment pods:    4 current / 3 desired
+Conditions:
+  Type            Status  Reason            Message
+  ----            ------  ------            -------
+  AbleToScale     True    SucceededRescale  the HPA controller was able to update the target scale to 3
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  True    ScaleDownLimit    the desired replica count is decreasing faster than the maximum scale rate
+Events:
+  Type     Reason                   Age                  From                       Message
+  ----     ------                   ----                 ----                       -------
+  Warning  FailedGetResourceMetric  57m (x6 over 58m)    horizontal-pod-autoscaler  did not receive metrics for targeted pods (pods might be unready)
+  Warning  FailedGetResourceMetric  45m (x7 over 59m)    horizontal-pod-autoscaler  No recommendation
+  Warning  FailedGetScale           9m52s (x5 over 10m)  horizontal-pod-autoscaler  deployments.apps "api-paused" not found
+  Normal   SuccessfulRescale        9m7s                 horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale        8m32s                horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale        2m26s                horizontal-pod-autoscaler  New size: 5; reason: cpu resource utilization (percentage of request) below target
+  Normal   SuccessfulRescale        71s                  horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) below target
+  Normal   HpaProfilePerformance    10s (x5 over 9m7s)   horizontal-pod-autoscaler  The HPA rescaled target based on performance profile
+  Normal   SuccessfulRescale        10s                  horizontal-pod-autoscaler  New size: 3; reason: cpu resource utilization (percentage of request) below target
+
+$ kubectl -n dishmatch get events --field-selector involvedObject.name=api --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON                           OBJECT                        MESSAGE
+59m         Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-77fc958f74 from 0 to 2
+59m         Normal    ADD                              service/api                   dishmatch/api
+59m         Normal    DNSRecordProvisioningSucceeded   service/api                   DNS records updated
+57m         Warning   FailedGetResourceMetric          horizontalpodautoscaler/api   did not receive metrics for targeted pods (pods might be unready)
+46m         Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-7d9896c6bb from 0 to 1
+45m         Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-77fc958f74 from 2 to 1
+45m         Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-7d9896c6bb from 1 to 2
+45m         Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-77fc958f74 from 1 to 0
+45m         Warning   FailedGetResourceMetric          horizontalpodautoscaler/api   No recommendation
+10m         Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-7d9896c6bb from 2 to 5
+10m         Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-7d9896c6bb from 5 to 2
+9m53s       Warning   FailedGetScale                   horizontalpodautoscaler/api   deployments.apps "api-paused" not found
+9m8s        Normal    SuccessfulRescale                horizontalpodautoscaler/api   New size: 4; reason: cpu resource utilization (percentage of request) above target
+9m8s        Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-7d9896c6bb from 2 to 4
+8m33s       Normal    SuccessfulRescale                horizontalpodautoscaler/api   New size: 6; reason: cpu resource utilization (percentage of request) above target
+8m33s       Normal    ScalingReplicaSet                deployment/api                Scaled up replica set api-7d9896c6bb from 4 to 6
+2m27s       Normal    SuccessfulRescale                horizontalpodautoscaler/api   New size: 5; reason: cpu resource utilization (percentage of request) below target
+2m27s       Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-7d9896c6bb from 6 to 5
+72s         Normal    SuccessfulRescale                horizontalpodautoscaler/api   New size: 4; reason: cpu resource utilization (percentage of request) below target
+72s         Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-7d9896c6bb from 5 to 4
+11s         Normal    HpaProfilePerformance            horizontalpodautoscaler/api   The HPA rescaled target based on performance profile
+11s         Normal    SuccessfulRescale                horizontalpodautoscaler/api   New size: 3; reason: cpu resource utilization (percentage of request) below target
+11s         Normal    ScalingReplicaSet                deployment/api                Scaled down replica set api-7d9896c6bb from 4 to 3
+
+$ kubectl delete -f src/deployment/k8s/loadtest.yaml --ignore-not-found
+configmap "loadtest-script" deleted from dishmatch namespace
+job.batch "loadtest" deleted from dishmatch namespace
+
+log written to docs/ms5/scaling/scale_demo_20261207T043517Z.log
