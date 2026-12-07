@@ -1,0 +1,15 @@
+# Base manifests for the app on GKE. deploy.sh layers the per-deploy values on top (image tags,
+# the api ConfigMap, the project id) in a temporary overlay, so this folder never changes on deploy:
+#
+#   bash src/deployment/k8s/deploy.sh            # what CD runs on every merge to main
+#   kubectl kustomize src/deployment/k8s/base        # render the base for review
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - api.yaml
+  - web.yaml
+  - ingress.yaml
+  - autoscaling.yaml
+labels:
+  - pairs: {app.kubernetes.io/part-of: dishmatch}

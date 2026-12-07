@@ -10,6 +10,12 @@
           "max_regression": {
             "parameterType": "NUMBER_DOUBLE"
           },
+          "min_gain": {
+            "parameterType": "NUMBER_DOUBLE"
+          },
+          "min_menu_top1": {
+            "parameterType": "NUMBER_DOUBLE"
+          },
           "models_root": {
             "parameterType": "STRING"
           },
@@ -297,6 +303,10 @@
             "{{$.inputs.parameters['models_root']}}",
             "--max-regression",
             "{{$.inputs.parameters['max_regression']}}",
+            "--min-gain",
+            "{{$.inputs.parameters['min_gain']}}",
+            "--min-menu-top1",
+            "{{$.inputs.parameters['min_menu_top1']}}",
             "--pipeline-job",
             "{{$.pipeline_job_name}}",
             "--decision-out",
@@ -353,7 +363,7 @@
           "command": [
             "sh",
             "-c",
-            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'google-cloud-storage>=2.18'  &&  python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\n",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'google-cloud-storage>=2.18'  &&  python3 -m pip install --quiet --no-warn-script-location 'kfp==2.16.1' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"$0\" \"$@\"\n",
             "sh",
             "-ec",
             "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
@@ -461,6 +471,12 @@
               },
               "max_regression": {
                 "componentInputParameter": "max_regression"
+              },
+              "min_gain": {
+                "componentInputParameter": "min_gain"
+              },
+              "min_menu_top1": {
+                "componentInputParameter": "min_menu_top1"
               },
               "models_root": {
                 "componentInputParameter": "models_root"
@@ -699,6 +715,16 @@
           "isOptional": true,
           "parameterType": "NUMBER_INTEGER"
         },
+        "min_gain": {
+          "defaultValue": 0.0,
+          "isOptional": true,
+          "parameterType": "NUMBER_DOUBLE"
+        },
+        "min_menu_top1": {
+          "defaultValue": 0.95,
+          "isOptional": true,
+          "parameterType": "NUMBER_DOUBLE"
+        },
         "models_root": {
           "parameterType": "STRING"
         },
@@ -718,5 +744,5 @@
     }
   },
   "schemaVersion": "2.1.0",
-  "sdkVersion": "kfp-2.18.0"
+  "sdkVersion": "kfp-2.16.1"
 }

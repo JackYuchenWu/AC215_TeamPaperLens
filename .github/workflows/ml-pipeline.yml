@@ -1,0 +1,205 @@
+# ML workflow automation (MS5, objective 3): retrain when the code or the data changes, deploy a new
+# model only when it passes the validation gate.
+#
+#   validate  every run, no cloud: unit tests of the pipeline, the trigger and the gate, then compile the
+#             Vertex pipeline (catches a broken pipeline before anything is submitted)
+#   decide    why retrain? a push that changed the training code; a new complete raw/vN data version
+#             (daily check, trigger.py new-data); or a manual run
+#   retrain   build the finetune-data and model-finetune images for this commit (Cloud Build), submit the
+#             Vertex AI pipeline: prepare-data -> zero-shot baseline -> LoRA sweep -> select-best (validation
+#             score) -> export-scorer. The export step publishes models/scorer/latest.json ONLY if the model
+#             passes every threshold in src/ml-workflow/thresholds.json
+#   promote   daily and on demand: if latest.json names a model the Cloud Run scorer does not serve
+#             (trigger.py promotion), redeploy the scorer with it
+#
+# The pipeline runs for hours on Vertex AI, so this workflow submits it and returns; the next daily
+# promote check deploys its model if the gate let it through.
+# Cloud steps need the repository variables GCP_WIF_PROVIDER and GCP_DEPLOY_SA (setup_gke.sh); without
+# them only `validate` runs.
+
+name: ML pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/finetune-data/**
+      - src/model-finetune/**
+      - src/ml-workflow/**
+  schedule:
+    - cron: "0 7 * * *"                # daily: new data? new promoted model?
+  workflow_dispatch:
+    inputs:
+      action:
+        description: what to run
+        type: choice
+        options: [retrain, promote]
+        default: retrain
+      mode:
+        description: smoke (small subset, minutes) or full (whole dataset, hours)
+        type: choice
+        options: [smoke, full]
+        default: smoke
+      ranks:
+        description: LoRA ranks to sweep (full mode)
+        default: "16"
+      raw_version:
+        description: raw data version under gs://<bucket>/raw/
+        default: v1
+
+concurrency:
+  group: ml-pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_PROJECT: ac215-513523
+  GCS_BUCKET: ac215-513523-dishmatch
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  validate:
+    name: Validate the pipeline (tests + compile)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/ml-workflow
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv sync
+      - name: Unit tests (pipeline spec, select-best, thresholds, triggers)
+        run: uv run pytest -q
+      - name: Compile the Vertex pipeline
+        run: uv run python run_pipeline.py --compile-only
+      - name: Thresholds in force
+        run: |
+          { echo "## Promotion thresholds (thresholds.json)"; echo '```json'; cat thresholds.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  decide:
+    name: Decide whether to retrain
+    needs: validate
+    if: vars.GCP_WIF_PROVIDER != '' && (github.event_name != 'workflow_dispatch' || inputs.action == 'retrain')
+    runs-on: ubuntu-latest
+    outputs:
+      retrain: ${{ steps.why.outputs.retrain }}
+      raw_version: ${{ steps.why.outputs.raw_version }}
+      reason: ${{ steps.why.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - id: why
+        working-directory: src/ml-workflow
+        run: |
+          uv sync -q
+          case "${{ github.event_name }}" in
+            schedule) uv run python trigger.py new-data --bucket "$GCS_BUCKET" ;;
+            push)     uv run python trigger.py new-data --bucket "$GCS_BUCKET" >/dev/null
+                      sed -i '/^retrain=/d;/^reason=/d' "$GITHUB_OUTPUT"
+                      { echo "retrain=true"; echo "reason=training code changed in ${GITHUB_SHA::12}"; } >> "$GITHUB_OUTPUT" ;;
+            *)        { echo "retrain=true"; echo "raw_version=${{ inputs.raw_version }}"
+                        echo "reason=manual run"; } >> "$GITHUB_OUTPUT" ;;
+          esac
+      - run: echo "retrain=${{ steps.why.outputs.retrain }} (${{ steps.why.outputs.reason }})" >> "$GITHUB_STEP_SUMMARY"
+
+  retrain:
+    name: Build images + submit the Vertex AI pipeline
+    needs: decide
+    if: needs.decide.outputs.retrain == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Build the training images for this commit (Cloud Build)
+        id: images
+        run: |
+          . src/deployment/cloudrun/env.sh
+          TAG="$(git rev-parse --short=12 HEAD)"
+          build_image src finetune-data/Dockerfile finetune-data "$TAG"
+          build_image src model-finetune/Dockerfile model-finetune "$TAG"
+          { echo "data=$REPO/finetune-data:$TAG"; echo "train=$REPO/model-finetune:$TAG"; } >> "$GITHUB_OUTPUT"
+      - name: Submit the pipeline
+        id: submit
+        working-directory: src/ml-workflow
+        env:
+          DATA_IMAGE: ${{ steps.images.outputs.data }}
+          TRAIN_IMAGE: ${{ steps.images.outputs.train }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event_name == 'schedule' && 'full' || vars.ML_ON_CODE_CHANGE || 'smoke') }}
+          RANKS: ${{ inputs.ranks || vars.ML_LORA_RANKS || '16' }}
+        run: |
+          uv sync -q
+          ARGS=(--raw-version "${{ needs.decide.outputs.raw_version || 'v1' }}" --bucket "$GCS_BUCKET" --project "$GCP_PROJECT")
+          if [ "$MODE" = smoke ]; then ARGS+=(--smoke); else ARGS+=(--ranks "$RANKS"); fi
+          uv run python run_pipeline.py "${ARGS[@]}"
+      - name: Record what was submitted (so the same data is not retrained twice)
+        if: needs.decide.outputs.raw_version != ''
+        working-directory: src/ml-workflow
+        run: >
+          uv run python trigger.py record --bucket "$GCS_BUCKET" --raw-version "${{ needs.decide.outputs.raw_version }}"
+          --run "${{ steps.submit.outputs.run }}" --job "${{ steps.submit.outputs.job }}" --git-sha "$GITHUB_SHA"
+      - name: Summary
+        run: |
+          {
+            echo "## Vertex AI pipeline submitted"
+            echo "- reason: ${{ needs.decide.outputs.reason }}"
+            echo "- run: \`${{ steps.submit.outputs.run }}\`"
+            echo "- job: \`${{ steps.submit.outputs.job }}\`"
+            echo "- console: https://console.cloud.google.com/vertex-ai/pipelines?project=$GCP_PROJECT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Deploy a newly promoted scorer
+    needs: validate
+    if: >
+      vars.GCP_WIF_PROVIDER != '' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'promote'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Compare latest.json with the model the scorer serves
+        id: check
+        run: |
+          . src/deployment/cloudrun/env.sh
+          (gcloud run services describe "$SVC_SCORER" --region "$GPU_REGION" --project "$PROJECT" --format json || true) \
+            > /tmp/scorer.json
+          cd src/ml-workflow && uv sync -q && uv run python trigger.py promotion --bucket "$GCS_BUCKET" < /tmp/scorer.json
+      - name: Redeploy the scorer with the promoted model
+        if: steps.check.outputs.redeploy == 'true'
+        env:
+          MODEL_ID: ${{ steps.check.outputs.model_id }}
+          SKIP_BUILD: "1"
+        run: bash src/deployment/cloudrun/deploy_scorer.sh
+      - name: Summary
+        run: |
+          {
+            echo "## Scorer promotion"
+            echo "- promoted (latest.json): \`${{ steps.check.outputs.model_id }}\`"
+            echo "- serving before: \`${{ steps.check.outputs.deployed }}\`"
+            echo "- redeployed: ${{ steps.check.outputs.redeploy }} (${{ steps.check.outputs.reason }})"
+          } >> "$GITHUB_STEP_SUMMARY"

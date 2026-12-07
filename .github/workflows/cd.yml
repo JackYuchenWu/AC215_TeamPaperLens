@@ -1,0 +1,94 @@
+# Continuous deployment (MS5): every push to main that passed CI is deployed to the GKE cluster.
+#
+#   CI (ci.yml) succeeds on main  ->  build + push api and web images tagged with the commit
+#                                 ->  kubectl apply (rolling update, maxUnavailable 0) and wait
+#                                 ->  smoke test + read-only API checks against the public URL
+#
+# Authentication: Workload Identity Federation, no JSON keys. setup_gke.sh creates the provider and the
+# github-deployer service account and prints the two repository variables this workflow needs
+# (GCP_WIF_PROVIDER, GCP_DEPLOY_SA). Without them the deploy job is skipped, not failed.
+# Manual runs (Actions -> CD -> Run workflow) can redeploy any commit of main.
+
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false            # never interrupt a rollout half way
+
+permissions:
+  contents: read
+  id-token: write                      # GitHub OIDC token for Workload Identity Federation
+
+env:
+  GCP_PROJECT: ac215-513523
+  GKE_CLUSTER: dishmatch
+  GKE_REGION: us-central1
+
+jobs:
+  deploy:
+    name: Deploy to GKE
+    runs-on: ubuntu-latest
+    # only when CI passed on a push to main (not on a PR run that happens to target main)
+    if: >
+      vars.GCP_WIF_PROVIDER != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.PUBLIC_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # deploy exactly the commit CI tested
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: ${{ env.GKE_CLUSTER }}
+          location: ${{ env.GKE_REGION }}
+
+      - name: Build, push and roll out
+        id: deploy
+        env:
+          BUILDER: docker
+          SKIP_CREDENTIALS: "1"
+          GCP_PROJECT: ${{ env.GCP_PROJECT }}
+        run: |
+          TAG="$(git rev-parse --short=12 HEAD)" bash src/deployment/k8s/deploy.sh
+
+      - name: API checks against the public URL
+        if: steps.deploy.outputs.PUBLIC_URL != ''
+        working-directory: src/api-service
+        env:
+          API_BASE_URL: ${{ steps.deploy.outputs.PUBLIC_URL }}
+        run: |
+          pip install -q "pytest>=8.0" "httpx>=0.27"
+          # read-only checks only: no /api/match, so no GPU model is woken up by a deploy
+          python -m pytest tests/http -q -m http -p no:cacheprovider
+
+      - name: Rollout summary
+        if: always()
+        run: |
+          {
+            echo "## Deployment"
+            echo "- commit: \`$(git rev-parse --short=12 HEAD)\`"
+            echo "- URL: ${{ steps.deploy.outputs.PUBLIC_URL || 'n/a' }}"
+            echo '```'
+            kubectl -n dishmatch get deploy,hpa,pods -o wide 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

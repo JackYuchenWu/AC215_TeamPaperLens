@@ -34,6 +34,7 @@ markers = [
     "unit: one function or class in isolation (tests/unit, ../dishmatch-core/tests)",
     "integration: the FastAPI app with routes, pipeline and cache together, fake model clients (tests/integration)",
     "system: complete user flows over real HTTP against a running uvicorn server (tests/system)",
+    "http: black-box checks of an exposed deployment at API_BASE_URL (tests/http; docker compose in CI, GKE in CD)",
 ]
 addopts = "--strict-markers"
 

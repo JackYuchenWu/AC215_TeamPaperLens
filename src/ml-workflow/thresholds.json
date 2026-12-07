@@ -1,0 +1,6 @@
+{
+  "_doc": "Model promotion gate of the export-scorer step (finetune.export.passes). A fine-tuned scorer is published to models/scorer/latest.json, and then deployed, only if it meets every rule. Explained in src/ml-workflow/README.md.",
+  "min_menu_top1": 0.95,
+  "min_gain": 0.0,
+  "max_regression": 0.02
+}

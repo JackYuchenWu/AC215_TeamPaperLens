@@ -14,9 +14,10 @@ Each step is one of the project's own containers:
 
 The LoRA steps run sequentially (parallelism 1: the project's quota is one L4). The best rank is chosen
 on the VALIDATION score, so the test numbers stay an unbiased estimate; export-scorer publishes it only
-if it beats zero-shot on CNFOOD-241 and BD-Food33, does not hurt the MS2 photos, and is not worse than
-the model in latest.json. Images are read from the environment when this module is imported
-(run_pipeline.py sets them), so a compiled pipeline.json pins exact image tags.
+if it reaches the absolute floor, beats zero-shot on CNFOOD-241 and BD-Food33, does not hurt the MS2
+photos, and is not worse than the model in latest.json (thresholds.json, passed in by run_pipeline.py).
+Images are read from the environment when this module is imported (run_pipeline.py sets them), so a
+compiled pipeline.json pins exact image tags.
 """
 
 # no `from __future__ import annotations`: KFP reads the component type annotations at runtime
@@ -73,10 +74,12 @@ def train(data_uri: str, out_root: str, run: str, name: str, lora_target: str, l
 
 
 @dsl.container_component
-def export_scorer(source: str, baseline: str, models_root: str, max_regression: float, decision: dsl.OutputPath(str)):
+def export_scorer(source: str, baseline: str, models_root: str, max_regression: float, min_gain: float,
+                  min_menu_top1: float, decision: dsl.OutputPath(str)):
     return dsl.ContainerSpec(image=TRAIN_IMAGE, command=["python", "-m", "finetune.export"],
                              args=["--source", source, "--baseline", baseline, "--models-root", models_root,
-                                   "--max-regression", max_regression,
+                                   "--max-regression", max_regression, "--min-gain", min_gain,
+                                   "--min-menu-top1", min_menu_top1,
                                    "--pipeline-job", dsl.PIPELINE_JOB_NAME_PLACEHOLDER, "--decision-out", decision])
 
 
@@ -138,7 +141,7 @@ def select_best(baseline_metrics: str, lora_metrics: List[str], summary_uri: str
 def finetune_pipeline(raw_uri: str, data_uri: str, run: str, run_root: str, models_root: str, summary_uri: str,
                       lora_ranks: List[int] = [4, 8, 16, 32], limit_per_class: int = 0, lora_target: str = "both",
                       epochs: float = 1.0, max_steps: int = 0, eval_max_per_source: int = 0,
-                      max_regression: float = 0.02):
+                      max_regression: float = 0.02, min_gain: float = 0.0, min_menu_top1: float = 0.95):
     data = prepare_data(raw_uri=raw_uri, out_uri=data_uri, limit_per_class=limit_per_class)
     data.set_display_name("prepare-data").set_cpu_limit("8").set_memory_limit("32G")
 
@@ -158,5 +161,6 @@ def finetune_pipeline(raw_uri: str, data_uri: str, run: str, run_root: str, mode
     best.set_display_name("select-best")
 
     exp = export_scorer(source=best.outputs["best_uri"], baseline=best.outputs["baseline_uri"],
-                        models_root=models_root, max_regression=max_regression)
+                        models_root=models_root, max_regression=max_regression, min_gain=min_gain,
+                        min_menu_top1=min_menu_top1)
     exp.set_display_name("export-scorer").set_cpu_limit("8").set_memory_limit("32G")

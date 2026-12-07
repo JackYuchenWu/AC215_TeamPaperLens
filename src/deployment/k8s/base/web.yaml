@@ -1,0 +1,69 @@
+# web: nginx serving the built frontend (src/frontend-app); /api/*, /health, /docs and
+# /openapi.json are proxied to the api Service inside the cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: dishmatch
+  labels: {app: web, app.kubernetes.io/part-of: dishmatch}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: web}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: web            # kustomize replaces this with <registry>/web:<git sha>
+          ports:
+            - {name: http, containerPort: 80}
+          env:
+            # nginx resolves the API name at request time (see nginx.conf.template); outside
+            # /etc/resolv.conf nginx has no search domains, so both names are fully qualified.
+            - {name: API_UPSTREAM, value: "http://api.dishmatch.svc.cluster.local:8000"}
+            - {name: DNS_RESOLVER, value: "kube-dns.kube-system.svc.cluster.local"}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: dishmatch
+  labels: {app: web}
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'                       # container-native load balancing
+    cloud.google.com/backend-config: '{"default": "web-backend"}'
+spec:
+  type: ClusterIP
+  selector: {app: web}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# Load balancer settings for the web backend: a match can wait minutes for a GPU model's cold
+# start, so the default 30 s backend timeout is far too short.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: web-backend
+  namespace: dishmatch
+spec:
+  timeoutSec: 600
+  connectionDraining: {drainingTimeoutSec: 30}
+  healthCheck:
+    type: HTTP
+    requestPath: /
+    port: 80

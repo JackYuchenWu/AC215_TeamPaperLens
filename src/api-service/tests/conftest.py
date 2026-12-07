@@ -3,6 +3,7 @@
     tests/unit/**, ../dishmatch-core/tests/**  -> unit
     tests/integration/**                       -> integration
     tests/system/**                            -> system
+    tests/http/**                              -> http (needs API_BASE_URL: a running deployment)
 
 so `pytest -m unit` / `-m integration` / `-m system` select one layer (the CI runs them as
 separate steps). The markers are registered in pyproject.toml.
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-LAYERS = ("unit", "integration", "system")
+LAYERS = ("unit", "integration", "system", "http")
 
 
 def _layer(path: Path) -> str | None:

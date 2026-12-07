@@ -6,6 +6,6 @@ ENV PYTHONUNBUFFERED=1 UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PROJECT_ENVIRO
     PATH="/opt/venv/bin:$PATH"
 WORKDIR /app/ml-workflow
 COPY pyproject.toml ./
-RUN --mount=type=cache,target=/root/.cache/uv uv sync
-COPY pipeline.py run_pipeline.py ./
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --no-dev
+COPY pipeline.py run_pipeline.py trigger.py thresholds.json ./
 ENTRYPOINT ["python", "run_pipeline.py"]

@@ -1,6 +1,8 @@
 # Dish Match
 
-[![CI](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml/badge.svg?branch=milestone4)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml)
+[![CI](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ci.yml)
+[![CD](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/cd.yml)
+[![ML pipeline](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ml-pipeline.yml/badge.svg?branch=main)](https://github.com/JackYuchenWu/AC215_TeamPaperLens/actions/workflows/ml-pipeline.yml)
 
 Dish Match finds a dish on a menu. You upload a photo of a dish and one or more photos of a menu.
 The app tells you which menu item the dish is, how confident it is, and which other items are
@@ -9,9 +11,11 @@ close.
 Two models do the work. Qwen 3.5 reads the menu photos. SigLIP 2, which we fine tuned on dish
 photos, matches the dish photo against the menu items.
 
-You can try the deployed app at https://dishmatch-155769169649.us-central1.run.app. The models
-sleep when nobody uses the app. After a quiet period they need about 12 minutes to start, and the
-badge in the corner shows `warming` until they are ready.
+The app runs on a Kubernetes cluster (GKE). The public address is the load balancer's static IP,
+which `kubectl -n dishmatch get ingress` shows. The MS4 deployment on Cloud Run is still up at
+https://dishmatch-155769169649.us-central1.run.app. The models sleep when nobody uses the app. After a
+quiet period they need about 12 minutes to start, and the badge in the corner shows `warming` until
+they are ready.
 
 ## Documents
 
@@ -19,7 +23,9 @@ badge in the corner shows `warming` until they are ready.
 |---|---|
 | [Application design](docs/ms4/app_design.md) | The interface, the architecture, the data flow and the code organization |
 | [API.md](API.md) | Every endpoint with example requests and responses |
-| [TESTING.md](TESTING.md) | The testing strategy, the tools and how to run the tests |
+| [TESTING.md](TESTING.md) | The testing strategy, coverage per container, what is not tested, and how to run the tests |
+| [Kubernetes deployment](src/deployment/k8s/README.md) | The GKE cluster, deploying, rolling back and scaling |
+| [ML workflow](src/ml-workflow/README.md) | The Vertex AI pipeline, its triggers and the promotion thresholds |
 | [Milestone 3 report](docs/ms3/README.md) | Model training, the training pipeline, cloud deployment and monitoring |
 | [STORAGE.md](STORAGE.md) | The layout of the cloud storage bucket |
 
@@ -32,7 +38,16 @@ badge in the corner shows `warming` until they are ready.
 | Shared package | `src/dishmatch-core` | The data formats, the prompts and the decision rules that the other Python components share. |
 | Model services | `src/model-server` | The menu reader and the scorer. Each one runs as its own service and needs a GPU. |
 | Training | `src/finetune-data`, `src/model-finetune`, `src/ml-workflow` | The code that prepares the data, fine tunes the scorer and runs the training pipeline on Vertex AI. |
-| Deployment | `src/deployment` | The scripts that deploy the app to Cloud Run and set up monitoring. |
+| Deployment | `src/deployment` | Kubernetes manifests and scripts for the app on GKE (`k8s/`), and the Cloud Run scripts for the GPU model services and monitoring (`cloudrun/`). |
+| Automation | `.github/workflows` | CI on every push and pull request, CD to GKE on every merge to `main`, and the ML retraining workflow |
+
+## Prerequisites
+
+| To do this | You need |
+|---|---|
+| Run the app locally | Docker with Compose, and `make` (Git Bash on Windows) |
+| Run the tests | [uv](https://docs.astral.sh/uv/) and Node.js 22 |
+| Deploy | `gcloud` with `gke-gcloud-auth-plugin`, `kubectl` 1.27 or later, and access to the GCP project `ac215-513523`. The one-time setup needs a project owner. |
 
 ## Run the app locally
 
@@ -147,31 +162,50 @@ chose Ginger Chicken and Broccoli with high confidence.
 The [application design](docs/ms4/app_design.md) shows a screenshot of every screen, including the
 loading state and the error state.
 
-## Tests and continuous integration
+## Tests, CI and CD
 
-GitHub Actions runs five jobs on every push and every pull request.
+GitHub Actions runs three workflows.
 
-| Job | What it checks |
-|---|---|
-| Lint | flake8 on the Python code. ESLint, Prettier and the TypeScript compiler on the frontend. |
-| Backend tests | The unit, integration and system tests with pytest. The job fails when coverage is below 50 percent. |
-| Frontend tests | The component tests, the API client tests and a full user journey with Vitest. |
-| Build | Both Docker images are built and started. The job then checks that the app answers. |
-| End to end tests | A real browser drives both containers, with fake models behind the API. |
+| Workflow | When | What it does |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | Every push to `main`, every pull request | Lint, including the Kubernetes manifests. Unit tests in every container, each with a 70% coverage gate. Integration tests over HTTP against the running containers. Docker builds. Browser end-to-end tests. |
+| [CD](.github/workflows/cd.yml) | After CI passes on `main` | Builds and pushes both images, rolls them out to GKE, then checks the public URL |
+| [ML pipeline](.github/workflows/ml-pipeline.yml) | Training code changes, new data (checked daily), by hand | Validates and compiles the Vertex pipeline, retrains, and deploys a new scorer only if it passes the thresholds |
 
-The backend has 83 tests and 80 percent coverage. The frontend has 53 tests and 96 percent line
-coverage. Four more tests run in a real browser. Each run shows the test counts and the coverage on its summary page.
+There are 254 Python tests in 9 containers, with **96.5% line coverage** over all backend and ML code.
+Every container is above 95%. The frontend has 53 tests and 96% line coverage, and 4 tests run in a
+real browser. [TESTING.md](TESTING.md) has the table for each container and lists what is not tested.
 
 You can run the same checks on your machine.
 
 ```bash
 make lint
-make test
+make test            # API + frontend
+make test-services   # every other Python container
+make test-http       # HTTP tests against the running containers
 make test-e2e
 make coverage
 ```
 
 [TESTING.md](TESTING.md) explains the strategy and every command.
+
+## Deploy
+
+The app (web + API) runs on a GKE Autopilot cluster. The two GPU model services run on Cloud Run,
+where they scale to zero.
+
+```bash
+bash src/deployment/k8s/setup_gke.sh     # once, project owner: cluster, static IP, Workload Identity, GitHub access
+bash src/deployment/k8s/deploy.sh        # build, push, roll out, smoke test (CD runs this on every merge)
+kubectl -n dishmatch get deploy,hpa,pods,ingress
+```
+
+Each tier has a HorizontalPodAutoscaler: api scales from 2 to 6 pods, web from 2 to 4. For a manual
+scaling demo and a load test, see the [Kubernetes guide](src/deployment/k8s/README.md#scaling). The
+recorded evidence is in [docs/ms5/scaling](docs/ms5/scaling/).
+
+To deploy the model services, use `make cloudrun-scorer` and `make cloudrun-reader`
+([deployment guide](src/deployment/README.md)).
 
 ## Model training and cloud deployment
 
@@ -184,3 +218,31 @@ The deployed app runs on Cloud Run as three services. One public service holds t
 the API. Two private services run the models on GPUs and shut down when they are idle.
 
 The [Milestone 3 report](docs/ms3/README.md) has the details, the commands and the results.
+
+The ML pipeline workflow automates retraining. It runs when the training code changes or a new data
+version arrives. The new model replaces the deployed one only if it passes every threshold in
+[`thresholds.json`](src/ml-workflow/thresholds.json):
+
+- menu top-1 of at least 0.95 on both test sets
+- better than zero-shot
+- no more than a 0.02 drop on our own photos
+- not worse than the model in production
+
+The [ML workflow guide](src/ml-workflow/README.md#automation-and-the-promotion-gate) explains each
+threshold.
+
+## Known issues and limitations
+
+- **Cold starts.** The GPU models scale to zero. The first match after a quiet period waits about 12
+  minutes while the reader loads. The load balancer allows 600 seconds per request, so a very cold
+  first match can time out. Retry once the badge shows `live`.
+- **Model services in another region.** The model services run in us-east4, where Cloud Run L4 quota
+  was granted. The app runs in us-central1, so every model call crosses regions and adds latency.
+- **HTTP only.** The public address is a bare IP, so there is no TLS certificate. A domain plus a
+  Google-managed certificate on the Ingress would add HTTPS.
+- **Hard photos.** Handwritten menus, very dark photos and dishes that are not on the menu give
+  low-confidence answers. The app then says it is unsure rather than guessing.
+- **Retraining cost.** A full LoRA sweep takes about 8 hours on one L4. Automatic runs after code
+  changes are smoke runs, and smoke runs never replace the production model.
+- **Model servers stay off Kubernetes.** The scorer and the reader are not on the cluster. A GKE GPU
+  node pool cannot scale to zero, which this project's budget needs.

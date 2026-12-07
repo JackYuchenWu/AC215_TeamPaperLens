@@ -13,7 +13,7 @@ prepare-data (8 CPU) ─► baseline-zeroshot (L4) ─► lora-rank-sweep: r=4 �
 | `baseline-zeroshot` | `model-finetune` | Zero-shot evaluation of SigLIP 2 on the test set → `gs://…/finetune-runs/<run>/model/baseline/metrics.json` |
 | `lora-rank-sweep` → `lora-train` | `model-finetune` | One LoRA run per rank in `lora_ranks` (alpha = 2 × rank), each trained and evaluated → `gs://…/finetune-runs/<run>/model/lora-r<rank>/` (adapter, metrics, model card, W&B log) |
 | `select-best` | Python (`google-cloud-storage`) | Picks the rank with the best **validation** score. Logs every rank's validation and test metrics to the Vertex UI and writes `gs://…/finetune-runs/<run>/sweep_summary.json` |
-| `export-scorer` | `model-finetune` (`python -m finetune.export`) | Merges the winner into a float16 model in `gs://…/models/scorer/<run>-lora-r<rank>/` (STORAGE.md format) and updates `models/scorer/latest.json`, only if it beats zero-shot on CNFOOD-241 and BD-Food33 test menu top-1, the MS2 photos drop by no more than `max_regression`, and it is not worse than the model in `latest.json` |
+| `export-scorer` | `model-finetune` (`python -m finetune.export`) | Merges the winner into a float16 model in `gs://…/models/scorer/<run>-lora-r<rank>/` (STORAGE.md format) and updates `models/scorer/latest.json` only if it passes every rule of the [promotion gate](#automation-and-the-promotion-gate) |
 
 The GPU steps run one after another (`parallelismLimit: 1`), because the project has one L4. The
 rank is chosen on validation, so the test numbers stay unbiased. Caching is on, so a rerun with the
@@ -59,7 +59,41 @@ locally. Follow the run in the console under Vertex AI → Pipelines.
 | `lora_target` | `both` | `both`, `text` or `vision` towers |
 | `epochs`, `max_steps` | 1, 0 | training length per rank |
 | `limit_per_class`, `eval_max_per_source` | 0, 0 | subsampling (smoke run) |
-| `max_regression` | 0.02 | export rule: allowed drop on the MS2 photos |
+| `min_menu_top1`, `min_gain`, `max_regression` | 0.95, 0.0, 0.02 | the promotion gate; `run_pipeline.py` passes the values of `thresholds.json` |
+| `raw_uri` version | `v1` | `--raw-version vN` trains on `gs://…/raw/vN` (what the new-data trigger passes) |
+
+## Automation and the promotion gate
+
+[`.github/workflows/ml-pipeline.yml`](../../.github/workflows/ml-pipeline.yml) runs the pipeline without a
+person starting it. It also deploys a new model, but only when the model passes the gate.
+
+| When | What happens |
+|---|---|
+| Any change under `src/finetune-data`, `src/model-finetune` or `src/ml-workflow` (push or pull request) | CI runs the unit tests of all three, and `validate` compiles the pipeline. A broken pipeline is caught before anything is submitted. |
+| A push to `main` that changes the training code | The workflow builds the `finetune-data` and `model-finetune` images for that commit with Cloud Build, then submits the pipeline on them. The run is a smoke run by default; set the repository variable `ML_ON_CODE_CHANGE=full` for a full run. |
+| Every day at 07:00 UTC: new data | `trigger.py new-data` looks for a complete `gs://…/raw/vN/` newer than the last training. A version counts once the upload has written `raw/vN/_COMPLETE`, so a half-uploaded dataset never starts a run. If it finds one, the workflow submits a full run on `raw/vN` and records it in `gs://…/pipeline-state/last_trained.json`, so the same data is not trained twice. |
+| Every day at 07:00 UTC: new model | `trigger.py promotion` compares `models/scorer/latest.json` with the model the Cloud Run scorer serves. If they differ, it redeploys the scorer with the promoted model (`deploy_scorer.sh`). |
+| By hand | Actions → ML pipeline → Run workflow. Choose `retrain` (smoke or full, the ranks, the raw version) or `promote`. |
+
+A new model reaches users only through the gate: `export-scorer` writes `latest.json` only for a model
+that passes, and the promote job only deploys what `latest.json` names.
+
+### Validation thresholds
+
+They are set in [`thresholds.json`](thresholds.json) and checked by `finetune.export.passes`. All of them
+are measured on the held-out **test** split; the rank itself is chosen on the validation split.
+
+| Rule | Metric | Threshold | Why |
+|---|---|---|---|
+| Absolute floor | menu top-1 on CNFOOD-241 and on BD-Food33 test menus (10 items each) | **≥ 0.95** (`min_menu_top1`) | Never serve a scorer that picks the wrong dish on more than 1 menu in 20 |
+| Beat zero-shot | the same two metrics, against the zero-shot SigLIP 2 run in the same pipeline | **≥ zero-shot + 0.0** (`min_gain`) | Fine-tuning must help on both datasets |
+| No regression on our own photos | menu top-1 on the 720 MS2 caption photos (`ccap/en`) | drop **≤ 0.02** (`max_regression`) | Fine-tuning must not hurt photos that look like the app's real input |
+| Not worse than production | CNFOOD + BD menu top-1, against the model in `latest.json` | **≥ current** | A retrain on the same data must not replace a better model |
+
+Every export writes its decision (passed or not, the reasons, the thresholds and the test metrics) to
+the step output. It appears in the Vertex UI next to the per-rank metrics that `select-best` logs.
+Example: in the last full run, rank 32 passed the floor and beat zero-shot. It was not published,
+because it scored below the served `all-vertex-v3-lora` model.
 
 ## Requirements
 

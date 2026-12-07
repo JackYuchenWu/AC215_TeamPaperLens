@@ -1,17 +1,23 @@
-# Continuous integration (MS4): lint, test with coverage, and build on every push and pull request.
-# Deployment (CD) is MS5; nothing here touches GCP, and no secrets are needed.
+# Continuous integration: lint, test with coverage, build and integration-test on every push to main
+# and on every pull request. Deployment (CD) is cd.yml, which runs after this workflow succeeds on main.
 #
-#   lint           flake8 over src/; ESLint + Prettier + tsc over the frontend
-#   test-backend   pytest for api-service + dishmatch-core, one step per layer
-#                  (unit / integration / system), coverage gate >= 50%
-#   test-frontend  Vitest (component, API-client and user-journey tests) with coverage thresholds
-#   build          docker compose build, then boot the stack and probe it through the frontend
-#   e2e            Playwright drives a real browser against both containers, API on fake models
+#   lint             flake8 over src/; ESLint + Prettier + tsc over the frontend; kustomize + kubeconform
+#                    over the Kubernetes manifests
+#   test-backend     pytest for api-service + dishmatch-core, one step per layer
+#                    (unit / integration / system), coverage gate >= 70%
+#   test-services    every other Python container (model servers, data pipeline, training, fine-tuning,
+#                    the Vertex pipeline), each in its own environment on CPU, coverage gate >= 70% each
+#   coverage         one table: line coverage per container and over all backend + ML code
+#   test-frontend    Vitest (component, API-client and user-journey tests) with coverage thresholds
+#   build            docker compose build, then boot the stack and probe it through the frontend
+#   api-integration  HTTP tests (src/api-service/tests/http) against the exposed API of the running
+#                    containers, through the nginx proxy, API on fake models
+#   e2e              Playwright drives a real browser against both containers, API on fake models
 #
 # Model services (vLLM reader, SigLIP scorer) need GPUs and are not started here: the backend
-# tests inject fake model clients through create_app(components), the build job only checks
-# that both containers start and serve /health (which reports the model stages as down), and the
-# e2e job starts the API with the same fakes (docker-compose.e2e.yml).
+# tests inject fake model clients through create_app(components), the model-server tests replace
+# the weights with tiny fakes, and the e2e / api-integration jobs start the API with the same fakes
+# (docker-compose.e2e.yml).
 # Results: each job's summary page shows the per-layer counts and coverage tables; the XML/HTML
 # reports are uploaded as artifacts. See TESTING.md.
 
@@ -19,7 +25,7 @@ name: CI
 
 on:
   push:
-    branches: [main, milestone4]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -64,6 +70,13 @@ jobs:
         working-directory: src/frontend-app
         run: npm run typecheck
 
+      - name: Kubernetes manifests (kustomize render + kubeconform schema check)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz
+          DRY_RUN=1 TAG=ci bash src/deployment/k8s/deploy.sh > rendered.yaml
+          # BackendConfig is a GKE custom resource without a public schema: checked by kustomize only
+          ./kubeconform -strict -summary -skip BackendConfig rendered.yaml src/deployment/k8s/loadtest.yaml
+
   test-backend:
     name: Backend tests + coverage
     runs-on: ubuntu-latest
@@ -92,12 +105,12 @@ jobs:
         run: >
           uv run pytest ../dishmatch-core/tests tests -m system
           --cov --cov-append --cov-report= --junitxml=test-results-system.xml
-      - name: Coverage gate (>= 50% of api + dishmatch_core)
+      - name: Coverage gate (>= 70% of api + dishmatch_core)
         if: success() || failure()
         run: |
           uv run coverage xml -o coverage.xml
           uv run coverage html -d htmlcov
-          uv run coverage report --fail-under=50
+          uv run coverage report --fail-under=70
       - name: Test and coverage summary
         if: always()
         run: |
@@ -132,6 +145,86 @@ jobs:
             src/api-service/coverage.xml
             src/api-service/htmlcov/
             src/api-service/test-results-*.xml
+
+  test-services:
+    name: Tests + coverage (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {service: scorer, dir: src/model-server/scorer, python: "3.12", cpu_torch: true}
+          - {service: d1-server, dir: src/model-server/d1-server, python: "3.12", cpu_torch: true}
+          - {service: data-collector, dir: src/data-collector, python: "3.11"}
+          - {service: data-processor, dir: src/data-processor, python: "3.11"}
+          - {service: model-training, dir: src/model-training, python: "3.11"}
+          - {service: finetune-data, dir: src/finetune-data, python: "3.12"}
+          - {service: model-finetune, dir: src/model-finetune, python: "3.12", cpu_torch: true}
+          - {service: ml-workflow, dir: src/ml-workflow, python: "3.12"}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+      # GPU containers pin torch to the CUDA wheel index "pytorch-cu128"; the runner has no GPU, so the
+      # same named index is pointed at the CPU wheels (same API, a fraction of the download).
+      - name: Use CPU torch wheels
+        if: matrix.cpu_torch
+        run: echo "UV_INDEX=pytorch-cu128=https://download.pytorch.org/whl/cpu" >> "$GITHUB_ENV"
+      - name: Install (project + dev group)
+        run: uv sync
+      - name: pytest with coverage (gate in pyproject.toml, >= 70%)
+        run: >
+          uv run pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+          --junitxml=test-results.xml
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## ${{ matrix.service }}"
+            echo '```'
+            uv run coverage report --sort=cover 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.service }}
+          path: |
+            ${{ matrix.dir }}/coverage.xml
+            ${{ matrix.dir }}/test-results.xml
+
+  coverage:
+    name: Coverage table (all Python containers)
+    runs-on: ubuntu-latest
+    needs: [test-backend, test-services]
+    if: always()
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: reports
+      - name: Line coverage per container and overall
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          rows, tot_valid, tot_cov = [], 0, 0
+          for path in sorted(glob.glob("reports/**/coverage.xml", recursive=True)):
+              name = path.split(os.sep)[1].replace("coverage-", "")
+              name = name.replace("backend-test-reports", "api-service + dishmatch-core")
+              root = ET.parse(path).getroot()
+              valid, cov = int(root.get("lines-valid", 0)), int(root.get("lines-covered", 0))
+              tot_valid, tot_cov = tot_valid + valid, tot_cov + cov
+              rows.append(f"| {name} | {cov}/{valid} | {100 * cov / max(valid, 1):.1f}% |")
+          print("## Python line coverage (gate: 70% per container)")
+          print("| container | lines covered | coverage |")
+          print("|---|---|---|")
+          print("\n".join(rows))
+          print(f"| **all backend + ML code** | **{tot_cov}/{tot_valid}** | **{100 * tot_cov / max(tot_valid, 1):.1f}%** |")
+          PY
 
   test-frontend:
     name: Frontend tests
@@ -196,6 +289,55 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down -v
+
+  api-integration:
+    name: Integration tests against the exposed API
+    runs-on: ubuntu-latest
+    needs: [lint]
+    env:
+      E2E_COMPOSE: docker compose -f docker-compose.yml -f docker-compose.e2e.yml
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start both containers, API on fake models
+        run: $E2E_COMPOSE up -d --build
+      - name: Wait for the API through the frontend proxy
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/api/version >/dev/null && exit 0
+            sleep 2
+          done
+          echo "stack did not come up" >&2; exit 1
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: HTTP tests through nginx (:3000) and directly against the API (:8000)
+        working-directory: src/api-service
+        run: |
+          pip install -q "pytest>=8.0" "httpx>=0.27"
+          API_BASE_URL=http://localhost:3000 API_FAKE_MODELS=1 \
+            python -m pytest tests/http -m http -v -p no:cacheprovider --junitxml=test-results-http.xml
+          # the API on its own port: same routes, without the frontend pages
+          API_BASE_URL=http://localhost:8000 API_FAKE_MODELS=1 \
+            python -m pytest tests/http -m http -q -p no:cacheprovider -k "not frontend and not single_page_app"
+      - name: Summary
+        if: always()
+        working-directory: src/api-service
+        run: |
+          [ -f test-results-http.xml ] || exit 0
+          python3 -c '
+          import xml.etree.ElementTree as ET
+          r = ET.parse("test-results-http.xml").getroot()
+          s = r if r.tag == "testsuite" else r.find("testsuite")
+          t, f, e, k = (int(s.get(a, 0)) for a in ("tests", "failures", "errors", "skipped"))
+          print("## Integration tests against the exposed API")
+          print(f"{t - f - e - k} passed, {f + e} failed, {k} skipped")
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Container logs
+        if: always()
+        run: $E2E_COMPOSE logs --no-color
+      - name: Stop stack
+        if: always()
+        run: $E2E_COMPOSE down -v
 
   e2e:
     name: End to end tests (browser)

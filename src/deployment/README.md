@@ -1,5 +1,9 @@
 # Deployment: serverless on Cloud Run
 
+> **MS5:** the public app (web + api) now runs on **Kubernetes (GKE Autopilot)**, deployed by CD on every
+> merge to `main`. See [`k8s/README.md`](k8s/README.md). The GPU model services (scorer and reader) stay
+> on Cloud Run as described below, and the `dishmatch` Cloud Run service from MS4 remains a fallback.
+
 Everything runs as Cloud Run services. The app runs in `us-central1`, next to the bucket, Cloud
 Build and Artifact Registry; the two GPU model services run in `us-east4`, the nearest region
 where the project was granted Cloud Run L4 quota (`us-central1` refused it). There is no VM.

@@ -9,6 +9,7 @@ CLOUDRUN_REGION ?= us-central1
 .PHONY: finetune-data finetune-data-upload finetune-test finetune-smoke finetune-local vertex-setup vertex-image vertex-baseline vertex-lora vertex-lora-text vertex-jobs
 .PHONY: cloudrun-setup cloudrun-stage-reader cloudrun-scorer cloudrun-reader cloudrun-mirror-reader cloudrun-app cloudrun-status cloudrun-smoke cloudrun-logs cloudrun-alerts cloudrun-stop cloudrun-start
 .PHONY: pipeline-smoke pipeline-full pipeline-compile
+.PHONY: test-services test-http k8s-setup k8s-deploy k8s-render k8s-status k8s-scale-demo
 
 help:
 	@echo "make env          copy .env.example to .env (if missing)"
@@ -18,7 +19,9 @@ help:
 	@echo "make lint         flake8 over src/ + ESLint, Prettier and tsc over the frontend"
 	@echo "make test-unit | test-integration | test-system   one backend test layer"
 	@echo "make test-e2e     browser tests (Playwright) against both containers, API on fake models"
-	@echo "make coverage     backend coverage (fails under 50%) + frontend coverage"
+	@echo "make test-services  tests of every other Python container (each fails under 70% coverage); needs uv"
+	@echo "make test-http    HTTP tests against the running containers (API on fake models)"
+	@echo "make coverage     backend coverage (fails under 70%) + frontend coverage"
 	@echo "make ci-local     lint + coverage + docker compose build: what CI runs on every push"
 	@echo "make pipeline     offline data pipeline (docker-compose.pipeline.yml)"
 	@echo "--- Serverless deployment on Cloud Run (src/deployment/cloudrun, src/deployment/README.md) ---"
@@ -33,6 +36,11 @@ help:
 	@echo "make cloudrun-logs          recent structured request / match log lines (Cloud Logging)"
 	@echo "make cloudrun-alerts        create the alert policies, the uptime check and the dashboard (once)"
 	@echo "make cloudrun-stop | cloudrun-start   close / reopen public access so nothing wakes the GPU models"
+	@echo "--- Kubernetes on GKE (src/deployment/k8s/README.md) ---"
+	@echo "make k8s-setup     one-time: Autopilot cluster, static IP, Workload Identity, GitHub OIDC (project owner)"
+	@echo "make k8s-deploy    build + push web and api, roll out to GKE, smoke test (CD does this on every merge)"
+	@echo "make k8s-render    print the manifests deploy.sh would apply"
+	@echo "make k8s-status | k8s-scale-demo"
 	@echo "--- Fine-tuning (SigLIP 2 + LoRA, src/model-finetune) ---"
 	@echo "make finetune-data         build shards from ./Datasets -> data/finetune/\$$FT_DATA_VERSION"
 	@echo "make finetune-data-upload  copy the shards to gs://\$$GCS_BUCKET/finetune/\$$FT_DATA_VERSION"
@@ -86,9 +94,23 @@ test-e2e:
 	cd src/frontend-app && npm ci --silent && { [ -n "$$PW_CHANNEL" ] || npx playwright install chromium; } && npx playwright test; \
 	  status=$$?; cd ../.. && $(E2E_COMPOSE) down; exit $$status
 
+# Every Python container except api-service, in its own uv environment, as the CI test-services job.
+# The GPU containers pin torch to a CUDA index; UV_INDEX points that index at the CPU wheels.
+SERVICES = src/model-server/scorer src/model-server/d1-server src/data-collector src/data-processor \
+           src/model-training src/finetune-data src/model-finetune src/ml-workflow
+CPU_TORCH = UV_INDEX=pytorch-cu128=https://download.pytorch.org/whl/cpu
+
+test-services:
+	@set -e; for d in $(SERVICES); do echo "== $$d"; (cd $$d && $(CPU_TORCH) uv sync -q && $(CPU_TORCH) uv run pytest -q --cov); done
+
+test-http:
+	$(E2E_COMPOSE) up -d --build
+	cd src/api-service && API_BASE_URL=http://localhost:3000 API_FAKE_MODELS=1 uv run pytest tests/http -m http; \
+	  status=$$?; cd ../.. && $(E2E_COMPOSE) down; exit $$status
+
 coverage: env
 	$(COMPOSE) build api-service
-	$(PYTEST_IN_IMAGE) -q --cov --cov-report=term-missing --cov-fail-under=50
+	$(PYTEST_IN_IMAGE) -q --cov --cov-report=term-missing --cov-fail-under=70
 	cd src/frontend-app && npm ci --silent && npm run test:coverage
 
 lint: lint-python lint-frontend
@@ -203,3 +225,19 @@ pipeline-full:
 
 pipeline-compile:
 	bash src/ml-workflow/run.sh --compile-only
+
+# --- Kubernetes on GKE (src/deployment/k8s) ---------------------------------------------------
+k8s-setup:
+	bash src/deployment/k8s/setup_gke.sh
+
+k8s-deploy:
+	bash src/deployment/k8s/deploy.sh
+
+k8s-render:
+	DRY_RUN=1 bash src/deployment/k8s/deploy.sh
+
+k8s-status:
+	kubectl -n dishmatch get deploy,hpa,pods,ingress -o wide
+
+k8s-scale-demo:
+	bash src/deployment/k8s/scale_demo.sh

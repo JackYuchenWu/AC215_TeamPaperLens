@@ -1,0 +1,57 @@
+# In-cluster load generator for the autoscaling demo (scale_demo.sh). Not part of the app
+# (base/kustomization.yaml does not list it). k6 ramps up to 60 virtual users for ~5 minutes
+# against the api Service's cheap /api/version endpoint (no model service is called, so no GPU
+# wakes up) and the HPA scales the api Deployment on its CPU.
+#
+#   kubectl apply -f src/deployment/k8s/loadtest.yaml
+#   kubectl -n dishmatch logs -f job/loadtest
+#   kubectl delete -f src/deployment/k8s/loadtest.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loadtest-script
+  namespace: dishmatch
+data:
+  load.js: |
+    import http from "k6/http";
+    import { check } from "k6";
+
+    export const options = {
+      stages: [
+        { duration: "30s", target: 20 },
+        { duration: "4m", target: 60 },
+        { duration: "30s", target: 0 },
+      ],
+      thresholds: { http_req_failed: ["rate<0.01"] },
+    };
+
+    export default function () {
+      const r = http.get("http://api.dishmatch.svc.cluster.local:8000/api/version");
+      check(r, { "status 200": (res) => res.status === 200 });
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loadtest
+  namespace: dishmatch
+  labels: {app: loadtest}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels: {app: loadtest}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:latest
+          args: ["run", "--summary-trend-stats", "avg,p(95),p(99)", "/scripts/load.js"]
+          resources:
+            requests: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: script, mountPath: /scripts}
+      volumes:
+        - name: script
+          configMap: {name: loadtest-script}

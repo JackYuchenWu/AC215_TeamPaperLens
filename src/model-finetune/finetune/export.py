@@ -5,8 +5,9 @@
         [--pipeline-job <name>] [--dry-run]
 
 Steps (the order is part of the contract with the deploy side):
-  1. Evaluate: the variant's test results must beat the zero-shot baseline (menu top-1 on CNFOOD-241 and
-     BD-Food33, MS2 photos down by at most --max-regression) and must not be worse than latest.json.
+  1. Evaluate: the variant's test results must reach the absolute floor --min-menu-top1 and beat the
+     zero-shot baseline (menu top-1 on CNFOOD-241 and BD-Food33, MS2 photos down by at most
+     --max-regression) and must not be worse than latest.json (thresholds: src/ml-workflow/thresholds.json).
   2. Build: base model at the pinned revision in float32 -> merge the LoRA adapter -> write the trained
      log logit scale and bias into the weights -> save as float16 with the processor of the same revision.
   3. Verify: reload the saved folder with AutoModel/AutoProcessor only and check scale and bias.
@@ -109,9 +110,20 @@ def brief(test: dict) -> dict:
     return {k: {"top1": test[k]["top1"], "menu_top1": test[k]["menu_top1"]} for k in TEST_KEYS if k in test}
 
 
-def passes(new: dict, base: dict, latest: dict | None, min_gain: float, max_regression: float) -> tuple[bool, list[str]]:
-    """new/base: test maps (key -> evaluation result); latest: latest.json or None."""
+def passes(new: dict, base: dict, latest: dict | None, min_gain: float, max_regression: float,
+           min_menu_top1: float = 0.0) -> tuple[bool, list[str]]:
+    """new/base: test maps (key -> evaluation result); latest: latest.json or None.
+
+    The thresholds (src/ml-workflow/thresholds.json, documented in src/ml-workflow/README.md):
+      * absolute floor: menu top-1 on CNFOOD-241 and BD-Food33 test menus >= min_menu_top1
+      * beat zero-shot: menu top-1 on both >= zero-shot + min_gain
+      * no regression on the MS2 photos (ccap/en): menu top-1 drops by at most max_regression
+      * no worse than the served model in latest.json (sum of CNFOOD + BD menu top-1)
+    """
     reasons = []
+    for k in ("cnfood241/en", "bd33/en"):
+        if k in new and new[k]["menu_top1"] < min_menu_top1:
+            reasons.append(f"{k} menu_top1 {new[k]['menu_top1']:.4f} is below the floor {min_menu_top1:.4f}")
     for k in ("cnfood241/en", "bd33/en"):
         if k in new and k in base and new[k]["menu_top1"] - base[k]["menu_top1"] < min_gain:
             reasons.append(f"{k} menu_top1 {new[k]['menu_top1']:.4f} does not beat zero-shot {base[k]['menu_top1']:.4f}")
@@ -217,7 +229,7 @@ def verify(out_dir: Path, sb: dict) -> None:
 
 def export(source: str, baseline: str, models_root: str, pipeline_job: str | None = None, min_gain: float = 0.0,
            max_regression: float = 0.02, dry_run: bool = False, store: Store | None = None,
-           build_fn=build, verify_fn=verify) -> dict:
+           build_fn=build, verify_fn=verify, min_menu_top1: float = 0.0) -> dict:
     st = store or Store()
     source, models_root = source.rstrip("/"), models_root.rstrip("/")
     card = json.loads(st.read_text(f"{source}/model_card.json") or "null") or {}
@@ -229,8 +241,10 @@ def export(source: str, baseline: str, models_root: str, pipeline_job: str | Non
     latest = json.loads(st.read_text(f"{models_root}/latest.json") or "null")
     target = f"{models_root}/{model_id}"
 
-    ok, reasons = passes(new_test, base_test, latest, min_gain, max_regression)
-    decision = {"model_id": model_id, "exported": False, "reasons": reasons, "uri": target}
+    ok, reasons = passes(new_test, base_test, latest, min_gain, max_regression, min_menu_top1)
+    decision = {"model_id": model_id, "exported": False, "reasons": reasons, "uri": target,
+                "thresholds": {"min_menu_top1": min_menu_top1, "min_gain": min_gain, "max_regression": max_regression},
+                "test": brief(new_test)}
     if not ok:
         log.info("not exported: %s", "; ".join(reasons))
         return decision
@@ -276,6 +290,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--pipeline-job", default=None)
     p.add_argument("--min-gain", type=float, default=0.0)
     p.add_argument("--max-regression", type=float, default=0.02)
+    p.add_argument("--min-menu-top1", type=float, default=0.0)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--decision-out", default="")
     a = p.parse_args(argv)
@@ -284,7 +299,8 @@ def main(argv: list[str] | None = None) -> None:
         return
     if not (a.source and a.baseline and a.models_root):
         p.error("--source, --baseline and --models-root are required")
-    d = export(a.source, a.baseline, a.models_root, a.pipeline_job or None, a.min_gain, a.max_regression, a.dry_run)
+    d = export(a.source, a.baseline, a.models_root, a.pipeline_job or None, a.min_gain, a.max_regression, a.dry_run,
+               min_menu_top1=a.min_menu_top1)
     print(json.dumps(d))
     if a.decision_out:
         Path(a.decision_out).parent.mkdir(parents=True, exist_ok=True)

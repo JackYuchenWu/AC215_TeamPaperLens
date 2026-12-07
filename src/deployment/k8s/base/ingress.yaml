@@ -1,0 +1,15 @@
+# Public entry point: a Google Cloud HTTP(S) load balancer on the reserved global static IP
+# "dishmatch-ip" (setup_gke.sh), so the URL (and the showcase QR code) never changes.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dishmatch
+  namespace: dishmatch
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: dishmatch-ip
+spec:
+  defaultBackend:
+    service:
+      name: web
+      port: {number: 80}

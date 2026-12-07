@@ -62,3 +62,6 @@ src/model-finetune/vertex/.last_image
 
 # uv lockfiles are not committed (images resolve from pyproject.toml)
 uv.lock
+
+# kustomize overlay generated per deploy by src/deployment/k8s/deploy.sh
+src/deployment/k8s/.overlay/
