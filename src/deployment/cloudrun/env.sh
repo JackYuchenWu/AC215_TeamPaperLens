@@ -29,8 +29,11 @@ git_tag() { local sha; sha="$(git rev-parse --short=12 HEAD)"; [ -z "$(git statu
 
 # build_image <context dir> <dockerfile, relative to the context> <image name> <tag>
 # Cloud Build (amd64, BuildKit); pushes <REPO>/<name>:<tag> and :latest. Takes 3-12 minutes.
+# The source goes to our own bucket: with the default gs://<project>_cloudbuild, gcloud first lists the
+# project's buckets to prove it owns that one, which the CI deployer account is not allowed to do.
 build_image() {
   gcloud builds submit "$1" --project "$PROJECT" --region "$REGION" --quiet \
+    --gcs-source-staging-dir "gs://${BUCKET}/cloudbuild-source" \
     --config src/deployment/cloudrun/cloudbuild-image.yaml \
     --substitutions "_IMAGE=${REPO}/$3,_DOCKERFILE=$2,_TAG=$4" 2>&1 | grep -E 'ERROR|FAILURE|SUCCESS|STATUS|^Step' | tail -5
 }
