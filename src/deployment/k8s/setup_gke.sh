@@ -46,9 +46,11 @@ gcloud iam service-accounts add-iam-policy-binding "$SA_API" --project "$PROJECT
 
 echo "== 5. namespace + model-api-key secret"
 kubectl apply -f src/deployment/k8s/base/namespace.yaml
-gcloud secrets versions access latest --secret "$SECRET" --project "$PROJECT" \
-  | kubectl create secret generic model-api-key -n dishmatch --from-file=MODEL_API_KEY=/dev/stdin \
-      --dry-run=client -o yaml | kubectl apply -f -
+# --from-literal, not --from-file=/dev/stdin: kubectl.exe on Windows (Git Bash) cannot read /dev/stdin
+MODEL_API_KEY="$(gcloud secrets versions access latest --secret "$SECRET" --project "$PROJECT")"
+kubectl create secret generic model-api-key -n dishmatch --from-literal=MODEL_API_KEY="$MODEL_API_KEY" \
+  --dry-run=client -o yaml | kubectl apply -f -
+unset MODEL_API_KEY
 
 echo "== 6. GitHub Actions -> $SA_DEPLOY (Workload Identity Federation, repo $GITHUB_REPO)"
 gcloud iam service-accounts describe "$SA_DEPLOY" --project "$PROJECT" >/dev/null 2>&1 \

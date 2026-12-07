@@ -106,10 +106,16 @@ if [ -z "$IP" ]; then
   exit 0
 fi
 echo "== public URL: http://$IP"
-# A new load balancer needs a few minutes before it answers; an existing one answers at once.
-for i in $(seq 1 60); do
-  if curl -fsS -m 10 "http://$IP/api/version" >/dev/null 2>&1; then break; fi
-  [ "$i" = 60 ] && { echo "load balancer at $IP did not answer within 10 minutes" >&2; exit 1; }
+# A new load balancer needs several minutes: while its configuration spreads over Google's edge, some
+# requests still get Google's own 404 page. Wait until both the frontend and the API answer 5 times in a row.
+ok=0
+for i in $(seq 1 90); do
+  if curl -fsS -m 10 "http://$IP/" >/dev/null 2>&1 && curl -fsS -m 10 "http://$IP/api/version" >/dev/null 2>&1; then
+    ok=$((ok + 1)); [ "$ok" -ge 5 ] && break
+  else
+    ok=0
+  fi
+  [ "$i" = 90 ] && { echo "load balancer at $IP did not answer steadily within 15 minutes" >&2; exit 1; }
   sleep 10
 done
 curl -fsS -m 10 "http://$IP/api/version"; echo
