@@ -107,7 +107,7 @@ The API documentation is at `/docs` on the API.
 ## Known issues and limitations
 
 - **Cold starts.** The GPU models scale to zero. The first match after a quiet period can take
-  about 12 minutes and may time out. Retry when the badge shows `live`.
+  12–20 minutes and may time out. Retry when the badge shows `live`.
 - **Cross-region calls.** The models run in us-east4 (GPU quota) and the app in us-central1, which
   adds latency.
 - **HTTP only.** The public URL is a bare IP without TLS.
