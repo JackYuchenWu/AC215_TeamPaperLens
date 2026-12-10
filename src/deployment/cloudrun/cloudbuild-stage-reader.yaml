@@ -1,5 +1,5 @@
-# Copy the menu reader's weights from Hugging Face into the bucket, once per revision (STORAGE.md,
-# models/reader/). Runs inside Google Cloud, so the 19 GB never pass through a laptop.
+# Copy the menu reader's weights from Hugging Face into the bucket, once per revision
+# (models/reader/). Runs inside Google Cloud, so the 19 GB never pass through a laptop.
 #
 #   gcloud builds submit --no-source --project ac215-513523 \
 #     --config src/deployment/cloudrun/cloudbuild-stage-reader.yaml \

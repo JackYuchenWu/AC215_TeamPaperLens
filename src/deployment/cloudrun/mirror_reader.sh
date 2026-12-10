@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keep a copy of the reader's weights in a bucket in the GPU region. vLLM streams them several times
 # faster from the same region than across regions, which cuts the reader's cold start. The main
-# bucket (STORAGE.md) stays the source of truth; rerun this after staging a new reader revision.
+# bucket stays the source of truth; rerun this after staging a new reader revision.
 #
 #   bash src/deployment/cloudrun/mirror_reader.sh     # creates gs://<bucket>-<gpu region> if missing, then rsyncs models/reader/
 set -euo pipefail

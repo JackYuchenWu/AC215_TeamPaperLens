@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
     environment:
       MODEL_API_KEY: ${MODEL_API_KEY}
-      # one exported model folder (STORAGE.md, models/scorer/<model_id>/): LoRA merged in, nothing downloaded
+      # one exported model folder (models/scorer/<model_id>/): LoRA merged in, nothing downloaded
       #   gcloud storage rsync -r gs://ac215-513523-dishmatch/models/scorer/<model_id> <MODELS_DIR>/scorer/<model_id>
       SCORER_MODEL_DIR: /models/scorer/${SCORER_MODEL_ID:-all-vertex-v3-lora}
     ports:

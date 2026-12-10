@@ -64,10 +64,10 @@ for role in roles/container.developer roles/artifactregistry.writer roles/run.de
   gcloud projects add-iam-policy-binding "$PROJECT" --quiet >/dev/null --condition=None \
     --member "serviceAccount:$SA_DEPLOY" --role "$role"
 done
-# `gcloud builds submit` uploads the source to gs://<project>_cloudbuild and first reads that bucket's
-# metadata (storage.buckets.get), which roles/storage.objectAdmin does not include
-gcloud storage buckets add-iam-policy-binding "gs://${PROJECT}_cloudbuild" --quiet >/dev/null \
-  --member "serviceAccount:$SA_DEPLOY" --role roles/storage.admin
+# `gcloud builds submit` stages the source in gs://<bucket>/cloudbuild-source (env.sh build_image) and first
+# reads that bucket's metadata (storage.buckets.get), which roles/storage.objectAdmin does not include
+gcloud storage buckets add-iam-policy-binding "gs://${GCS_BUCKET:-${PROJECT}-dishmatch}" --quiet >/dev/null \
+  --member "serviceAccount:$SA_DEPLOY" --role roles/storage.legacyBucketReader
 # the deployer runs Cloud Build, Vertex steps and Cloud Run revisions as these accounts
 for sa in "${NUMBER}-compute@developer.gserviceaccount.com" "$SA_MODELS"; do
   gcloud iam service-accounts add-iam-policy-binding "$sa" --project "$PROJECT" --quiet >/dev/null \

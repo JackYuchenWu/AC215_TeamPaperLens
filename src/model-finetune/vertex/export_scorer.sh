@@ -4,7 +4,7 @@
 #
 #   bash src/model-finetune/vertex/export_scorer.sh gs://ac215-513523-dishmatch/finetune-runs/all-vertex-v3/model/lora
 #
-# The baseline is taken from the sibling folder <run>/model/baseline. See finetune/export.py and STORAGE.md.
+# The baseline is taken from the sibling folder <run>/model/baseline. See finetune/export.py.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/../../.."

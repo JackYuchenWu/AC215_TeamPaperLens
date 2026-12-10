@@ -7,7 +7,7 @@
 #   SCORER_ACCEL=cpu bash src/deployment/cloudrun/deploy_scorer.sh     # no GPU: 8 vCPU, a few seconds per image
 #                                                                      # (while the project has no Cloud Run GPU quota)
 #
-# The model is read from the bucket, mounted at /gcs: /gcs/models/scorer/<MODEL_ID>/ (STORAGE.md).
+# The model is read from the bucket, mounted at /gcs: /gcs/models/scorer/<MODEL_ID>/.
 # The service is private: only the dishmatch-api service account can call it.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

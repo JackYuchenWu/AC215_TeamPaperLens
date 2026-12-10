@@ -6,7 +6,7 @@ sigmoid match probability (``sigmoid(scale * cosine + bias)`` with the learned s
 and a softmax over the texts. Which texts to send (menu items, gate prompts) is the backend's
 business, so the matching logic stays testable without a GPU.
 
-The model is one finished folder (STORAGE.md, ``models/scorer/<model_id>/``): the fine-tuned LoRA
+The model is one finished folder (``models/scorer/<model_id>/``): the fine-tuned LoRA
 already merged into the base weights, the trained scale and bias inside them, the processor next
 to them, and ``model_card.json`` describing the run. Nothing is downloaded at startup. On Cloud Run
 the folder is the bucket mounted as a volume; locally it is any directory.
@@ -55,7 +55,7 @@ _lock = threading.Lock()
 
 def _check_scale_bias(card: dict, scale: float, bias: float) -> None:
     """The export step writes the trained scale and bias into the weights and repeats them in the
-    model card (STORAGE.md F13): refuse to serve weights that do not carry them."""
+    model card: refuse to serve weights that do not carry them."""
     exp = card.get("export") or {}
     want_scale, want_bias = exp.get("logit_scale"), exp.get("logit_bias")
     if want_scale is None or want_bias is None:

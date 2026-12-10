@@ -1,5 +1,5 @@
 # Shared settings for the Cloud Run deploy scripts. Sourced, not run: `. src/deployment/cloudrun/env.sh`
-# Everything lives in one project and one region, next to the bucket (STORAGE.md).
+# Everything lives in one project and one region, next to the bucket.
 [ -f .env ] && set -a && . ./.env && set +a
 PROJECT="${GCP_PROJECT:-ac215-513523}"
 REGION="${CLOUDRUN_REGION:-us-central1}"          # the app, Cloud Build and Artifact Registry: next to the bucket
@@ -20,7 +20,7 @@ case "${GPU_ZONAL_REDUNDANCY:-off}" in
   off) GPU_FLAGS=(--gpu 1 --gpu-type nvidia-l4 --no-gpu-zonal-redundancy --no-cpu-throttling) ;;
   *)   GPU_FLAGS=(--gpu 1 --gpu-type nvidia-l4 --gpu-zonal-redundancy --no-cpu-throttling) ;;
 esac
-# The bucket mounted read-only at /gcs: models are read from /gcs/models/... (STORAGE.md)
+# The bucket mounted read-only at /gcs: models are read from /gcs/models/...
 MODELS_VOLUME=(--add-volume "name=models,type=cloud-storage,bucket=${BUCKET},readonly=true"
                --add-volume-mount "volume=models,mount-path=/gcs")
 

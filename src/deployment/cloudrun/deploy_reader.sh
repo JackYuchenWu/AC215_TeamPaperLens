@@ -5,7 +5,7 @@
 #
 # No image is built: Cloud Run pulls vllm/vllm-openai through the Docker Hub mirror in Artifact
 # Registry. The weights are read from the bucket, mounted at /gcs:
-# /gcs/models/reader/<READER_NAME>/<READER_REV>/ (STORAGE.md; staged by cloudbuild-stage-reader.yaml).
+# /gcs/models/reader/<READER_NAME>/<READER_REV>/ (staged by cloudbuild-stage-reader.yaml).
 # The service is private: only the dishmatch-api service account can call it. Loading 19 GB from
 # the bucket takes minutes, so the startup probe allows up to 25.
 set -euo pipefail

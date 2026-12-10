@@ -2,7 +2,7 @@
 
     prepare-data (CPU) -> baseline (L4) -> lora r=4 -> r=8 -> ... (L4, one at a time) -> select-best -> export-scorer
 
-Outputs follow STORAGE.md: training variants in gs://<bucket>/finetune-runs/<run>/model/<variant>/
+Outputs: training variants in gs://<bucket>/finetune-runs/<run>/model/<variant>/
 (<variant> = baseline | lora-r<rank>), the exported scorer in gs://<bucket>/models/scorer/<run>-<variant>/
 and the pointer gs://<bucket>/models/scorer/latest.json.
 

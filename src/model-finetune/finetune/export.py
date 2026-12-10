@@ -1,4 +1,4 @@
-"""Export a trained LoRA variant as a self-contained scorer model for Cloud Run (STORAGE.md, F9/F13).
+"""Export a trained LoRA variant as a self-contained scorer model for Cloud Run.
 
     python -m finetune.export --source gs://<bucket>/finetune-runs/<run>/model/<variant> \
         --baseline gs://<bucket>/finetune-runs/<run>/model/baseline --models-root gs://<bucket>/models/scorer \

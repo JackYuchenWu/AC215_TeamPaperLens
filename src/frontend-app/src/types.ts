@@ -81,6 +81,6 @@ export interface ApiErrorBody {
 /** What the header badge shows. */
 export type Badge = 'live' | 'warming' | 'lite';
 
-/** Screen states. The wireframes are in docs/ms4/app_design.md. */
+/** Screen states. */
 export type Status =
   'idle' | 'ready' | 'gating' | 'reading' | 'matching' | 'result' | 'abstained' | 'error';
