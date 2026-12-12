@@ -1,0 +1,57 @@
+---
+title: "Dish Match: Find the Dish, Not Just the Words"
+subtitle: "An AI-powered companion for connecting food photos to unfamiliar restaurant menus"
+description: "Ever spotted a delicious dish but struggled to find it on the menu? Dish Match reads menu photos and compares dish names with a food photo, helping diners discover what to order."
+author:
+  - name: "Jack Wu, James Yan, Zongmian Wu, Sijia Zhao, Ryan Lu"
+categories: [LLM, Computer vision, Fine-tuning, Kubernetes]
+image: cover.jpg
+image-alt: "The Dish Match web app displaying a food photo beside a suggested menu item and alternative matches."
+other-links:
+  - text: Code on GitHub
+    icon: github
+    href: https://github.com/JackYuchenWu/AC215_TeamPaperLens
+  - text: Demo video
+    icon: play-btn
+    href: https://www.youtube.com/watch?v=YOUR-VIDEO-ID
+---
+
+## The menu mystery
+
+You spot a beautiful plate of food at the next table. It looks delicious, but the restaurant menu is long, unfamiliar, or written in a language you do not know. How do you order the same dish?
+
+That small moment of confusion inspired **Dish Match**, our application for connecting a photo of food to the item that describes it on a restaurant menu. Rather than asking users to translate a whole menu or guess from a list of names, we let them start with what they can see.
+
+## Two photos, one answer
+
+Using Dish Match is straightforward: upload one photo of the dish and up to five photos of the menu, then select **Find my dish**. The app suggests the best matching menu item, shows its price when available, and lists alternative possibilities. It also displays a confidence indicator, so users can tell when the answer is uncertain.
+
+Behind this simple interface are two different AI models working together. First, **Qwen**, a vision-language model, reads the menu images and turns their contents into a structured list of dishes, descriptions, and prices. Then **SigLIP 2**, an image-and-text matching model, compares the food photo with the menu descriptions and ranks the possibilities. One model understands the menu; the other connects words to what is on the plate.
+
+![The Dish Match interface displaying a photographed dish, its predicted menu item, and other possible matches.](screenshot_result.png){fig-alt="Screenshot of the Dish Match web application: a chicken-and-broccoli photo on the left and a suggested Ginger Chicken and Broccoli menu item, price, confidence bar, and alternatives on the right."}
+
+## Teaching the matcher about food
+
+General-purpose AI models recognize many everyday objects, but identifying a particular prepared dish can be harder. Similar dishes may share ingredients, colors, or presentation, while their names vary across restaurants and languages.
+
+To make the matcher more useful, we prepared labeled food images from **CNFOOD-241**, covering 241 Chinese dish categories, and **BD-Food33**, covering 33 Bangladeshi dishes. Our final training set contained more than **68,000 images**. We standardized image formats, resolved ambiguous labels, and detected duplicates to reduce the risk of training on pictures that also appeared in evaluation data.
+
+We then adapted SigLIP 2 using **LoRA**, a technique that trains a small set of additional parameters instead of updating the entire model. On a held-out Chinese-food benchmark where the model chooses among ten candidate menu items, top-choice accuracy improved from **89.1% to 98.1%**. That is an encouraging result on a controlled test—not a promise of the same accuracy in every restaurant.
+
+## From an AI demo to a usable service
+
+An accurate model is only part of a working product. We built a **React** web interface for uploading photos and displaying results, and a **FastAPI** backend to validate inputs, coordinate model requests, and return a consistent response.
+
+For deployment, the web and API services run on **Google Kubernetes Engine**, while the GPU-powered menu reader and dish matcher run separately on **Cloud Run**. This keeps expensive model computing separate from the lighter parts of the application. Our GitHub Actions workflows automatically test code changes and support deployment. Before adopting a newly trained model, we compare its performance with the existing model to make sure the update is actually an improvement.
+
+![Dish Match system architecture: from data preparation and model training to the deployed application.](architecture.jpg){fig-alt="System architecture diagram showing a Vertex AI data and LoRA training pipeline, model artifacts stored in Google Cloud Storage, a React frontend and FastAPI backend hosted on Google Kubernetes Engine, and Qwen and SigLIP GPU model services hosted on Cloud Run."}
+
+We tested how the API infrastructure responds to increased traffic, too. In a load test, Kubernetes automatically increased the API service from **two to six replicas**, then began scaling it down after demand dropped. This test measured the API infrastructure rather than the full speed of AI image matching, but it demonstrated why scalable deployment matters.
+
+## What we learned—and what comes next
+
+Dish Match shows how several technologies can solve a small, relatable problem when they are carefully connected: image understanding, text recognition, clean training data, a friendly interface, and reliable cloud services.
+
+There are still limitations. Handwritten or blurry menus can be difficult to read, some dishes look nearly identical, and the first request after an idle period can be slow while GPU services start up. A dish may also be missing from the menu entirely. Those cases are reminders that a useful AI product needs clear uncertainty signals as much as impressive benchmark scores.
+
+Our goal is simple: make exploring unfamiliar food a little easier, one photo and one menu at a time.
