@@ -1,9 +1,13 @@
 ---
-title: "Dish Match: Find the Dish, Not Just the Words"
+title: "Dish Matcher: Find the Dish Name from the Pictures"
 subtitle: "An AI-powered companion for connecting food photos to unfamiliar restaurant menus"
 description: "Ever spotted a delicious dish but struggled to find it on the menu? Dish Match reads menu photos and compares dish names with a food photo, helping diners discover what to order."
 author:
-  - name: "Jack Wu, James Yan, Zongmian Wu, Sijia Zhao, Ryan Lu"
+  - name: "Jack Wu"
+  - name: "James Yan"
+  - name: "Zongmian Wu"
+  - name: "Sijia Zhao"
+  - name: "Ryan Lu"
 categories: [LLM, Computer vision, Fine-tuning, Kubernetes]
 image: cover.jpg
 image-alt: "The Dish Match web app displaying a food photo beside a suggested menu item and alternative matches."
