@@ -10,6 +10,10 @@ matches the photo to the menu items.
 
 Public URL: http://34.149.93.122
 
+Medium Post: https://medium.com/@wuyuchenjack/dish-matcher-find-the-dish-name-from-the-picture-7e8ecf938eed
+
+DEMO Video: https://youtu.be/2TBeCRg7mfo
+
 ## Repository structure
 
 | Folder | Contents |

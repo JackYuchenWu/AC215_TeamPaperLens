@@ -13,7 +13,7 @@ other-links:
     href: https://github.com/JackYuchenWu/AC215_TeamPaperLens
   - text: Demo video
     icon: play-btn
-    href: https://www.youtube.com/watch?v=YOUR-VIDEO-ID
+    href: https://youtu.be/2TBeCRg7mfo
 ---
 
 ## The menu mystery
@@ -22,7 +22,7 @@ You spot a beautiful plate of food at the next table. It looks delicious, but th
 
 That small moment of confusion inspired **Dish Match**, our application for connecting a photo of food to the item that describes it on a restaurant menu. Rather than asking users to translate a whole menu or guess from a list of names, we let them start with what they can see.
 
-## Two photos, one answer
+## Matching food to menu entry
 
 Using Dish Match is straightforward: upload one photo of the dish and up to five photos of the menu, then select **Find my dish**. The app suggests the best matching menu item, shows its price when available, and lists alternative possibilities. It also displays a confidence indicator, so users can tell when the answer is uncertain.
 
@@ -48,7 +48,7 @@ For deployment, the web and API services run on **Google Kubernetes Engine**, wh
 
 We tested how the API infrastructure responds to increased traffic, too. In a load test, Kubernetes automatically increased the API service from **two to six replicas**, then began scaling it down after demand dropped. This test measured the API infrastructure rather than the full speed of AI image matching, but it demonstrated why scalable deployment matters.
 
-## What we learned—and what comes next
+## Lessons learned and our next steps
 
 Dish Match shows how several technologies can solve a small, relatable problem when they are carefully connected: image understanding, text recognition, clean training data, a friendly interface, and reliable cloud services.
 
