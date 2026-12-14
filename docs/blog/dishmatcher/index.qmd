@@ -1,7 +1,7 @@
 ---
 title: "Dish Matcher: Find the Dish Name from the Pictures"
 subtitle: "An AI-powered companion for connecting food photos to unfamiliar restaurant menus"
-description: "Ever spotted a delicious dish but struggled to find it on the menu? Dish Match reads menu photos and compares dish names with a food photo, helping diners discover what to order."
+description: "Ever spotted a delicious dish but struggled to find it on the menu? Dish Matcher reads menu photos and compares dish names with a food photo, helping diners discover what to order."
 author:
   - name: "Jack Wu"
   - name: "James Yan"
@@ -10,7 +10,7 @@ author:
   - name: "Ryan Lu"
 categories: [LLM, Computer vision, Fine-tuning, Kubernetes]
 image: cover.jpg
-image-alt: "The Dish Match web app displaying a food photo beside a suggested menu item and alternative matches."
+image-alt: "The Dish Matcher web app displaying a food photo beside a suggested menu item and alternative matches."
 other-links:
   - text: Code on GitHub
     icon: github
@@ -24,15 +24,15 @@ other-links:
 
 You spot a beautiful plate of food at the next table. It looks delicious, but the restaurant menu is long, unfamiliar, or written in a language you do not know. How do you order the same dish?
 
-That small moment of confusion inspired **Dish Match**, our application for connecting a photo of food to the item that describes it on a restaurant menu. Rather than asking users to translate a whole menu or guess from a list of names, we let them start with what they can see.
+That small moment of confusion inspired **Dish Matcher**, our application for connecting a photo of food to the item that describes it on a restaurant menu. Rather than asking users to translate a whole menu or guess from a list of names, we let them start with what they can see.
 
 ## Matching food to menu entry
 
-Using Dish Match is straightforward: upload one photo of the dish and up to five photos of the menu, then select **Find my dish**. The app suggests the best matching menu item, shows its price when available, and lists alternative possibilities. It also displays a confidence indicator, so users can tell when the answer is uncertain.
+Using Dish Matcher is straightforward: upload one photo of the dish and up to five photos of the menu, then select **Find my dish**. The app suggests the best matching menu item, shows its price when available, and lists alternative possibilities. It also displays a confidence indicator, so users can tell when the answer is uncertain.
 
 Behind this simple interface are two different AI models working together. First, **Qwen**, a vision-language model, reads the menu images and turns their contents into a structured list of dishes, descriptions, and prices. Then **SigLIP 2**, an image-and-text matching model, compares the food photo with the menu descriptions and ranks the possibilities. One model understands the menu; the other connects words to what is on the plate.
 
-![The Dish Match interface displaying a photographed dish, its predicted menu item, and other possible matches.](screenshot_result.png){fig-alt="Screenshot of the Dish Match web application: a chicken-and-broccoli photo on the left and a suggested Ginger Chicken and Broccoli menu item, price, confidence bar, and alternatives on the right."}
+![The Dish Matcher interface displaying a photographed dish, its predicted menu item, and other possible matches.](screenshot_result.png){fig-alt="Screenshot of the Dish Matcher web application: a chicken-and-broccoli photo on the left and a suggested Ginger Chicken and Broccoli menu item, price, confidence bar, and alternatives on the right."}
 
 ## Teaching the matcher about food
 
@@ -48,13 +48,13 @@ An accurate model is only part of a working product. We built a **React** web in
 
 For deployment, the web and API services run on **Google Kubernetes Engine**, while the GPU-powered menu reader and dish matcher run separately on **Cloud Run**. This keeps expensive model computing separate from the lighter parts of the application. Our GitHub Actions workflows automatically test code changes and support deployment. Before adopting a newly trained model, we compare its performance with the existing model to make sure the update is actually an improvement.
 
-![Dish Match system architecture: from data preparation and model training to the deployed application.](architecture.jpg){fig-alt="System architecture diagram showing a Vertex AI data and LoRA training pipeline, model artifacts stored in Google Cloud Storage, a React frontend and FastAPI backend hosted on Google Kubernetes Engine, and Qwen and SigLIP GPU model services hosted on Cloud Run."}
+![Dish Matcher system architecture: from data preparation and model training to the deployed application.](architecture.jpg){fig-alt="System architecture diagram showing a Vertex AI data and LoRA training pipeline, model artifacts stored in Google Cloud Storage, a React frontend and FastAPI backend hosted on Google Kubernetes Engine, and Qwen and SigLIP GPU model services hosted on Cloud Run."}
 
 We tested how the API infrastructure responds to increased traffic, too. In a load test, Kubernetes automatically increased the API service from **two to six replicas**, then began scaling it down after demand dropped. This test measured the API infrastructure rather than the full speed of AI image matching, but it demonstrated why scalable deployment matters.
 
 ## Lessons learned and our next steps
 
-Dish Match shows how several technologies can solve a small, relatable problem when they are carefully connected: image understanding, text recognition, clean training data, a friendly interface, and reliable cloud services.
+Dish Matcher shows how several technologies can solve a small, relatable problem when they are carefully connected: image understanding, text recognition, clean training data, a friendly interface, and reliable cloud services.
 
 There are still limitations. Handwritten or blurry menus can be difficult to read, some dishes look nearly identical, and the first request after an idle period can be slow while GPU services start up. A dish may also be missing from the menu entirely. Those cases are reminders that a useful AI product needs clear uncertainty signals as much as impressive benchmark scores.
 
